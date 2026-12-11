@@ -193,6 +193,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제15장. 최종 통합 시연과 제출 자료
 
+[제15장 따라하기 교안](docs/chapters/15-final-demo-and-deliverables.md) · [제15장 실습](docs/labs/15-final-demo-and-deliverables.md) — 오프라인 시연 8/8 및 회귀 23/23 PASS, 전체 교안 15/15장 작성 완료, 실제 최종 인수 미검증.
+
 - 15.1 실제 외부 접속과 사용자 시나리오 시연
 - 15.2 필수 산출물·실행 방법·검증 근거 정리
 - 15.3 기술 선택·실제 구현 한계 및 확장 제안
