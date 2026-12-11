@@ -157,6 +157,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제11장. 보안 및 설정 관리
 
+[제11장 따라하기 교안](docs/chapters/11-security-and-configuration.md) · [제11장 실습](docs/labs/11-security-and-configuration.md) — 독립 보안 시험 9/9 PASS, 실제 운영 통합 미검증.
+
 - 11.1 환경 변수·.env 예시·.gitignore 및 키 목록
 - 11.2 입력 검증·악의적인 입력과 데이터 접근 보호
 - 11.3 인증·인가·쿠키 및 비밀 노출 검증

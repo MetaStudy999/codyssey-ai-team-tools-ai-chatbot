@@ -9,8 +9,8 @@
 | 02 공식 평가항목 분석 | DONE | 47개 주·하위 질문 원문·ID 유지 |
 | 03 평가 대응 사전 설계 | DONE | 답변·근거·재현·심화 초안 47개, 시험 미실시 |
 | 04 학습 목차 검토 및 연결 | DONE | 현행 15장과 평가 ID 연결 |
-| 05 장별 따라하기 교안 | IN_PROGRESS | 현행 15장 중 제1~10장 작성 (10/15); 기존 자료 유지 |
-| 06 장별 실습 및 개발 | IN_PROGRESS | 실습 문서 10/15; 제10장 로그·장애 주입 시험 10/10 PASS; 실제 운영·사용자 환경 NOT_VERIFIED |
+| 05 장별 따라하기 교안 | IN_PROGRESS | 현행 15장 중 제1~11장 작성 (11/15); 기존 자료 유지 |
+| 06 장별 실습 및 개발 | IN_PROGRESS | 실습 문서 11/15; 독립 보안 시험 9/9 PASS; 실제 서비스·사용자 환경 NOT_VERIFIED |
 | 07 실제 검증 및 근거 확보 | NOT_VERIFIED | 시험 0건, 외부 접속 미확인 |
 | 08 평가 대응 자료 최종 완성 | IN_PROGRESS | DRAFTED 47/47, 실제 증거·시연 미확인 |
 | 09 발표 및 포트폴리오 제작 | TODO | 미작성 |
@@ -90,3 +90,9 @@
 - [교안](chapters/10-operational-logs-and-diagnostics.md) · [실습](labs/10-operational-logs-and-diagnostics.md): 작성 완료.
 - 독립 로그·장애 주입 10/10 PASS. 실제 임시 SQLite 저장 실패·복구, 모의 AI 및 조회 오류 시험. 평가 ID B7-1-E10, B7-1-E11, B7-1-E15, B7-1-E16, B7-1-E17, B7-1-E18, B7-1-E19, B7-1-E20, B7-1-E26, B7-1-E46, B7-1-E47.
 - 원문·추적표 유지. 실제 외부 AI·전체 운영·사용자 숙달 NOT_VERIFIED. 다음: 제11장. 보안 및 설정 관리.
+
+## 현행 제11장 작성 기록
+
+- [교안](chapters/11-security-and-configuration.md) · [실습](labs/11-security-and-configuration.md): 작성 완료.
+- 독립 보안 시험 9/9 PASS, 평가 ID B7-1-E08, B7-1-E17, B7-1-E21, B7-1-E22, B7-1-E23, B7-1-E24. 기존 Bearer 서비스 유지, 쿠키 실습 분리.
+- 실제 브라우저/HTTPS·운영 보안·전체 통합·사용자 숙달 NOT_VERIFIED. 다음: 제12장. 통합 실습 및 품질 검증.
