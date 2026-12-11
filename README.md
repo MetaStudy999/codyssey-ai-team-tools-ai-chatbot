@@ -94,6 +94,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제4장. 데이터베이스 설계와 대화 저장
 
+[제4장 따라하기 교안](docs/chapters/04-database-and-chat-storage.md) · [제4장 실습](docs/labs/04-database-and-chat-storage.md) — 독립 시험 8/8 PASS, 인증·서비스 통합 및 사용자 환경 미검증.
+
 - 4.1 관계형 DB·SQLite 권장 이유 및 대안
 - 4.2 사용자·대화 테이블과 ERD 및 필수 필드
 - 4.3 데이터 접근 계층·저장·조회·트랜잭션
