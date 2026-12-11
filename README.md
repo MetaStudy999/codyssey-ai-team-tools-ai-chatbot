@@ -68,6 +68,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제1장. 미션 이해와 서비스 기획
 
+[제1장 따라하기 교안](docs/chapters/01-mission-and-service-planning.md) · [제1장 실습](docs/labs/01-mission-and-service-planning.md) — 문서 작성 완료, 실제 실습 미검증.
+
 - 1.1 해결할 문제·타겟 사용자·서비스 가치 정의
 - 1.2 핵심 사용자 시나리오와 공식 필수 결과물
 - 1.3 기능 범위·학습 목표·팀 역할 설계
