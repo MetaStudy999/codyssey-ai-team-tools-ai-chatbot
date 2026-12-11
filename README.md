@@ -148,6 +148,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제10장. 운영 로그와 장애 진단
 
+[제10장 따라하기 교안](docs/chapters/10-operational-logs-and-diagnostics.md) · [제10장 실습](docs/labs/10-operational-logs-and-diagnostics.md) — 로그·장애 주입 시험 10/10 PASS, 실제 운영 미검증.
+
 - 10.1 요청 수신·AI 호출/응답·DB 저장 성공/실패 이벤트
 - 10.2 로그 위치·형식·수준·request_id 및 시간대
 - 10.3 DB/백엔드 장애 원인·감지·복구
