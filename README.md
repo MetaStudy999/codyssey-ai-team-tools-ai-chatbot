@@ -112,6 +112,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제6장. FastAPI 백엔드와 API 구현
 
+[제6장 따라하기 교안](docs/chapters/06-fastapi-backend-and-api.md) · [제6장 실습](docs/labs/06-fastapi-backend-and-api.md) — HTTP 독립 시험 9/9 PASS, 전체 서비스 미검증.
+
 - 6.1 라우팅·요청/응답 모델·입력 검증
 - 6.2 챗봇 및 대화 조회 API와 상태 코드
 - 6.3 핵심 함수와 모듈 책임·예외 처리
