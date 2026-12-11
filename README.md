@@ -184,6 +184,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제14장. 팀 협업 결과 및 기술 문서
 
+[제14장 따라하기 교안](docs/chapters/14-team-collaboration-and-technical-documentation.md) · [제14장 실습](docs/labs/14-team-collaboration-and-technical-documentation.md) — 독립 8/8 및 회귀 15/15 PASS, 실제 협업 조건 미검증.
+
 - 14.1 브랜치·PR·병합과 팀원별 유의미한 커밋 10회 이상 대조
 - 14.2 실제 개인별 역할·작업 요약과 AI 기여 구분
 - 14.3 프로젝트 개요·아키텍처·API·DB·배포 문서

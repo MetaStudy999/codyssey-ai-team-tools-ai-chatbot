@@ -9,8 +9,8 @@
 | 02 공식 평가항목 분석 | DONE | 47개 주·하위 질문 원문·ID 유지 |
 | 03 평가 대응 사전 설계 | DONE | 답변·근거·재현·심화 초안 47개, 시험 미실시 |
 | 04 학습 목차 검토 및 연결 | DONE | 현행 15장과 평가 ID 연결 |
-| 05 장별 따라하기 교안 | IN_PROGRESS | 현행 15장 중 제1~13장 작성 (13/15); 기존 자료 유지 |
-| 06 장별 실습 및 개발 | IN_PROGRESS | 실습 문서 13/15; 배포 준비 7/7 및 통합 회귀 8/8 PASS; 실제 외부 배포 NOT_VERIFIED |
+| 05 장별 따라하기 교안 | IN_PROGRESS | 현행 15장 중 제1~14장 작성 (14/15); 기존 자료 유지 |
+| 06 장별 실습 및 개발 | IN_PROGRESS | 실습 문서 14/15; 증거 확인 독립 8/8 및 회귀 15/15 PASS; 실제 협업·서비스 NOT_VERIFIED |
 | 07 실제 검증 및 근거 확보 | NOT_VERIFIED | 시험 0건, 외부 접속 미확인 |
 | 08 평가 대응 자료 최종 완성 | IN_PROGRESS | DRAFTED 47/47, 실제 증거·시연 미확인 |
 | 09 발표 및 포트폴리오 제작 | TODO | 미작성 |
@@ -108,3 +108,10 @@
 - [교안](chapters/13-deployment-and-operational-scaling.md) · [실습](labs/13-deployment-and-operational-scaling.md): 작성 완료.
 - 오프라인 배포 준비 7/7 및 통합 회귀 8/8 PASS. 공식 평가 ID B7-1-E05, B7-1-E06, B7-1-E07, B7-1-E08, B7-1-E09, B7-1-E19, B7-1-E20, B7-1-E37, B7-1-E45, B7-1-E46, B7-1-E47. 기존 원문·추적표 유지.
 - Docker 명령 미설치, 실제 Docker 빌드·서버 소켓·외부 AI·배포·URL·부하·사용자 인수 NOT_VERIFIED. 다음: 제14장. 팀 협업 결과 및 기술 문서.
+
+## 현행 제14장 작성 기록
+
+- [교안](chapters/14-team-collaboration-and-technical-documentation.md) · [실습](labs/14-team-collaboration-and-technical-documentation.md): 작성 완료.
+- 신규 독립 검증 8/8 및 제12~13장 회귀 15/15 PASS. E39/E40 연결, 원문·추적표 보존.
+- 실제 읽기 전용 GitHub 기준 main 201015c: 브랜치 1개(main), PR 0개, 커밋 24개(연결된 작성자 계정 1개), 문서/백업 외 별도 실행 소스 없음. 실제 팀원별 유의미한 커밋·PR 조건 미입증. 제14장 문서 커밋은 개인 개발 실적으로 자동 집계하지 않음.
+- 실제 팀원·기여 검토·최종 제품 배치·외부 서비스·사용자 숙달 NOT_VERIFIED. 다음: 제15장. 최종 통합 시연과 제출 자료.
