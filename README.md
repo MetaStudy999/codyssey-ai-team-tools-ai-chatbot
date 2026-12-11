@@ -130,6 +130,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제8장. 비동기 처리와 외부 API 장애 대응
 
+[제8장 따라하기 교안](docs/chapters/08-async-and-external-failure.md) · [제8장 실습](docs/labs/08-async-and-external-failure.md) — 비동기 모의 HTTP 시험 10/10 PASS, 실제 서비스 미검증.
+
 - 8.1 async/await·이벤트 루프 및 블로킹 작업 구분
 - 8.2 타임아웃·429·외부 서비스 실패 처리
 - 8.3 Retry/Fallback 및 제공자 교체의 설계 대안
