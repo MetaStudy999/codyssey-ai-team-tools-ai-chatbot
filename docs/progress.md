@@ -9,8 +9,8 @@
 | 02 공식 평가항목 분석 | DONE | 47개 주·하위 질문 원문·ID 유지 |
 | 03 평가 대응 사전 설계 | DONE | 답변·근거·재현·심화 초안 47개, 시험 미실시 |
 | 04 학습 목차 검토 및 연결 | DONE | 현행 15장과 평가 ID 연결 |
-| 05 장별 따라하기 교안 | IN_PROGRESS | 현행 15장 중 제1~2장 작성 (2/15); 기존 자료 유지 |
-| 06 장별 실습 및 개발 | IN_PROGRESS | 실습 문서 2/15; 실제 구현 및 사용자 환경 실행 NOT_VERIFIED |
+| 05 장별 따라하기 교안 | IN_PROGRESS | 현행 15장 중 제1~3장 작성 (3/15); 기존 자료 유지 |
+| 06 장별 실습 및 개발 | IN_PROGRESS | 실습 문서 3/15; 제3장 API/구성 설계; 실제 서비스 및 사용자 실행 NOT_VERIFIED |
 | 07 실제 검증 및 근거 확보 | NOT_VERIFIED | 시험 0건, 외부 접속 미확인 |
 | 08 평가 대응 자료 최종 완성 | IN_PROGRESS | DRAFTED 47/47, 실제 증거·시연 미확인 |
 | 09 발표 및 포트폴리오 제작 | TODO | 미작성 |
@@ -36,3 +36,10 @@
 - [교안](chapters/02-environment-and-team-collaboration.md) · [실습](labs/02-environment-and-team-collaboration.md): 작성 완료.
 - 관련 기초·협업 평가 ID: B7-1-E03, B7-1-E04, B7-1-E21, B7-1-E23, B7-1-E39, B7-1-E40, B7-1-E41, B7-1-E45. 기존 추적표 및 공식 원문 유지.
 - 실제 구현·팀 협업·배포·사용자 환경 실행·숙달: NOT_VERIFIED. 다음: 제3장. 시스템 아키텍처와 기술 선택.
+
+## 현행 제3장 작성 기록
+
+- [교안](chapters/03-architecture-and-technology.md) · [실습](labs/03-architecture-and-technology.md): 작성 완료.
+- B7-1-E03/E04/E05/E07/E14/E39/E41/E46 연결. 공식 원문 및 추적표 유지.
+- API/오류 계약과 기술 선택은 설계 후보. 실제 AI 호출·DB·인증·팀 협업·배포·사용자 숙달 NOT_VERIFIED.
+- 다음: 제4장. 데이터베이스 설계와 대화 저장.

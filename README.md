@@ -85,6 +85,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제3장. 시스템 아키텍처와 기술 선택
 
+[제3장 따라하기 교안](docs/chapters/03-architecture-and-technology.md) · [제3장 실습](docs/labs/03-architecture-and-technology.md) — 설계 문서 완료, 실제 서비스 미검증.
+
 - 3.1 웹 UI·백엔드·AI API·DB·로그의 역할
 - 3.2 요청·응답 및 데이터 흐름 설계
 - 3.3 기술 선택 근거·대안 및 컴포넌트 책임 분리
