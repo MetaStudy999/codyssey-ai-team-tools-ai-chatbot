@@ -103,6 +103,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제5장. 회원가입·로그인 및 접근 제어
 
+[제5장 따라하기 교안](docs/chapters/05-authentication-and-access-control.md) · [제5장 실습](docs/labs/05-authentication-and-access-control.md) — 독립 시험 10/10 PASS, 실제 서비스·사용자 환경 미검증.
+
 - 5.1 인증(Authentication)과 인가(Authorization)
 - 5.2 회원가입·로그인·비밀번호 보호
 - 5.3 세션 또는 토큰 및 다중 기기·쿠키 위변조 대응 설계
