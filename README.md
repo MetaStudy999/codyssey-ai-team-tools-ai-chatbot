@@ -121,6 +121,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제7장. AI API 연동과 대화 문맥 유지
 
+[제7장 따라하기 교안](docs/chapters/07-ai-api-and-context.md) · [제7장 실습](docs/labs/07-ai-api-and-context.md) — 독립 모의 HTTP 시험 9/9 PASS, 실제 외부 연동 미검증.
+
 - 7.1 서버에서 AI 호출 및 키 노출 방지
 - 7.2 프롬프트·최근 N개/사용자별 문맥 구성 전략
 - 7.3 외부 응답과 대화 DB 저장의 처리 흐름
