@@ -20,55 +20,55 @@
 
 ## 평가 문항별 추적 (원문 순서)
 
-| EVAL-ID | 구분 | 공식 평가 문항 | 관련 REQ / TEST | 답변·시연·증거 | 상태 |
-|---|---|---|---|---|---|
-| B7-1-E01 | 서비스 이해 / 주 | 우리 서비스는 어떤 문제를 해결하는 서비스인가? | B7-1-R01 / B7-1-T01 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E02 | 서비스 이해 / 주 | 사용자는 우리 서비스를 통해 어떤 가치를 얻는가? | B7-1-R01 / B7-1-T01 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E03 | 기술 스택 / 주 | 현재 기술 스택을 선택한 합리적인 근거가 있는가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E04 | 기술 스택 / 하위 | 다른 대안과 비교했을 때 현재 기술을 선택한 이유는 무엇인가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E05 | 확장성 / 주 | 현재 코드 및 시스템 구조는 사용자 증가를 감당할 수 있는가? | B7-1-R03 / B7-1-T03; B7-1-R05 / B7-1-T05; B7-1-R06 / B7-1-T06; B7-1-R09 / B7-1-T09; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E06 | 확장성 / 하위 | 감당하기 어려워지는 지점은 어디인가? | B7-1-R05 / B7-1-T05; B7-1-R06 / B7-1-T06; B7-1-R09 / B7-1-T09; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E07 | 확장성 / 하위 | 한계에 도달했을 때 어떤 구조로 확장하거나 변경할 수 있는가? | B7-1-R05 / B7-1-T05; B7-1-R06 / B7-1-T06; B7-1-R09 / B7-1-T09; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E08 | 확장성 / 주 | 캐시정책이 적절하게 설정되어 있는가? | B7-1-R03 / B7-1-T03; B7-1-R09 / B7-1-T09 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E09 | 확장성 / 주 | 배포시 사용자가 예전 캐시된 페이지를 보고 있다면 어떻게 무효화 할 수 있을까? | B7-1-R03 / B7-1-T03; B7-1-R09 / B7-1-T09 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E10 | 외부 서비스 의존성 / 주 | 외부 서비스(AI API 등)에 장애가 발생하면 우리 서비스는 어떻게 동작하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E11 | 외부 서비스 의존성 / 하위 | `429 Too Many Requests`가 발생하면 어떻게 처리하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E12 | 외부 서비스 의존성 / 하위 | 외부 서비스가 응답하지 않으면 얼마나 기다린 후 요청을 중단하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E13 | 외부 서비스 의존성 / 하위 | Timeout, Retry, Fallback 정책은 어떻게 구성되어 있는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E14 | 외부 서비스 의존성 / 하위 | 다른 외부서비스로 쉽게 교체가 가능한 구조인가? | B7-1-R05 / B7-1-T05; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E15 | 장애 대응 및 로깅 / 주 | 서비스 장애가 발생했을 때 로그를 기반으로 원인을 파악하고 복구할 수 있는가? | B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E16 | 장애 대응 및 로깅 / 주 | 로그는 어디에, 어떤 형식으로 저장하는가? | B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E17 | 장애 대응 및 로깅 / 주 | 어떤 수준의 로그를 남겨야 하는가? | B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E18 | 장애 대응 및 로깅 / 주 | DB 또는 백엔드 서버에 장애가 발생하면 서비스는 어떻게 동작하는가? | B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E19 | 장애 대응 및 로깅 / 하위 | DB 또는 서버에 장애가 발생할 수 있는 주요 원인은 무엇인가? | B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E20 | 장애 대응 및 로깅 / 하위 | 장애 발생 후 어떻게 감지하고 복구하는가? | B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E21 | 인증 및 보안 / 주 | 인증(Authentication)과 인가(Authorization)는 어떻게 처리하는가? | B7-1-R04 / B7-1-T04; B7-1-R10 / B7-1-T10 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E22 | 인증 및 보안 / 주 | 동일한 사용자가 여러 기기에서 동시에 접속하면 어떻게 처리하는가? | B7-1-R04 / B7-1-T04; B7-1-R10 / B7-1-T10 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E23 | 인증 및 보안 / 주 | 악의적인 사용자 입력은 어떻게 검증하고 차단하는가? | B7-1-R03 / B7-1-T03; B7-1-R04 / B7-1-T04; B7-1-R07 / B7-1-T07; B7-1-R10 / B7-1-T10 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E24 | 인증 및 보안 / 주 | 쿠키가 위변조되면 어떻게 탐지하고 대응하는가? | B7-1-R04 / B7-1-T04; B7-1-R10 / B7-1-T10 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E25 | 사용자 경험 및 예외 처리 / 주 | 응답 시간이 길어질 경우 사용자에게 진행 상태를 어떻게 안내하는가? | B7-1-R03 / B7-1-T03; B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E26 | 사용자 경험 및 예외 처리 / 주 | 오류가 발생했을 때 사용자에게 어떤 정보를 제공하는가? | B7-1-R03 / B7-1-T03; B7-1-R07 / B7-1-T07 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E27 | 사용자 경험 및 예외 처리 / 주 | 클라이언트의 네트워크가 느리거나 연결이 끊어지면 어떻게 처리하는가? | B7-1-R03 / B7-1-T03; B7-1-R07 / B7-1-T07 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E28 | 사용자 경험 및 예외 처리 / 주 | 요청 실패 후 사용자가 안전하게 다시 시도할 수 있는가? | B7-1-R03 / B7-1-T03; B7-1-R07 / B7-1-T07 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E29 | 사용자 경험 및 예외 처리 / 주 | UI/UX를 고려했는가? | B7-1-R03 / B7-1-T03 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E30 | 사용자 경험 및 예외 처리 / 하위 | 서비스 목적에 맞는 UI/UX인가? | B7-1-R03 / B7-1-T03 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E31 | 사용자 경험 및 예외 처리 / 하위 | UI와 UX의 차이는? | B7-1-R03 / B7-1-T03 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E32 | 비동기 처리 / 주 | `await` 키워드는 무엇을 의미하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E33 | 비동기 처리 / 하위 | 비동기 처리는 어떤 원리로 동작하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E34 | 비동기 처리 / 하위 | 이벤트 루프(Event Loop)는 무엇인가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E35 | 웹 표준 및 접근성 / 주 | 웹 표준과 접근성 기준을 준수하고 있는가? | B7-1-R03 / B7-1-T03 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E36 | 웹 표준 및 접근성 / 하위 | 키보드의 `Tab` 키만으로 모든 주요 기능과 버튼에 접근할 수 있는가? | B7-1-R03 / B7-1-T03 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E37 | 웹 표준 및 접근성 / 주 | 오픈그래프, 파비콘이 설정되어 있는가? | B7-1-R03 / B7-1-T03; B7-1-R09 / B7-1-T09 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E38 | 웹 표준 및 접근성 / 주 | 다국어처리는 어떤식으로 처리했는가? | B7-1-R03 / B7-1-T03 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E39 | 코드 품질 및 유지보수성 / 주 | 현재 코드 구조를 다른 개발자가 쉽게 이해할 수 있는가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E40 | 코드 품질 및 유지보수성 / 주 | 새로운 작업자가 코드베이스를 빠르게 파악하고 수정할 수 있는가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E41 | 코드 품질 및 유지보수성 / 주 | 각 모듈의 책임과 의존관계가 명확하게 분리되어 있는가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E42 | 코드 품질 및 유지보수성 / 주 | 불필요한 API요청이 있는가? | B7-1-R05 / B7-1-T05; B7-1-R11 / B7-1-T11 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E43 | LLM / 주 | LLM 답변 품질을 개선하기 위해 어떤 노력을 했는가? | B7-1-R05 / B7-1-T05 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E44 | LLM / 주 | 답변품질을 정량적으로 혹은 정성적으로 측정하기 위해 어떤 방법을 사용했는가? | B7-1-R05 / B7-1-T05 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E45 | 인프라 / 주 | 도커와 VM의 차이는? | B7-1-R09 / B7-1-T09 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E46 | 인프라 / 주 | 서비스 전체적인 흐름을 그림으로 설명할 수 있는가? | B7-1-R02 / B7-1-T02; B7-1-R03 / B7-1-T03; B7-1-R04 / B7-1-T04; B7-1-R05 / B7-1-T05; B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07; B7-1-R09 / B7-1-T09 | 미작성·미확인 | NOT_VERIFIED |
-| B7-1-E47 | 인프라 / 주 | 타임존처리는 어떻게 고려했는가? | B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07 | 미작성·미확인 | NOT_VERIFIED |
+| EVAL-ID | 구분 | 공식 평가 문항 | 관련 REQ / TEST | 답변·시연·증거 | 학습 장 / 준비 상태 | 시험 상태 |
+|---|---|---|---|---|---|---|
+| B7-1-E01 | 서비스 이해 / 주 | 우리 서비스는 어떤 문제를 해결하는 서비스인가? | B7-1-R01 / B7-1-T01 | [answers](answers.md#b7-1-e01) · [evidence](evidence.md#b7-1-e01) · [reproduction](reproduction.md#b7-1-e01) | 1장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E02 | 서비스 이해 / 주 | 사용자는 우리 서비스를 통해 어떤 가치를 얻는가? | B7-1-R01 / B7-1-T01 | [answers](answers.md#b7-1-e02) · [evidence](evidence.md#b7-1-e02) · [reproduction](reproduction.md#b7-1-e02) | 1·9장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E03 | 기술 스택 / 주 | 현재 기술 스택을 선택한 합리적인 근거가 있는가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e03) · [evidence](evidence.md#b7-1-e03) · [reproduction](reproduction.md#b7-1-e03) | 2·3장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E04 | 기술 스택 / 하위 | 다른 대안과 비교했을 때 현재 기술을 선택한 이유는 무엇인가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e04) · [evidence](evidence.md#b7-1-e04) · [reproduction](reproduction.md#b7-1-e04) | 3·4·6장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E05 | 확장성 / 주 | 현재 코드 및 시스템 구조는 사용자 증가를 감당할 수 있는가? | B7-1-R03 / B7-1-T03; B7-1-R05 / B7-1-T05; B7-1-R06 / B7-1-T06; B7-1-R09 / B7-1-T09; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e05) · [evidence](evidence.md#b7-1-e05) · [reproduction](reproduction.md#b7-1-e05) | 3·12·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E06 | 확장성 / 하위 | 감당하기 어려워지는 지점은 어디인가? | B7-1-R05 / B7-1-T05; B7-1-R06 / B7-1-T06; B7-1-R09 / B7-1-T09; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e06) · [evidence](evidence.md#b7-1-e06) · [reproduction](reproduction.md#b7-1-e06) | 4·7·8·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E07 | 확장성 / 하위 | 한계에 도달했을 때 어떤 구조로 확장하거나 변경할 수 있는가? | B7-1-R05 / B7-1-T05; B7-1-R06 / B7-1-T06; B7-1-R09 / B7-1-T09; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e07) · [evidence](evidence.md#b7-1-e07) · [reproduction](reproduction.md#b7-1-e07) | 3·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E08 | 확장성 / 주 | 캐시정책이 적절하게 설정되어 있는가? | B7-1-R03 / B7-1-T03; B7-1-R09 / B7-1-T09 | [answers](answers.md#b7-1-e08) · [evidence](evidence.md#b7-1-e08) · [reproduction](reproduction.md#b7-1-e08) | 9·11·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E09 | 확장성 / 주 | 배포시 사용자가 예전 캐시된 페이지를 보고 있다면 어떻게 무효화 할 수 있을까? | B7-1-R03 / B7-1-T03; B7-1-R09 / B7-1-T09 | [answers](answers.md#b7-1-e09) · [evidence](evidence.md#b7-1-e09) · [reproduction](reproduction.md#b7-1-e09) | 9·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E10 | 외부 서비스 의존성 / 주 | 외부 서비스(AI API 등)에 장애가 발생하면 우리 서비스는 어떻게 동작하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e10) · [evidence](evidence.md#b7-1-e10) · [reproduction](reproduction.md#b7-1-e10) | 7·8·10장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E11 | 외부 서비스 의존성 / 하위 | `429 Too Many Requests`가 발생하면 어떻게 처리하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e11) · [evidence](evidence.md#b7-1-e11) · [reproduction](reproduction.md#b7-1-e11) | 8·10장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E12 | 외부 서비스 의존성 / 하위 | 외부 서비스가 응답하지 않으면 얼마나 기다린 후 요청을 중단하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e12) · [evidence](evidence.md#b7-1-e12) · [reproduction](reproduction.md#b7-1-e12) | 7·8장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E13 | 외부 서비스 의존성 / 하위 | Timeout, Retry, Fallback 정책은 어떻게 구성되어 있는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e13) · [evidence](evidence.md#b7-1-e13) · [reproduction](reproduction.md#b7-1-e13) | 8장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E14 | 외부 서비스 의존성 / 하위 | 다른 외부서비스로 쉽게 교체가 가능한 구조인가? | B7-1-R05 / B7-1-T05; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e14) · [evidence](evidence.md#b7-1-e14) · [reproduction](reproduction.md#b7-1-e14) | 3·7장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E15 | 장애 대응 및 로깅 / 주 | 서비스 장애가 발생했을 때 로그를 기반으로 원인을 파악하고 복구할 수 있는가? | B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e15) · [evidence](evidence.md#b7-1-e15) · [reproduction](reproduction.md#b7-1-e15) | 8·10장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E16 | 장애 대응 및 로깅 / 주 | 로그는 어디에, 어떤 형식으로 저장하는가? | B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e16) · [evidence](evidence.md#b7-1-e16) · [reproduction](reproduction.md#b7-1-e16) | 10장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E17 | 장애 대응 및 로깅 / 주 | 어떤 수준의 로그를 남겨야 하는가? | B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e17) · [evidence](evidence.md#b7-1-e17) · [reproduction](reproduction.md#b7-1-e17) | 10·11장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E18 | 장애 대응 및 로깅 / 주 | DB 또는 백엔드 서버에 장애가 발생하면 서비스는 어떻게 동작하는가? | B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e18) · [evidence](evidence.md#b7-1-e18) · [reproduction](reproduction.md#b7-1-e18) | 4·8·10장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E19 | 장애 대응 및 로깅 / 하위 | DB 또는 서버에 장애가 발생할 수 있는 주요 원인은 무엇인가? | B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e19) · [evidence](evidence.md#b7-1-e19) · [reproduction](reproduction.md#b7-1-e19) | 4·10·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E20 | 장애 대응 및 로깅 / 하위 | 장애 발생 후 어떻게 감지하고 복구하는가? | B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07; B7-1-R08 / B7-1-T08 | [answers](answers.md#b7-1-e20) · [evidence](evidence.md#b7-1-e20) · [reproduction](reproduction.md#b7-1-e20) | 10·12·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E21 | 인증 및 보안 / 주 | 인증(Authentication)과 인가(Authorization)는 어떻게 처리하는가? | B7-1-R04 / B7-1-T04; B7-1-R10 / B7-1-T10 | [answers](answers.md#b7-1-e21) · [evidence](evidence.md#b7-1-e21) · [reproduction](reproduction.md#b7-1-e21) | 5·6·11장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E22 | 인증 및 보안 / 주 | 동일한 사용자가 여러 기기에서 동시에 접속하면 어떻게 처리하는가? | B7-1-R04 / B7-1-T04; B7-1-R10 / B7-1-T10 | [answers](answers.md#b7-1-e22) · [evidence](evidence.md#b7-1-e22) · [reproduction](reproduction.md#b7-1-e22) | 5·11장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E23 | 인증 및 보안 / 주 | 악의적인 사용자 입력은 어떻게 검증하고 차단하는가? | B7-1-R03 / B7-1-T03; B7-1-R04 / B7-1-T04; B7-1-R07 / B7-1-T07; B7-1-R10 / B7-1-T10 | [answers](answers.md#b7-1-e23) · [evidence](evidence.md#b7-1-e23) · [reproduction](reproduction.md#b7-1-e23) | 6·9·11장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E24 | 인증 및 보안 / 주 | 쿠키가 위변조되면 어떻게 탐지하고 대응하는가? | B7-1-R04 / B7-1-T04; B7-1-R10 / B7-1-T10 | [answers](answers.md#b7-1-e24) · [evidence](evidence.md#b7-1-e24) · [reproduction](reproduction.md#b7-1-e24) | 5·11장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E25 | 사용자 경험 및 예외 처리 / 주 | 응답 시간이 길어질 경우 사용자에게 진행 상태를 어떻게 안내하는가? | B7-1-R03 / B7-1-T03; B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07 | [answers](answers.md#b7-1-e25) · [evidence](evidence.md#b7-1-e25) · [reproduction](reproduction.md#b7-1-e25) | 8·9장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E26 | 사용자 경험 및 예외 처리 / 주 | 오류가 발생했을 때 사용자에게 어떤 정보를 제공하는가? | B7-1-R03 / B7-1-T03; B7-1-R07 / B7-1-T07 | [answers](answers.md#b7-1-e26) · [evidence](evidence.md#b7-1-e26) · [reproduction](reproduction.md#b7-1-e26) | 8·9·10장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E27 | 사용자 경험 및 예외 처리 / 주 | 클라이언트의 네트워크가 느리거나 연결이 끊어지면 어떻게 처리하는가? | B7-1-R03 / B7-1-T03; B7-1-R07 / B7-1-T07 | [answers](answers.md#b7-1-e27) · [evidence](evidence.md#b7-1-e27) · [reproduction](reproduction.md#b7-1-e27) | 8·9장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E28 | 사용자 경험 및 예외 처리 / 주 | 요청 실패 후 사용자가 안전하게 다시 시도할 수 있는가? | B7-1-R03 / B7-1-T03; B7-1-R07 / B7-1-T07 | [answers](answers.md#b7-1-e28) · [evidence](evidence.md#b7-1-e28) · [reproduction](reproduction.md#b7-1-e28) | 8·9·12장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E29 | 사용자 경험 및 예외 처리 / 주 | UI/UX를 고려했는가? | B7-1-R03 / B7-1-T03 | [answers](answers.md#b7-1-e29) · [evidence](evidence.md#b7-1-e29) · [reproduction](reproduction.md#b7-1-e29) | 1·9장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E30 | 사용자 경험 및 예외 처리 / 하위 | 서비스 목적에 맞는 UI/UX인가? | B7-1-R03 / B7-1-T03 | [answers](answers.md#b7-1-e30) · [evidence](evidence.md#b7-1-e30) · [reproduction](reproduction.md#b7-1-e30) | 1·9장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E31 | 사용자 경험 및 예외 처리 / 하위 | UI와 UX의 차이는? | B7-1-R03 / B7-1-T03 | [answers](answers.md#b7-1-e31) · [evidence](evidence.md#b7-1-e31) · [reproduction](reproduction.md#b7-1-e31) | 9장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E32 | 비동기 처리 / 주 | `await` 키워드는 무엇을 의미하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07 | [answers](answers.md#b7-1-e32) · [evidence](evidence.md#b7-1-e32) · [reproduction](reproduction.md#b7-1-e32) | 7·8장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E33 | 비동기 처리 / 하위 | 비동기 처리는 어떤 원리로 동작하는가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07 | [answers](answers.md#b7-1-e33) · [evidence](evidence.md#b7-1-e33) · [reproduction](reproduction.md#b7-1-e33) | 7·8장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E34 | 비동기 처리 / 하위 | 이벤트 루프(Event Loop)는 무엇인가? | B7-1-R05 / B7-1-T05; B7-1-R07 / B7-1-T07 | [answers](answers.md#b7-1-e34) · [evidence](evidence.md#b7-1-e34) · [reproduction](reproduction.md#b7-1-e34) | 8장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E35 | 웹 표준 및 접근성 / 주 | 웹 표준과 접근성 기준을 준수하고 있는가? | B7-1-R03 / B7-1-T03 | [answers](answers.md#b7-1-e35) · [evidence](evidence.md#b7-1-e35) · [reproduction](reproduction.md#b7-1-e35) | 9·12장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E36 | 웹 표준 및 접근성 / 하위 | 키보드의 `Tab` 키만으로 모든 주요 기능과 버튼에 접근할 수 있는가? | B7-1-R03 / B7-1-T03 | [answers](answers.md#b7-1-e36) · [evidence](evidence.md#b7-1-e36) · [reproduction](reproduction.md#b7-1-e36) | 9·12장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E37 | 웹 표준 및 접근성 / 주 | 오픈그래프, 파비콘이 설정되어 있는가? | B7-1-R03 / B7-1-T03; B7-1-R09 / B7-1-T09 | [answers](answers.md#b7-1-e37) · [evidence](evidence.md#b7-1-e37) · [reproduction](reproduction.md#b7-1-e37) | 9·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E38 | 웹 표준 및 접근성 / 주 | 다국어처리는 어떤식으로 처리했는가? | B7-1-R03 / B7-1-T03 | [answers](answers.md#b7-1-e38) · [evidence](evidence.md#b7-1-e38) · [reproduction](reproduction.md#b7-1-e38) | 9장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E39 | 코드 품질 및 유지보수성 / 주 | 현재 코드 구조를 다른 개발자가 쉽게 이해할 수 있는가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e39) · [evidence](evidence.md#b7-1-e39) · [reproduction](reproduction.md#b7-1-e39) | 2·3·6·14장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E40 | 코드 품질 및 유지보수성 / 주 | 새로운 작업자가 코드베이스를 빠르게 파악하고 수정할 수 있는가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e40) · [evidence](evidence.md#b7-1-e40) · [reproduction](reproduction.md#b7-1-e40) | 2·12·14장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E41 | 코드 품질 및 유지보수성 / 주 | 각 모듈의 책임과 의존관계가 명확하게 분리되어 있는가? | B7-1-R02 / B7-1-T02; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e41) · [evidence](evidence.md#b7-1-e41) · [reproduction](reproduction.md#b7-1-e41) | 3·4·5·6·7장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E42 | 코드 품질 및 유지보수성 / 주 | 불필요한 API요청이 있는가? | B7-1-R05 / B7-1-T05; B7-1-R11 / B7-1-T11 | [answers](answers.md#b7-1-e42) · [evidence](evidence.md#b7-1-e42) · [reproduction](reproduction.md#b7-1-e42) | 6·7·9·12장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E43 | LLM / 주 | LLM 답변 품질을 개선하기 위해 어떤 노력을 했는가? | B7-1-R05 / B7-1-T05 | [answers](answers.md#b7-1-e43) · [evidence](evidence.md#b7-1-e43) · [reproduction](reproduction.md#b7-1-e43) | 7·12장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E44 | LLM / 주 | 답변품질을 정량적으로 혹은 정성적으로 측정하기 위해 어떤 방법을 사용했는가? | B7-1-R05 / B7-1-T05 | [answers](answers.md#b7-1-e44) · [evidence](evidence.md#b7-1-e44) · [reproduction](reproduction.md#b7-1-e44) | 7·12장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E45 | 인프라 / 주 | 도커와 VM의 차이는? | B7-1-R09 / B7-1-T09 | [answers](answers.md#b7-1-e45) · [evidence](evidence.md#b7-1-e45) · [reproduction](reproduction.md#b7-1-e45) | 2·13장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E46 | 인프라 / 주 | 서비스 전체적인 흐름을 그림으로 설명할 수 있는가? | B7-1-R02 / B7-1-T02; B7-1-R03 / B7-1-T03; B7-1-R04 / B7-1-T04; B7-1-R05 / B7-1-T05; B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07; B7-1-R09 / B7-1-T09 | [answers](answers.md#b7-1-e46) · [evidence](evidence.md#b7-1-e46) · [reproduction](reproduction.md#b7-1-e46) | 3·4·5·6·7·10·13·15장 / DRAFTED | NOT_VERIFIED |
+| B7-1-E47 | 인프라 / 주 | 타임존처리는 어떻게 고려했는가? | B7-1-R06 / B7-1-T06; B7-1-R07 / B7-1-T07 | [answers](answers.md#b7-1-e47) · [evidence](evidence.md#b7-1-e47) · [reproduction](reproduction.md#b7-1-e47) | 4·10·13장 / DRAFTED | NOT_VERIFIED |
 
 ## 평가 설명 및 검증 기록
 
