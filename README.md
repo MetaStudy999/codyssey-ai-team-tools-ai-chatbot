@@ -175,6 +175,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제13장. 외부 배포 및 운영 확장
 
+[제13장 따라하기 교안](docs/chapters/13-deployment-and-operational-scaling.md) · [제13장 실습](docs/labs/13-deployment-and-operational-scaling.md) — 배포 준비 7/7 및 기존 통합 8/8 PASS, 실제 외부 배포 미검증.
+
 - 13.1 배포 환경·Docker와 VM의 차이 및 선택 근거
 - 13.2 실행 방법·환경 변수·평가 시점 외부 URL 확인
 - 13.3 캐시 정책·배포 후 캐시 무효화 검토
