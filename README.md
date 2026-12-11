@@ -76,6 +76,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제2장. 개발환경 및 협업 체계 구축
 
+[제2장 따라하기 교안](docs/chapters/02-environment-and-team-collaboration.md) · [제2장 실습](docs/labs/02-environment-and-team-collaboration.md) — 문서 작성 완료, 실제 실습 미검증.
+
 - 2.1 Linux·Python·FastAPI 개발환경과 버전 확인
 - 2.2 GitHub 저장소·브랜치 전략·기능별 작업 분담
 - 2.3 PR 검토·병합과 실제 팀원별 유의미한 커밋 기록
