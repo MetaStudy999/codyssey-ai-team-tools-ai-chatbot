@@ -166,6 +166,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제12장. 통합 실습 및 품질 검증
 
+[제12장 따라하기 교안](docs/chapters/12-integration-and-quality-verification.md) · [제12장 실습](docs/labs/12-integration-and-quality-verification.md) — 오프라인 통합 시험 8/8 PASS, 실제 서비스 미검증.
+
 - 12.1 회원가입·로그인·질문·문맥·대화 저장/조회 통합 시험
 - 12.2 인증 실패·사용자 격리·입력 오류·AI/DB 실패 검증
 - 12.3 불필요한 API 요청·코드 구조·유지보수성 점검

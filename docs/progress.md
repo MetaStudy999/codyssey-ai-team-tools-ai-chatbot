@@ -9,8 +9,8 @@
 | 02 공식 평가항목 분석 | DONE | 47개 주·하위 질문 원문·ID 유지 |
 | 03 평가 대응 사전 설계 | DONE | 답변·근거·재현·심화 초안 47개, 시험 미실시 |
 | 04 학습 목차 검토 및 연결 | DONE | 현행 15장과 평가 ID 연결 |
-| 05 장별 따라하기 교안 | IN_PROGRESS | 현행 15장 중 제1~11장 작성 (11/15); 기존 자료 유지 |
-| 06 장별 실습 및 개발 | IN_PROGRESS | 실습 문서 11/15; 독립 보안 시험 9/9 PASS; 실제 서비스·사용자 환경 NOT_VERIFIED |
+| 05 장별 따라하기 교안 | IN_PROGRESS | 현행 15장 중 제1~12장 작성 (12/15); 기존 자료 유지 |
+| 06 장별 실습 및 개발 | IN_PROGRESS | 실습 문서 12/15; 오프라인 통합 시험 8/8 PASS; 실제 서비스 NOT_VERIFIED |
 | 07 실제 검증 및 근거 확보 | NOT_VERIFIED | 시험 0건, 외부 접속 미확인 |
 | 08 평가 대응 자료 최종 완성 | IN_PROGRESS | DRAFTED 47/47, 실제 증거·시연 미확인 |
 | 09 발표 및 포트폴리오 제작 | TODO | 미작성 |
@@ -96,3 +96,9 @@
 - [교안](chapters/11-security-and-configuration.md) · [실습](labs/11-security-and-configuration.md): 작성 완료.
 - 독립 보안 시험 9/9 PASS, 평가 ID B7-1-E08, B7-1-E17, B7-1-E21, B7-1-E22, B7-1-E23, B7-1-E24. 기존 Bearer 서비스 유지, 쿠키 실습 분리.
 - 실제 브라우저/HTTPS·운영 보안·전체 통합·사용자 숙달 NOT_VERIFIED. 다음: 제12장. 통합 실습 및 품질 검증.
+
+## 현행 제12장 작성 기록
+
+- [교안](chapters/12-integration-and-quality-verification.md) · [실습](labs/12-integration-and-quality-verification.md): 작성 완료.
+- 실제 임시 SQLite 및 모의 비동기 HTTP 통합 시험 8/8 PASS. 평가 ID B7-1-E05, B7-1-E20, B7-1-E28, B7-1-E35, B7-1-E36, B7-1-E40, B7-1-E42, B7-1-E43, B7-1-E44.
+- 실제 외부 AI·브라우저 네트워크·배포·사용자 숙달 NOT_VERIFIED. 다음: 제13장. 외부 배포 및 운영 확장.
