@@ -1,5 +1,11 @@
 # codyssey-ai-team-tools-ai-chatbot
 
+> 공통 운영 지침 V1.0.0 적용. 기존 파일 전체는 [backup/](backup/)에 원본 그대로 보관했습니다. 기존 학습 목차와 순서를 유지합니다.
+
+- [AGENTS.md](AGENTS.md) · [미션 정보](docs/mission.md) · [진행 상태](docs/progress.md) · [기존 README](backup/README.md)
+- [확정 평가항목](docs/evaluation/criteria.md)은 기존 원문과 동일한 내용으로 별도 평가 폴더에 배치했습니다. 학습 목차에는 포함하지 않습니다.
+
+
 ## 미션 B7-1. 웹 기반 AI 챗봇 서비스 개발 프로젝트
 
 ### 따라하기 목차
