@@ -139,6 +139,8 @@ cd codyssey-ai-team-tools-ai-chatbot
 
 ### 제9장. 웹 챗봇 UI와 사용자 경험
 
+[제9장 따라하기 교안](docs/chapters/09-web-chat-ui-and-ux.md) · [제9장 실습](docs/labs/09-web-chat-ui-and-ux.md) — 오프라인 브라우저/HTTP 시험 9/9 PASS, 실제 네트워크 미검증.
+
 - 9.1 로그인 상태에서 질문·응답 및 대화 조회 화면
 - 9.2 응답 지연·진행 상태·오류 안내·재시도 흐름
 - 9.3 UI/UX·반응형·키보드 Tab 접근성 점검
