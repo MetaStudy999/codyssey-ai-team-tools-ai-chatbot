@@ -1,0 +1,65 @@
+name: B7-1 external HTTPS smoke
+on:
+  push:
+    branches:
+      - codex/b7-1-external-test-20261212
+permissions:
+  contents: read
+jobs:
+  https-smoke:
+    if: github.repository == 'MetaStudy999/codyssey-ai-team-tools-ai-chatbot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: External HTTPS and mock chatbot verification
+        run: |
+          python3 - <<'PY'
+          import json, secrets, time, urllib.request, urllib.error, uuid
+          base = "https://b7-1-chatbot-staging.up.railway.app"
+          def req(path, payload=None, token=None, expected=200):
+              headers = {"Content-Type": "application/json"}
+              if token: headers["Authorization"] = "Bearer " + token
+              data = None if payload is None else json.dumps(payload).encode()
+              request = urllib.request.Request(base + path, data=data, headers=headers)
+              try:
+                  with urllib.request.urlopen(request, timeout=15) as response:
+                      assert response.geturl().startswith(base + "/"), "unexpected redirect"
+                      status, body = response.status, response.read()
+              except urllib.error.HTTPError as error:
+                  status, body = error.code, error.read()
+              assert status == expected, (path, status, expected)
+              return json.loads(body) if body and path != "/" else body
+          for attempt in range(5):
+              try:
+                  assert req("/")
+                  req("/healthz")
+                  req("/readyz")
+                  break
+              except (OSError, AssertionError, ValueError):
+                  if attempt == 4: raise
+                  time.sleep(8)
+          print("PASS external HTTPS home and health/readiness (3 routes)")
+          req("/api/me/chats", expected=401)
+          print("PASS unauthenticated history blocked")
+          def account():
+              c = {"name":"ext_" + secrets.token_hex(6), "password":secrets.token_urlsafe(24)}
+              req("/api/auth/register", c, expected=201)
+              return c, req("/api/auth/login", c)["access_token"]
+          a,t = account()
+          b,u = account()
+          print("PASS two synthetic accounts register and log in")
+          q = "B71 external test context"
+          x = req("/api/chat", {"question":q,"submission_id":str(uuid.uuid4())}, t)
+          assert "[모의 AI]" in x["answer"] and q in x["answer"]
+          y = req("/api/chat", {"question":"Previous question?", "submission_id":str(uuid.uuid4())}, t)
+          assert "[모의 AI]" in y["answer"] and q in y["answer"]
+          print("PASS two mock responses and context")
+          h = req("/api/me/chats", token=t)
+          assert len(h)==2 and req("/api/me/chats", token=u)==[]
+          print("PASS persisted history and account isolation")
+          req("/api/auth/logout", {}, token=t, expected=204)
+          req("/api/me/chats", token=t, expected=401)
+          req("/api/auth/logout", {}, token=u, expected=204)
+          print("PASS logout and revoked token")
+          # Synthetic accounts and chats remain for evidence; no production data touched.
+          PY
