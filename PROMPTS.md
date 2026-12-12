@@ -16,6 +16,10 @@ PR #13, 고정 커밋 509f4c764bc98a415ba175b44f0e1ae4b43524d1를 격리 환경�
 
 PR #15, 고정 커밋 c5d9c4f767d5dbdd22a448d0a23a26aa0dec7af1를 격리 환경에서 읽기 전용 검증한다. 최신 main 승인 원본 docs/design/owner-screen-approved.webp와 PC/모바일 실제 화면을 비교한다. 기존 33개 및 tests/test_owner_browser.py 5개를 실행하여 서버 역할 자동 전환, 자기 매장 조회·수정, 타 매장 격리, 고객 화면 왕복, 로그아웃·권한 거절 상태 초기화 및 미연동 지표의 허위 표시 금지를 확인한다. 실제 AI 호출, 운영 DB 접근, 배포·병합·제품 수정은 금지한다. Cloud 작업 ID, 실행 환경, 실제 시험 로그, 화면 증거, 제한을 보고한다. 자체 시험: https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49015641985. 이 지시문은 준비된 것이며 Codex Cloud에 실제 전송되지 않았다.
 
+## 시스템 관리자 화면 독립 검증 지시(V04)
+
+PR #17, 고정 커밋 a90c59690bce2b3aa7c52e98bb2b8cc322d49b44를 격리 환경에서 읽기 전용 검증한다. 최신 main의 승인 원본 docs/design/admin-screen-approved.webp와 PC/모바일 실제 화면을 비교한다. 기존 API 27개·고객 브라우저 6개·점주 브라우저 5개 및 test_admin_overview.py 3개·test_system_admin_browser.py 5개를 재실행한다. 서버 관리자 권한, 회원 역할/AI 승인, 매장 등록·점주 배정, KST 일별 저장 문답 집계, 비밀 및 개인 문답 미노출, 실제 AI 연결·응답률·비용의 미측정 표시, 세 역할 분리와 로그아웃 상태 초기화를 확인한다. 운영 DB 접근, 실제 AI 호출, 제품 수정·병합·배포는 금지한다. Cloud 작업 ID와 검증 로그, 화면 증거, 제한을 보고한다. 자체 실행 근거: https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49016641251. 이 지시문은 원장에 준비된 것이며 Codex Cloud에 실제 전송되지 않았다.
+
 ## 공통 작업 프롬프트 양식
 
 - 작업 ID, 역할 ID, 상위 목표, 승인 범위, 기준 커밋
