@@ -42,13 +42,14 @@ function validate(team, ledger) {
    const wp=arr(t.write_paths);
    if(!Array.isArray(t.write_paths)||new Set(wp).size!==wp.length||wp.some(p=>!allowed(p)||!approved.includes(p))||(verification&&wp.length))err("PATH_SCOPE",t.id);
    if(t.state==="RUNNING")for(const p of wp)if(safe(p))claims.push([t.id,p]);
-   if(verification&&!/^[a-f0-9]{40}$/.test(t.target_commit||""))err("TARGET_COMMIT",t.id);
+   if((verification||t.target_commit!==undefined)&&!/^[a-f0-9]{40}$/.test(t.target_commit||""))err("TARGET_COMMIT",t.id);
+   if(t.self_check&&(t.self_check.result!=="PASS"||t.self_check.head_commit!==t.target_commit||!str(t.self_check.evidence)||!Number.isInteger(t.self_check.tests_total)||t.self_check.tests_total<=0||t.self_check.tests_passed!==t.self_check.tests_total))err("SELF_CHECK",t.id);
    if(started.has(t.state)&&(!str(t.execution_id)||(verification?(ledger.cloud_dispatch!=="DISPATCHED"||!str(t.cloud_task_id)||rm.get(t.owner)?.execution!=="CLOUD_CONFIRMED"):t.cloud_task_id!==null)))err("EXECUTION_ID",t.id);
    if(!Array.isArray(t.evidence)||(["REVIEW","VERIFIED","DONE","FAILED","BLOCKED"].includes(t.state)&&!hasEvidence(t)))err("EVIDENCE",t.id);
    if(t.handoff_ready&&(!["REVIEW","VERIFIED","DONE"].includes(t.state)||!hasEvidence(t)))err("HANDOFF",t.id);
    if(["VERIFIED","DONE"].includes(t.state)){
      const r=t.review;
-     if(!r||r.by!==t.reviewer||r.result!=="PASS"||!str(r.evidence)||!str(r.execution_id)||r.execution_id===t.execution_id||(verification?r.executor!=="CHATGPT":r.executor!=="CODEX_CLOUD"||ledger.cloud_dispatch!=="DISPATCHED"||rm.get("A09")?.execution!=="CLOUD_CONFIRMED"||!str(r.cloud_task_id)||! /^[a-f0-9]{40}$/.test(r.target_commit||"")))err("INDEPENDENT_REVIEW",t.id);
+     if(!r||r.by!==t.reviewer||r.result!=="PASS"||!str(r.evidence)||!str(r.execution_id)||r.execution_id===t.execution_id||(verification?r.executor!=="CHATGPT":r.executor!=="CODEX_CLOUD"||ledger.cloud_dispatch!=="DISPATCHED"||rm.get("A09")?.execution!=="CLOUD_CONFIRMED"||!str(r.cloud_task_id)||! /^[a-f0-9]{40}$/.test(r.target_commit||"")||(t.target_commit!==undefined&&r.target_commit!==t.target_commit)))err("INDEPENDENT_REVIEW",t.id);
    }
  }
  const visiting=new Set(),seen=new Set();

@@ -40,7 +40,7 @@ TODO → READY → RUNNING → REVIEW → VERIFIED → DONE. FAILED/BLOCKED는 �
 ## 적용 상태
 
 - 전문팀 A00~A10 및 E01~E20: 계획과 원장 반영.
-- 제품 개발: ChatGPT 직접 매장·역할 기반 코드 PR #11 작성 완료, 회귀시험 및 독립 검증 미확인.
+- 제품 개발: ChatGPT 직접 매장·역할 기반 코드 PR #11 작성 및 격리 GitHub Actions 시험 27/27 PASS. Codex Cloud 독립 검증 미확인.
 - Codex Cloud 독립 실행검증: 미배정·미전달. 자동 생성·재개·독립 실행 지원은 미검증.
 - 검증기: 원장의 구조·역할·직접 개발/독립 실행 분리·선행 조건·활성 경로·증거 계약을 오프라인 검사. 실제 권한·제품 품질·Cloud 런타임을 보증하지 않는다.
 - Railway: 기존 서비스와 영구 볼륨 유지; 실제 배포·비용 발생 없음.

@@ -10,13 +10,13 @@ function cases(){
  ["invalid engineering","ENGINEERING",t=>t.engineering[0].owner="A08"],
  ["wrong environment","ENVIRONMENT",t=>t.execution_environment="local"],
  ["wrong scope","SCOPE",(t,l)=>l.scope="anything"],
- ["direct execution without Cloud",null,(t,l)=>{p1(l).state="RUNNING";v(l).state="TODO";p1(l).evidence=[];}],
+ ["direct execution without Cloud",null,(t,l)=>{p1(l).state="RUNNING";p1(l).handoff_ready=false;v(l).state="TODO";p2(l).state="TODO";p1(l).evidence=[];}],
  ["direct role not Cloud","EXECUTION",t=>t.roles[1].execution="CLOUD_CONFIRMED"],
  ["direct missing execution ID","EXECUTION_ID",(t,l)=>p1(l).execution_id=null],
  ["unconfirmed Cloud dispatch","EXECUTION_ID",(t,l)=>{v(l).state="RUNNING";v(l).execution_id="cloud-fixture";v(l).cloud_task_id="cloud-fixture";}],
  ["confirmed Cloud dispatch",null,(t,l)=>{cloud(t);l.cloud_dispatch="DISPATCHED";v(l).state="RUNNING";v(l).execution_id="cloud-fixture";v(l).cloud_task_id="cloud-fixture";}],
  ["pending independent check",null,(t,l)=>{p1(l).handoff_ready=true;p2(l).state="READY";}],
- ["unverified dependent work","PREREQUISITE",(t,l)=>p2(l).state="READY"],
+ ["unverified dependent work","PREREQUISITE",(t,l)=>{p1(l).handoff_ready=false;p2(l).state="READY";}],
  ["cycle","CYCLE",(t,l)=>p0(l).depends_on=["B71-P02"]],
  ["protected original","PATH_SCOPE",(t,l)=>l.approved_write_paths.push("docs/design/customer-screen-approved.webp")],
  ["path traversal","PATH_SCOPE",(t,l)=>p1(l).write_paths.push("chatbot/../AGENTS.md")],
@@ -25,9 +25,11 @@ function cases(){
  ["missing evidence","EVIDENCE",(t,l)=>p1(l).evidence=[]],
  ["fake independent completion","INDEPENDENT_REVIEW",(t,l)=>p1(l).state="DONE"],
  ["same executor review","INDEPENDENT_REVIEW",(t,l)=>{cloud(t);l.cloud_dispatch="DISPATCHED";Object.assign(p1(l),{state:"DONE",review:{by:"A09",executor:"CODEX_CLOUD",result:"PASS",evidence:"fixture",execution_id:p1(l).execution_id,cloud_task_id:"cloud-fixture",target_commit:"a".repeat(40)}});}],
- ["actual separation contract",null,(t,l)=>{cloud(t);l.cloud_dispatch="DISPATCHED";Object.assign(p1(l),{state:"DONE",review:{by:"A09",executor:"CODEX_CLOUD",result:"PASS",evidence:"fixture",execution_id:"independent-fixture",cloud_task_id:"cloud-fixture",target_commit:"a".repeat(40)}});}],
+ ["actual separation contract",null,(t,l)=>{cloud(t);l.cloud_dispatch="DISPATCHED";Object.assign(p1(l),{state:"DONE",review:{by:"A09",executor:"CODEX_CLOUD",result:"PASS",evidence:"fixture",execution_id:"independent-fixture",cloud_task_id:"cloud-fixture",target_commit:p1(l).target_commit}});}],
  ["target commit required","TARGET_COMMIT",(t,l)=>v(l).target_commit=null],
- ["active collision","PATH_COLLISION",(t,l)=>{p1(l).state="RUNNING";v(l).state="TODO";Object.assign(p2(l),{state:"RUNNING",depends_on:[],write_paths:["chatbot/app.py"],execution_id:"direct-fixture"});}]
+ ["wrong independent review commit","INDEPENDENT_REVIEW",(t,l)=>{cloud(t);l.cloud_dispatch="DISPATCHED";Object.assign(p1(l),{state:"DONE",review:{by:"A09",executor:"CODEX_CLOUD",result:"PASS",evidence:"fixture",execution_id:"independent-fixture",cloud_task_id:"cloud-fixture",target_commit:"a".repeat(40)}});}],
+ ["self-test mismatch","SELF_CHECK",(t,l)=>p1(l).self_check.head_commit="a".repeat(40)],
+ ["active collision","PATH_COLLISION",(t,l)=>{p1(l).state="RUNNING";p1(l).handoff_ready=false;v(l).state="TODO";Object.assign(p2(l),{state:"RUNNING",depends_on:[],write_paths:["chatbot/app.py"],execution_id:"direct-fixture"});}]
  ];
 }
 for(const [name,code,mutate] of cases())test(name,()=>{const t=JSON.parse(JSON.stringify(team)),l=JSON.parse(JSON.stringify(ledger));mutate(t,l);const errors=validate(t,l);if(code)assert.ok(errors.some(x=>x.startsWith(code+":")),errors.join("\n"));else assert.deepEqual(errors,[]);});
