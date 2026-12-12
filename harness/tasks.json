@@ -20,7 +20,14 @@
     "chatbot/web/owner.css",
     "tests/test_owner_browser.py",
     ".github/workflows/b71-owner-screen.yml",
-    "docs/owner-screen-implementation.md"
+    "docs/owner-screen-implementation.md",
+    "chatbot/admin_overview.py",
+    "chatbot/web/system-admin.js",
+    "chatbot/web/system-admin.css",
+    "tests/test_admin_overview.py",
+    "tests/test_system_admin_browser.py",
+    ".github/workflows/b71-system-admin-screen.yml",
+    "docs/admin-screen-implementation.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -231,6 +238,71 @@
       "reviewer": "A09",
       "depends_on": [
         "B71-P03"
+      ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/app.py",
+        "chatbot/admin_overview.py",
+        "chatbot/web/chat.html",
+        "chatbot/web/chat.js",
+        "chatbot/web/owner.js",
+        "chatbot/web/system-admin.js",
+        "chatbot/web/system-admin.css",
+        "tests/test_owner_browser.py",
+        "tests/test_admin_overview.py",
+        "tests/test_system_admin_browser.py",
+        ".github/workflows/b71-system-admin-screen.yml",
+        "docs/admin-screen-implementation.md"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p04",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/17",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49016641251",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49016641251/artifacts/16634359938",
+        "harness/records/B71-P04.md"
+      ],
+      "review": null,
+      "target_commit": "a90c59690bce2b3aa7c52e98bb2b8cc322d49b44",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 46,
+        "tests_total": 46,
+        "head_commit": "a90c59690bce2b3aa7c52e98bb2b8cc322d49b44",
+        "run_id": 49016641251,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49016641251"
+      }
+    },
+    {
+      "id": "B71-V04",
+      "title": "시스템 관리자 화면 독립 실행·서버 권한·집계·승인 원본 비교",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P04"
+      ],
+      "state": "READY",
+      "write_paths": [],
+      "execution_id": null,
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [],
+      "review": null,
+      "target_commit": "a90c59690bce2b3aa7c52e98bb2b8cc322d49b44"
+    },
+    {
+      "id": "B71-P05",
+      "title": "AI 챗봇 및 매장별 업무 기능 통합",
+      "owner": "A06",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P04"
       ],
       "state": "READY",
       "write_paths": [],
