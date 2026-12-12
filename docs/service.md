@@ -1,0 +1,69 @@
+# B7-1 챗봇 실행과 운영
+
+학습자가 웹에서 질문을 이어 가고 자기 대화를 다시 읽을 수 있는 서비스다. 운영자는 요청 ID로 AI 응답과 저장 실패를 추적한다. 실행 및 시험 명령은 [README 빠른 시작](../README.md#12-빠른-시작)과 [진행 기록](progress.md#mission-dev-20261212-01)에 있다.
+
+## 요청 흐름
+
+```mermaid
+flowchart LR
+    UI["브라우저 · 계정과 대화 화면"]
+    API["FastAPI · 입력 검증과 요청 기록"]
+    AUTH["Auth · 사용자 확인"]
+    DB[("SQLite · 계정, 세션, 대화")]
+    AI["AI 어댑터 · 비동기 HTTP"]
+    UP["설정된 AI 제공자 또는 로컬 모의 전송"]
+    UI -->|"Bearer 토큰과 질문"| API
+    API --> AUTH --> DB
+    API -->|"같은 사용자의 최근 대화 읽기 · 답변 저장"| DB
+    API -->|"문맥과 현재 질문"| AI --> UP
+    UP --> AI --> API -->|"저장된 답변 또는 오류"| UI
+```
+
+`chatbot/app.py`가 HTTP 요청과 이벤트를 처리한다. `chatbot/auth.py`가 비밀번호와 세션을 확인하고 `chatbot/store.py`가 SQL을 실행한다. `chatbot/provider.py`는 최근 최대 3개의 완전한 질문·응답 쌍을 합계 6,000자 안에서 시간순으로 구성한다. 문맥은 사용자별로 제한되며 현재 질문은 별도로 전달된다. 제공자 형식이 다르면 어댑터를 수정해야 한다.
+
+## HTTP 요청과 응답
+
+JSON 요청에는 `Content-Type: application/json`을 사용한다. 보호된 경로에는 로그인 응답의 토큰을 `Authorization: Bearer <access_token>`으로 전달한다.
+
+| 요청 | 예시 본문 | 성공 응답 |
+|---|---|---|
+| `POST /api/auth/register` | `{"name":"demo","password":"example-password"}` | 201 · `{"user_id":1}` |
+| `POST /api/auth/login` | `{"name":"demo","password":"example-password"}` | 200 · `{"access_token":"<token>","token_type":"bearer"}` |
+| `POST /api/chat` | `{"question":"직전에 무엇을 물어봤지?","submission_id":"123e4567-e89b-42d3-a456-426614174000"}` | 200 · `answer`, `chat_id`, `chat`, `request_id` |
+| `GET /api/me/chats` | — | 200 · 로그인 사용자의 `id`, `created_at`, `question`, `answer` 배열 |
+| `POST /api/auth/logout` | — | 204 · 현재 토큰 폐기 |
+| `GET /healthz`, `GET /readyz` | — | 200 · 프로세스 응답 상태, SQLite 읽기 가능 여부 |
+
+오류에는 `detail`과 `request_id`가 있다. 401은 인증 오류, 409는 등록 충돌·진행 중인 질문·제출 ID 충돌, 422는 입력 오류다. AI 장애는 `AI_RATE_LIMIT`(429), `AI_UNAVAILABLE`(502), `AI_TIMEOUT`(504), DB 장애는 `DB_UNAVAILABLE`(503)로 안내한다. 제공자의 429 응답에 유효한 숫자 형식의 `Retry-After`가 있으면 전달한다. AI 요청은 최대 한 번 호출하며, 실패 응답은 대화에 추가하지 않는다.
+
+`submission_id`는 선택 사항이다. 동일 사용자의 같은 ID와 같은 질문은 이미 저장된 답변을 재사용한다. 같은 ID에 다른 질문을 보내면 409를 반환한다. 웹 화면은 응답 유실 시 같은 질문을 다시 보내면 원래 ID를 사용한다. 제공자가 응답한 뒤 저장 전에 실패한 경우에는 다시 보내면 제공자를 다시 호출할 수 있다. 진행 중인 질문은 사용자마다 한 건으로 제한하며 이 제한은 단일 서버 프로세스에 적용된다.
+
+## SQLite에 저장되는 데이터
+
+| 테이블 | 내용 |
+|---|---|
+| `users` | 고유 사용자 ID와 이름 |
+| `credentials` | 사용자별 솔트, PBKDF2 SHA-256 결과, 반복 횟수 |
+| `sessions` | 토큰의 SHA-256 해시, 사용자 ID, 만료 시각 |
+| `chats` | 사용자 ID, 생성 시각(UTC), 질문, 답변 |
+| `chat_submissions` | 사용자 ID와 제출 ID를 저장된 대화에 연결 |
+
+`chats.user_id`가 `users.id`를 참조한다. 인증을 마친 뒤 브라우저에서 **내 대화 기록**을 확인하거나 `GET /api/me/chats`를 호출하면 해당 계정의 기록만 볼 수 있다. 세션은 기기별로 발급되며 로그아웃은 현재 토큰을 폐기한다. 브라우저는 토큰을 페이지 메모리에 보관하므로 페이지를 새로 열면 다시 로그인한다.
+
+서버 로그는 Uvicorn 로그 출력으로 JSON 이벤트를 남긴다. 요청 ID로 `request_received`, `ai_call_start`, `ai_call_success` 또는 `ai_call_failure`, `db_save_success` 또는 `db_save_failure`, `request_finished`를 연결한다. 이 이벤트에는 질문, 답변, 비밀번호, 토큰, API 키가 들어가지 않는다. 로그와 DB는 UTC로 기록하며 브라우저에 표시하는 시각은 기기 시간대를 따른다.
+
+## 환경 설정
+
+환경 변수 값이 `.env`보다 우선한다. 기본 `mock` 모드는 외부 AI를 호출하지 않고 고정된 형식의 응답을 반환한다. 실사용 승인을 받은 환경은 제공자 설정을 서버에만 둔다.
+
+| 설정 | 기본값 및 의미 |
+|---|---|
+| `CHAT_DB_PATH` | `data/chatbot.sqlite3`. SQLite 파일을 보관할 쓰기 가능한 경로 |
+| `CHAT_SESSION_SECONDS` | `900`. 로그인 토큰 만료 시간(초) |
+| `AI_MODE` | `mock`. 승인받은 제공자를 연결할 때 `live` |
+| `AI_API_URL` | `live`에서 사용하는 전체 HTTPS 엔드포인트. 요청은 `model`, `messages`를 보내고 `choices[0].message.content`를 읽는다. |
+| `AI_MODEL` | `live` 모드에서 제공자가 사용할 모델 |
+| `AI_API_KEY` | `live` 모드에서 서버가 사용하는 인증 키 |
+| `AI_TIMEOUT_SECONDS` | `10`. AI 응답의 전체 대기 시간(초), 최댓값 30 |
+
+승인된 배포 환경에서는 같은 Uvicorn 진입점을 단일 워커로 실행하고 HTTPS 역방향 프록시 뒤에 연결한다. SQLite 위치는 서비스 재시작 후에도 유지되는 저장소로 지정한다. `/readyz`는 DB 읽기를 검사하며 외부 제공자 호출이나 DB 쓰기 검사를 수행하지 않는다. 배포 환경에서는 외부 네트워크 접속, HTTPS, 저장 지속성, 실제 AI 응답을 별도로 확인해야 한다. 실제 팀 역할, 개인별 기여 및 PR 병합은 [진행 기록](progress.md#mission-dev-20261212-01)을 참조한다.

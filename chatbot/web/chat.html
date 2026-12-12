@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>학습용 AI 챗봇</title>
+  <meta property="og:title" content="학습용 AI 챗봇">
+  <meta property="og:description" content="로그인 후 질문하고 이전 대화를 확인합니다.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='10' width='48' height='40' rx='8' fill='%232565ae'/%3E%3Cpath d='M18 50v8l12-8' fill='%232565ae'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/chat.css">
+  <script src="/chat.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>학습용 AI 챗봇</h1>
+    <p id="status" role="status" aria-live="polite"></p>
+    <form id="auth">
+      <h2>계정</h2>
+      <label for="name">사용자 이름</label>
+      <input id="name" autocomplete="username" required maxlength="64">
+      <label for="password">비밀번호</label>
+      <input id="password" type="password" autocomplete="current-password" required maxlength="128">
+      <button type="submit">로그인</button>
+      <button type="button" id="register">회원가입</button>
+    </form>
+    <section id="chat" aria-labelledby="chat-title" hidden>
+      <div class="section-heading">
+        <h2 id="chat-title">대화</h2>
+        <button id="logout" type="button">로그아웃</button>
+      </div>
+      <form id="ask">
+        <label for="question">질문</label>
+        <textarea id="question" required maxlength="2000" rows="4"></textarea>
+        <button id="send" type="submit">보내기</button>
+      </form>
+      <div class="section-heading">
+        <h3>내 대화 기록</h3>
+        <button id="refresh" type="button">기록 새로고침</button>
+      </div>
+      <p id="empty">저장된 대화가 없습니다.</p>
+      <ol id="history"></ol>
+    </section>
+  </main>
+</body>
+</html>

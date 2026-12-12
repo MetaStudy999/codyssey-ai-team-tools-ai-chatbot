@@ -2,7 +2,7 @@
 
 웹 기반 AI 챗봇 서비스 개발 프로젝트 — Linux·웹·DB·AI API를 통합해 로그인한 사용자의 질문에 응답하고 외부에서 접속 가능한 서비스를 개발한다.
 
-> 현재 상태: 문서 표준화 완료 / 실제 구현·실행·평가 답변은 아래 진행 현황 참조. 목표 설계와 실측 성과를 구분한다.
+> FastAPI 챗봇을 로컬에서 실행할 수 있습니다. 제12절에서 모의 AI로 시작하고, 시험 결과는 [진행 기록](docs/progress.md#mission-dev-20261212-01)에서 확인하세요.
 
 **대상별 바로가기:** [AI 평가·전문가](docs/evaluation/EVALUATION_GUIDE.md) · [입문자](#13-장별-따라하기) · [개발자](#12-빠른-시작) · [발표·포트폴리오](#19-발표-및-포트폴리오) · [AI 운영 지침](AGENTS.md)
 
@@ -22,13 +22,13 @@
 [공식 미션](docs/mission.md) · [공통 양식](README_TEMPLATE.md) · [맞춤형 운영 전략](docs/mission-profile.md)
 
 ## 03. 문제 정의
-개별 기술을 서비스로 통합하여 사용자 질문에 응답하고 대화 맥락을 유지하며 장애를 추적할 수 있는 웹 애플리케이션이 필요하다. 실제 타겟과 핵심 시나리오는 팀이 기획 단계에서 확정한다.
+개별 기술을 서비스로 통합하여 사용자 질문에 응답하고 대화 맥락을 유지하며 장애를 추적할 수 있는 웹 애플리케이션이 필요하다. 주 사용자는 이전 질문을 이어서 묻고 자신의 기록을 확인하려는 학습자다.
 
 ## 04. 학습 목표
 FastAPI 요청/응답·인증·접근 제어, AI 호출 및 문맥 유지, DB 저장/조회, 예외·로그 추적, PR 기반 팀 협업 및 배포를 설명한다.
 
 ## 05. 구현 현황
-공식 미션·확정 평가 원문 및 신규 15장 목차 적용. 현재 활성 웹 코드, 실제 팀 협업, AI 호출, 외부 배포 및 시험 증거는 미확인. 이번 작업은 문서 표준화.
+회원가입, 로그인·로그아웃, 사용자별 대화, AI 문맥 구성, 오류 안내, 요청별 운영 로그를 구현했다. 외부 AI 실호출·외부 URL·팀 협업 증거는 미확인이다.
 
 [10단계 진행 현황](docs/progress.md)
 
@@ -36,31 +36,31 @@ FastAPI 요청/응답·인증·접근 제어, AI 호출 및 문맥 유지, DB �
 필수: 로그인 사용자 질문/응답 웹 UI, 회원가입·로그인 및 접근 제어, 서버 AI API 호출·문맥 유지, 사용자별 대화 저장/추적, 로그·오류·입력 검증, 외부 접속, PR 및 팀원별 유의미한 커밋 10회 이상, 기술 문서·DB 확인 가이드.
 
 ## 07. 기술 스택
-Python/FastAPI 필수, SQLite 권장. 프론트엔드, AI 제공자/모델, 문맥 구성, 타임아웃 값, 배포 플랫폼은 팀이 설계 후 확정한다. 환경 변수와 .gitignore로 비밀 관리.
+Python·FastAPI가 HTTP를 처리하고 SQLite가 계정과 대화를 보관한다. 웹 화면은 HTML·CSS·JavaScript로 구성했고 서버의 HTTPX 어댑터가 AI를 호출한다.
 
 ## 08. 시스템 아키텍처
-**목표 설계(실제 구현 아님):**
-
-웹 사용자 → 인증/접근 제어 → FastAPI → 입력 검증·대화 문맥 → 서버 AI API → 응답 반환 및 DB 누적 저장 → 사용자별 조회. 서버 로그로 요청·AI·DB 이벤트 추적. 외부 접속 가능한 배포 환경은 목표 설계.
+브라우저 → FastAPI 인증·입력 검증 → SQLite 사용자 문맥 조회 → 서버 AI 어댑터 → SQLite 저장 → 화면 표시. API 명세, 구성도, DB 확인 방법은 [서비스 기술 문서](docs/service.md)에 있다.
 
 ## 09. 내부 동작 원리
 로그인 확인 → 질문 수신·검증 → 이전 대화 구성 → AI 호출(타임아웃/실패 처리) → 응답 표시·DB 저장 → 사용자의 로그 조회. 비인증 요청과 다른 사용자 데이터 접근을 차단한다.
 
 ## 10. 프로젝트 구조
-[미션](docs/mission.md), [확정 평가](docs/evaluation/criteria.md), [추적표](docs/evaluation/traceability.md), [보관 자료](backup/). 애플리케이션 코드·환경 변수 예시·테스트·배포 구성은 후속 작성 대상이다.
+[미션](docs/mission.md), [확정 평가](docs/evaluation/criteria.md), [추적표](docs/evaluation/traceability.md), [보관 자료](backup/). [애플리케이션](chatbot/), [환경 변수 예시](.env.example), [시험](tests/).
 
 ## 11. 개발환경
-Python 및 FastAPI; SQLite 권장. 실제 버전, AI API 제공자·키 설정, 배포 환경은 승인된 개발 단계에서 확정한다. 비밀을 커밋하거나 브라우저에 노출하지 않는다.
+Python 3.12로 확인했다. FastAPI 등 고정한 직접 의존성은 [requirements.txt](requirements.txt)에 있다.
 
 ## 12. 빠른 시작
-저장소 열기(기존 작업 폴더와 충돌하지 않는 위치에서 실행):
+저장소 루트에서 실행한다.
 
 ```bash
-git clone https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot.git
-cd codyssey-ai-team-tools-ai-chatbot
+python3 -m venv .venv-b71
+. .venv-b71/bin/activate
+python -m pip install -r requirements.txt
+AI_MODE=mock python -m uvicorn chatbot.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-제13절에서 서비스 기획·환경 구축부터 진행한다. 실행 가능한 앱, 의존성 파일 및 외부 URL이 현재 미확인되어 설치/실행 명령을 임의로 제시하지 않는다.
+`http://127.0.0.1:8000/`를 열고 테스트 계정을 등록한 뒤 로그인한다. 질문을 보내고 직전 질문의 내용을 다시 물어보면 모의 문맥 응답과 내 대화 기록을 확인할 수 있다. 기본 모의 모드에는 API 키가 필요 없다. `.env` 설정이 필요한 경우 [.env.example](.env.example)과 [환경 설정](docs/service.md#환경-설정)을 참조한다.
 
 ## 13. 장별 따라하기
 
@@ -201,25 +201,34 @@ cd codyssey-ai-team-tools-ai-chatbot
 - 15.4 포트폴리오용 성과·기여·공개 범위 정리
 
 ## 14. 실행 화면 및 시연
-예정: 회원가입/로그인 → 질문·이전 문맥 응답 → 내 로그 조회 → 오류/타임아웃 → 외부 접속 확인. 실제 화면 및 서비스 URL은 미확보.
+
+회원가입·로그인 → 질문 → 이전 문맥과 답변 확인 → 내 기록 새로고침 → 로그아웃 순서로 같은 웹 화면에서 시연한다.
 
 ## 15. 기능 시험 및 검증
-로그인/비로그인·사용자 격리, 빈 입력·길이, AI 성공/실패/타임아웃, 대화 저장·조회·DB 오류, 로그 이벤트, 배포 외부 접속, 실제 PR/커밋·팀 문서 일치 여부를 시험할 계획이다.
 
-[요구사항·시험 추적표](docs/evaluation/traceability.md). 시험 계획과 실제 결과를 구분한다. 현재 실행 증거는 미확인 상태이며 수치·PASS를 임의로 기입하지 않는다.
+제품 시험은 저장소 루트에서 수행한다.
+
+```bash
+python -W error::ResourceWarning -m unittest discover -s tests -p test_app.py -v
+python -m pip install 'playwright==1.58.0'
+python -m playwright install --only-shell chromium
+python -W error::ResourceWarning -m unittest discover -s tests -p test_browser.py -v
+```
+
+브라우저 시험은 로컬 루프백 소켓을 사용한다. 두 시험 모두 임시 DB와 모의 AI를 사용한다. [실행 결과](docs/progress.md#mission-dev-20261212-01) · [평가 추적표](docs/evaluation/traceability.md).
 
 ## 16. 평가 준비
 [공식 평가 원문](docs/evaluation/criteria.md) · [요구사항 및 평가 추적표](docs/evaluation/traceability.md) · [미션 요구사항](docs/mission.md)
 
-기존 확정 평가 원문을 유지했으며 주 질문과 하위 질문을 분리하여 47개 추적 ID로 연결했다. 이는 내부 관리 단위 수이며 공식 배점이 아니다. 문항별 평가 사전 설계 및 학습 장 연결을 반영했다. 실제 구현 근거와 실행·재현은 미검증이다.
+기존 확정 평가 원문을 유지했으며 주 질문과 하위 질문을 분리하여 47개 추적 ID로 연결했다. 이는 내부 관리 단위 수이며 공식 배점이 아니다. 문항별 평가 사전 설계 및 학습 장 연결을 반영했다. 문항별 제품 근거와 미확인 항목은 [진행 기록](docs/progress.md#mission-dev-20261212-01)에 연결했다.
 
 [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [답변 초안](docs/evaluation/answers.md) · [근거 목록](docs/evaluation/evidence.md) · [재현 계획](docs/evaluation/reproduction.md) · [모의 평가](docs/evaluation/rehearsal.md). 공식 채점 방식 및 점수는 확인되지 않았다.
 
 ## 17. 트러블슈팅
-API 429/타임아웃, 네트워크 단절, DB 오류, 인증·쿠키, 로그 추적, 재시도/중복 요청을 평가 범위에서 확인한다. 실제 장애 기록은 미확보.
+화면의 요청 ID로 서버 이벤트를 조회한다. 429·타임아웃·DB 오류와 재시도 확인 방법은 [서비스 기술 문서](docs/service.md)에 있다.
 
 ## 18. 한계 및 확장 방향
-캐시, 다국어, 접근성, 스케일 아웃, 다른 AI 제공자, LLM 품질 측정 등은 공식 평가 질문에 답할 사항이다. 현재 구현 또는 신규 필수 기능으로 단정하지 않으며 실제 범위와 한계를 설명한다.
+화면 언어는 한국어다. 키보드 탐색과 모바일 너비를 확인했다. 전체 접근성 적합성, 다중 워커·부하 성능, 외부 AI 답변 품질의 실측은 남아 있다.
 
 ## 19. 발표 및 포트폴리오
 AI 풀스택 서비스 개발·운영 역량: 실제 서비스 URL, 사용자별 대화, 오류 복구·성능 측정, GitHub PR과 개인별 기여를 근거로 소개한다.

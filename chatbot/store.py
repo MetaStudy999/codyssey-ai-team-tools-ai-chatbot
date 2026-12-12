@@ -1,0 +1,88 @@
+import sqlite3
+from contextlib import closing, contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL
+);
+CREATE TABLE IF NOT EXISTS credentials (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    salt BLOB NOT NULL, digest BLOB NOT NULL, rounds INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    expires_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+CREATE TABLE IF NOT EXISTS chats (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    question TEXT NOT NULL, answer TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS chats_user_time ON chats(user_id, created_at, id);
+CREATE TABLE IF NOT EXISTS chat_submissions (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    submission_id TEXT NOT NULL,
+    chat_id INTEGER NOT NULL REFERENCES chats(id),
+    PRIMARY KEY (user_id, submission_id)
+);
+"""
+
+
+def initialize(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path, timeout=2)) as db, db:
+        db.executescript("BEGIN;\n" + SCHEMA)
+
+
+@contextmanager
+def connect(path: Path):
+    uri = path.resolve().as_uri() + "?mode=rw"
+    with closing(sqlite3.connect(uri, uri=True, timeout=2)) as db, db:
+        db.execute("PRAGMA foreign_keys = ON")
+        yield db
+
+
+def chat_record(row):
+    return dict(zip(("id", "created_at", "question", "answer"), row, strict=True))
+
+
+class ChatStore:
+    def __init__(self, db):
+        self.db = db
+
+    def list_for_user(self, user_id, recent=None):
+        if recent is None:
+            return self.db.execute(
+                "SELECT id, created_at, question, answer FROM chats "
+                "WHERE user_id = ? ORDER BY created_at, id", (user_id,),
+            ).fetchall()
+        newest = self.db.execute(
+            "SELECT id, created_at, question, answer FROM chats "
+            "WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?", (user_id, recent),
+        ).fetchall()
+        return list(reversed(newest))
+
+    def find_submission(self, user_id, submission_id):
+        return self.db.execute(
+            "SELECT c.id, c.created_at, c.question, c.answer FROM chat_submissions AS s "
+            "JOIN chats AS c ON c.id = s.chat_id "
+            "WHERE s.user_id = ? AND s.submission_id = ?", (user_id, submission_id),
+        ).fetchone()
+
+    def save(self, user_id, question, answer, submission_id=None):
+        stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        chat_id = self.db.execute(
+            "INSERT INTO chats(user_id, created_at, question, answer) VALUES (?, ?, ?, ?)",
+            (user_id, stamp, question, answer),
+        ).lastrowid
+        if submission_id is not None:
+            self.db.execute(
+                "INSERT INTO chat_submissions(user_id, submission_id, chat_id) VALUES (?, ?, ?)",
+                (user_id, submission_id, chat_id),
+            )
+        return chat_id, stamp, question, answer
