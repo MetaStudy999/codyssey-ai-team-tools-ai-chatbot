@@ -6,8 +6,10 @@
 - 파일 크기: 134188 bytes
 - SHA-256: `32dbcd591896b1677d0cc390603372dc2c31f2dcc891fbca940d44d08f95b33f`
 - Git blob SHA-1: `a6c0895d3d85be1cf70b860503f6b8ddfa0d3c61`
-- 원본 등록 목표 경로: `docs/design/admin-screen-approved.webp`
-- 상태: 디자인 확정. 원본의 GitHub 등록 확인 전에는 이미지 반영 완료로 기록하지 않는다.
+- 원본 저장 경로: [admin-screen-approved.webp](admin-screen-approved.webp)
+- 상태: 디자인 확정 및 GitHub 원본 등록 완료. 저장소의 파일 크기와 Git blob SHA-1이 승인 원본 기록과 일치함을 확인했다(2026-12-13 KST).
+
+![시스템 관리자 화면 디자인 V1.0](admin-screen-approved.webp)
 
 ## 화면 구성
 - 네이비 사이드바, 화이트 콘텐츠, 블루 강조색, AI 캐릭터, PC·모바일 반응형 화면.
