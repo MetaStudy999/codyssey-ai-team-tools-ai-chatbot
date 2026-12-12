@@ -309,3 +309,11 @@ timeout 60s env PLAYWRIGHT_BROWSERS_PATH=/tmp/b7-1-mission-20261212.MDoU55/brows
 - [PR #2](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/2) 병합, SHA `723d2a1d03b5c4a9128e07a97dab894904bf2edd`. 시험 SHA `650990eb40e90c190e4974363b1fa8da955a552e`와 비교 시 진행 문서만 변경. [CI](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48943931232) 신규 4/4, 기존 API 13/13, 모의 probe 3/3 PASS.
 - Railway 배포 `5dec0a88-ba1a-47c5-ae00-a8db3f2577a8` SUCCESS, 기존 볼륨 유지, UID 10001, `/readyz` 200 (2026-12-12 15:56 KST). 별도 DB 백업 미생성. 운영 모드는 mock, 실제 AI 키 미등록. 이 릴리스의 외부 전체 기능 재시험은 미실시.
 - live 전환 조건: 전용 API 키를 Railway 비밀 변수 `AI_API_KEY`로 등록, 실제 승인 계정의 숫자 ID 확인, 누적 호출 상한 및 비용 범위 승인. `AI_MODE=live`, `AI_API_URL=https://api.openai.com/v1/chat/completions`, `AI_MODEL=gpt-6-luna`, `AI_LIVE_APPROVED=YES`, `AI_LIVE_MAX_CALLS`, `AI_LIVE_USER_IDS` 필요. 공개 가입자의 실제 호출 차단, 모의 모드 복귀 가능. 누적 상한은 데이터베이스 유지에 의존하며 지출액 자체의 절대 상한은 아니다. 실제 유료 호출 미실시.
+
+
+## MISSION-ACCOUNT-ADMIN-LIVE-20261212
+
+- [PR #3](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/3) 병합 `0a6aff1a8429418e085ea33abed00d454ba401f1`. [CI](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48950677506) API 20/20, 격리 모의 probe 3/3, Chromium 통합 1/1 성공. 회원가입 분리, 내 정보 및 ID 표시, 일회성 최초 관리자 등록, DB 기반 회원 승인·해제와 상한 내 누적 호출 한도 관리 구현.
+- Railway 신규 회원 기능 배포 `7fa0c09f-7468-4631-9a47-9284448a7a19` SUCCESS. 2026-12-12 17:21 KST 실제 외부 가입 201, 로그인 200, 내 정보 200, 모의 질문 및 DB 저장 두 건 200 확인. 개인 식별정보와 비밀값은 기록하지 않는다.
+- Railway 실제 AI 운영 설정 배포 `6b814349-0201-4669-b980-e0074b9b7267` SUCCESS (17:26 KST), 기존 볼륨/도메인 유지, `/readyz` 200, 관리자 관리 모드, 누적 호출 20회 상한, 출력 최대 256토큰. 키 값은 읽거나 기록하지 않았다. 관리자 등록 및 승인 이후에만 실제 AI 요청 허용.
+- 최신 배포 로그에는 아직 관리자 등록, 승인 및 실제 AI 웹 호출 기록이 없다. 최초 관리자 등록은 사용자 본인 로그인 후 설정 코드를 입력해야 한다. 등록 확인 후 설정 코드를 제거한다. 기존 격리 실제 API 2/2 PASS와 공개 웹 실제 호출 검증을 구분한다. 실제 팀 협업 및 최종 평가 미확인. 관리 단계 진행률은 기존 판정 유지.
