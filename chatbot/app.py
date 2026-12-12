@@ -1,4 +1,5 @@
 import json
+import hmac
 import logging
 import sqlite3
 import uuid
@@ -12,12 +13,12 @@ from fastapi import FastAPI, Header, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from .auth import Auth
 from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
-from .store import ChatStore, chat_record, connect, initialize, reserve_live_call
+from .store import ChatStore, chat_record, connect, initialize, reserve_live_call, is_admin, effective_cap, ai_allowed
 
 WEB = Path(__file__).with_name("web")
 LOG = logging.getLogger("uvicorn.error.chatbot")
@@ -29,6 +30,21 @@ class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=128)
+
+
+class AdminClaim(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    setup_token: str = Field(min_length=1, max_length=512)
+
+
+class Approval(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    allowed: StrictBool
+
+
+class Limit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cap: StrictInt = Field(ge=0, le=100)
 
 
 class Question(BaseModel):
@@ -162,6 +178,72 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         with connect(path) as db:
             Auth(db).logout(session_token(authorization))
 
+    @app.get("/api/me")
+    def profile(authorization: str | None = Header(default=None)):
+        with connect(path) as db:
+            uid = Auth(db).require_user(session_token(authorization))
+            name = db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()[0]
+            owner = settings.admin_managed and is_admin(db, uid)
+            claimed = db.execute("SELECT 1 FROM admin_owner").fetchone() is not None
+            return {"user_id": uid, "name": name, "is_admin": owner,
+                    "ai_mode": settings.mode, "live_allowed": ai_allowed(db, uid, settings),
+                    "setup_available": settings.admin_managed and bool(settings.admin_setup_token) and not claimed}
+
+    @app.post("/api/admin/claim")
+    def claim(body: AdminClaim, request: Request, authorization: str | None = Header(default=None)):
+        with connect(path) as db:
+            uid = Auth(db).require_user(session_token(authorization))
+            if (not settings.admin_managed or not settings.admin_setup_token
+                    or not hmac.compare_digest(body.setup_token.encode(), settings.admin_setup_token.encode())):
+                return error(request, "ADMIN_FORBIDDEN", 403)
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM admin_owner").fetchone():
+                return error(request, "ADMIN_ALREADY_CLAIMED", 409)
+            db.execute("INSERT INTO admin_owner VALUES (1,?)", (uid,))
+            event(request, "admin_claimed", user_id=uid)
+            return {"is_admin": True}
+
+    @app.get("/api/admin/users")
+    def admin_users(request: Request, after: int = 0, authorization: str | None = Header(default=None)):
+        with connect(path) as db:
+            uid = Auth(db).require_user(session_token(authorization))
+            if not settings.admin_managed or not is_admin(db, uid):
+                return error(request, "ADMIN_FORBIDDEN", 403)
+            rows = db.execute("SELECT u.id,u.name,COALESCE(a.allowed,0) FROM users u LEFT JOIN ai_access a "
+                              "ON a.user_id=u.id WHERE u.id>? ORDER BY u.id LIMIT 101", (after,)).fetchall()
+            used = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
+            cap = effective_cap(db, settings.live_max_calls)
+            return {"users": [{"user_id": i, "name": n, "live_allowed": bool(a)} for i,n,a in rows[:100]],
+                    "next_after": rows[99][0] if len(rows)>100 else None, "mode":settings.mode,
+                    "hard_cap": settings.live_max_calls, "cap":cap, "used":used}
+
+    @app.post("/api/admin/users/{target}/approval")
+    def approval(target: int, body: Approval, request: Request, authorization: str | None = Header(default=None)):
+        with connect(path) as db:
+            uid = Auth(db).require_user(session_token(authorization))
+            if not settings.admin_managed or not is_admin(db, uid):
+                return error(request, "ADMIN_FORBIDDEN", 403)
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM users WHERE id=?", (target,)).fetchone():
+                return error(request, "USER_NOT_FOUND", 404)
+            db.execute("INSERT INTO ai_access VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed",
+                       (target, int(body.allowed)))
+            event(request, "ai_approval_changed", user_id=uid, target_id=target, allowed=body.allowed)
+            return {"user_id":target, "live_allowed":body.allowed}
+
+    @app.post("/api/admin/limit")
+    def admin_limit(body: Limit, request: Request, authorization: str | None = Header(default=None)):
+        with connect(path) as db:
+            uid = Auth(db).require_user(session_token(authorization))
+            if not settings.admin_managed or not is_admin(db, uid):
+                return error(request, "ADMIN_FORBIDDEN", 403)
+            if body.cap > settings.live_max_calls:
+                return error(request, "ADMIN_CAP_EXCEEDED", 422)
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT INTO ai_admin_limit VALUES (1,?) ON CONFLICT(singleton) DO UPDATE SET cap=excluded.cap", (body.cap,))
+            event(request, "ai_cap_changed", user_id=uid, cap=body.cap)
+            return {"cap":body.cap}
+
     @app.get("/api/me/chats")
     def history(authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -210,9 +292,12 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                         "request_id": request.state.request_id}
 
             if settings.live_max_calls:
-                if uid not in settings.live_user_ids:
+                if not settings.admin_managed and uid not in settings.live_user_ids:
                     return error(request, "AI_LIVE_NOT_ALLOWED", 403)
-                if not await run_in_threadpool(reserve_live_call, path, uid, settings.live_max_calls):
+                reserved = await run_in_threadpool(reserve_live_call, path, uid, settings.live_max_calls, settings.admin_managed)
+                if reserved is None:
+                    return error(request, "AI_LIVE_NOT_ALLOWED", 403)
+                if not reserved:
                     return error(request, "AI_BUDGET_EXHAUSTED", 429)
             event(request, "ai_call_start", user_id=uid)
             start = perf_counter()

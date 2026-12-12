@@ -6,6 +6,7 @@ const dateFormat = new Intl.DateTimeFormat('ko', { dateStyle: 'medium', timeStyl
 let token = '';
 let busy = false;
 let pending = null;
+let nextMember = null;
 
 class RequestError extends Error {
   constructor(code, requestId, retryAfter) {
@@ -38,6 +39,13 @@ function reset() {
   token = '';
   pending = null;
   byId('chat').hidden = true;
+  byId('signup').hidden = true;
+  byId('admin').hidden = true;
+  byId('claim').hidden = true;
+  byId('profile').textContent = '';
+  byId('members').replaceChildren();
+  byId('setup-token').value = '';
+  nextMember = null;
   byId('auth').hidden = false;
   byId('history').replaceChildren();
   byId('question').value = '';
@@ -47,6 +55,10 @@ function reset() {
 
 function showError(error) {
   const messages = {
+    ADMIN_FORBIDDEN: '관리자 권한 또는 설정 코드를 확인하세요.',
+    ADMIN_ALREADY_CLAIMED: '최초 관리자가 이미 등록되어 있습니다.',
+    ADMIN_CAP_EXCEEDED: '서버에서 승인한 최대 호출 수를 넘을 수 없습니다.',
+    USER_NOT_FOUND: '회원이 존재하지 않습니다.',
     AUTH_REQUIRED: '로그인 정보를 확인하거나 다시 로그인하세요.',
     REGISTRATION_CONFLICT: '이미 등록된 사용자 이름입니다.',
     INVALID_INPUT: '입력을 확인하세요. 가입 비밀번호는 12~128자입니다.',
@@ -111,6 +123,40 @@ async function loadHistory() {
   for (const row of rows) showChat(row);
 }
 
+async function loadProfile() {
+  const p = await request('/api/me', undefined, true);
+  byId('profile').textContent = p.name + ' | 사용자 ID: ' + p.user_id + ' | ' +
+    (p.is_admin ? '관리자' : '일반 회원') + ' | ' +
+    (p.ai_mode === 'live' ? '실제 AI 모드' : '모의 AI 모드') + ' | ' + (p.live_allowed ? '실제 AI 승인됨' : '실제 AI 미승인');
+  byId('claim').hidden = !p.setup_available;
+  byId('admin').hidden = !p.is_admin;
+  if (p.is_admin) await loadMembers();
+  else byId('members').replaceChildren();
+}
+async function loadMembers(after = 0) {
+  const data = await request('/api/admin/users?after=' + after, undefined, true);
+  byId('quota').textContent = '누적 호출: ' + data.used + ' / ' + data.cap + ' (서버 상한 ' + data.hard_cap + ')';
+  byId('limit').max = data.hard_cap;
+  byId('limit').value = data.cap;
+  if (!after) byId('members').replaceChildren();
+  for (const u of data.users) {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = u.name + ' (#' + u.user_id + ') — ' + (u.live_allowed ? '승인' : '미승인');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = u.live_allowed ? '승인 해제' : '실제 AI 승인';
+    btn.addEventListener('click', () => perform(async () => {
+      await request('/api/admin/users/' + u.user_id + '/approval', {allowed: !u.live_allowed}, true);
+      await loadProfile();
+      status('권한을 변경했습니다.');
+    }));
+    li.append(label, btn);
+    byId('members').append(li);
+  }
+  nextMember = data.next_after;
+  byId('admin-more').hidden = nextMember === null;
+}
 function authenticate(register) {
   if (!byId('auth').reportValidity()) return;
   perform(async () => {
@@ -126,6 +172,7 @@ function authenticate(register) {
       token = result.access_token;
       byId('auth').hidden = true;
       byId('chat').hidden = false;
+      await loadProfile();
       await loadHistory();
       status('로그인했습니다.');
     } finally {
@@ -138,7 +185,60 @@ byId('auth').addEventListener('submit', (event) => {
   event.preventDefault();
   authenticate(false);
 });
-byId('register').addEventListener('click', () => authenticate(true));
+byId('register').addEventListener('click', () => {
+  byId('signup-name').value = byId('name').value;
+  byId('password').value = '';
+  byId('auth').hidden = true;
+  byId('signup').hidden = false;
+  byId('signup-name').focus();
+});
+byId('signup-cancel').addEventListener('click', () => {
+  byId('signup').reset();
+  byId('signup').hidden = true;
+  byId('auth').hidden = false;
+  byId('name').focus();
+});
+byId('signup').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = byId('signup-name').value;
+  const password = byId('signup-password').value;
+  if (password !== byId('signup-confirm').value) { status('비밀번호가 일치하지 않습니다.'); return; }
+  perform(async () => {
+    try {
+      const r = await request('/api/auth/register', {name, password});
+      byId('signup').reset();
+      byId('signup').hidden = true;
+      byId('auth').hidden = false;
+      byId('name').value = name;
+      byId('password').focus();
+      status('가입 완료! 사용자 ID: ' + r.user_id + ' — 로그인하세요.');
+    } finally {
+      byId('signup-password').value = '';
+      byId('signup-confirm').value = '';
+    }
+  });
+});
+byId('profile-refresh').addEventListener('click', () => perform(loadProfile));
+byId('claim').addEventListener('submit', e => {
+  e.preventDefault();
+  perform(async () => {
+    try {
+      await request('/api/admin/claim', {setup_token:byId('setup-token').value}, true);
+      await loadProfile();
+      status('최초 관리자로 등록되었습니다.');
+    } finally { byId('setup-token').value = ''; }
+  });
+});
+byId('admin-refresh').addEventListener('click', () => perform(() => loadMembers()));
+byId('admin-more').addEventListener('click', () => perform(() => loadMembers(nextMember)));
+byId('limit-form').addEventListener('submit', e => {
+  e.preventDefault();
+  perform(async () => {
+    await request('/api/admin/limit', {cap:Number(byId('limit').value)}, true);
+    await loadMembers();
+    status('호출 한도를 변경했습니다.');
+  });
+});
 byId('logout').addEventListener('click', () => perform(async () => {
   await request('/api/auth/logout', {}, true);
   reset();

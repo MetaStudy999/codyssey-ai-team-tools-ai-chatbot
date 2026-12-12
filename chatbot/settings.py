@@ -19,6 +19,8 @@ class Settings:
     key: str = field(default="", repr=False)
     live_max_calls: int = 0
     live_user_ids: tuple[int, ...] = ()
+    admin_managed: bool = False
+    admin_setup_token: str = field(default="", repr=False)
 
     def __post_init__(self):
         if self.mode not in {"mock", "live"}:
@@ -29,7 +31,9 @@ class Settings:
             raise ValueError("CHAT_SESSION_SECONDS must be between 1 and 86400")
         if self.live_max_calls < 0 or self.live_max_calls > 100 or any(uid <= 0 for uid in self.live_user_ids):
             raise ValueError("Invalid live trial limits")
-        if self.live_max_calls and (not self.live_user_ids or self.mode != "live"
+        if self.admin_setup_token and (len(self.admin_setup_token) < 32 or not self.admin_managed):
+            raise ValueError("Admin setup requires managed mode and a strong setup token")
+        if self.live_max_calls and ((not self.live_user_ids and not self.admin_managed) or self.mode != "live"
                 or self.endpoint != "https://api.openai.com/v1/chat/completions" or self.model != "gpt-6-luna"):
             raise ValueError("Guarded live mode requires approved endpoint, model and user IDs")
         if self.mode == "live":
@@ -57,13 +61,15 @@ class Settings:
         except ValueError:
             raise ValueError("Session and AI timeouts must be numeric") from None
         mode = config.get("AI_MODE") or "mock"
+        managed = config.get("CHAT_ADMIN_MANAGED") == "YES"
         if mode == "live":
             try:
                 limit = int(config.get("AI_LIVE_MAX_CALLS", ""))
-                user_ids = tuple(int(x.strip()) for x in config.get("AI_LIVE_USER_IDS", "").split(","))
+                raw_ids = config.get("AI_LIVE_USER_IDS", "").strip()
+                user_ids = () if managed else tuple(int(x.strip()) for x in raw_ids.split(","))
             except ValueError:
                 raise ValueError("Live mode requires explicit call cap and approved user IDs") from None
-            if not 1 <= limit <= 100 or not user_ids or config.get("AI_LIVE_APPROVED") != "YES":
+            if not 1 <= limit <= 100 or (not user_ids and not managed) or config.get("AI_LIVE_APPROVED") != "YES":
                 raise ValueError("Live mode requires approval and a lifetime cap of 1 to 100 calls")
         else:
             limit, user_ids = 0, ()
@@ -73,6 +79,8 @@ class Settings:
             mode=mode,
             live_max_calls=limit,
             live_user_ids=user_ids,
+            admin_managed=managed,
+            admin_setup_token=config.get("CHAT_ADMIN_SETUP_TOKEN") or "",
             deadline=deadline,
             endpoint=config.get("AI_API_URL") or "",
             model=config.get("AI_MODEL") or "",
