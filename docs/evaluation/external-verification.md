@@ -1,11 +1,11 @@
 # B7-1 외부 검증 승인과 실행 절차
 
-이 문서는 `MISSION-CLOSEOUT-20261212-04`의 실행 전 준비 기록이다. 기존 [19/19 로컬·모의 시험](../evidence/mission-next-20261212-02.md)은 외부 결과와 구분한다. 아래 실제 호출·배포·복구 절차는 승인 후 운영자가 사용할 계획이며 이 작업에서 실행한 결과가 아니다.
+이 문서는 `MISSION-CLOSEOUT-20261212-04`의 실행 전 준비 기록에 2026-12-12 외부 시험 결과를 추가한 것이다. 기존 [19/19 로컬·모의 시험](../evidence/mission-next-20261212-02.md)은 외부 결과와 구분한다. 아래 절차 자체는 계획이며, 실제 실행 결과는 마지막 갱신 기록을 참조한다.
 
 | 시험 | 현재 상태 | 완료에 필요한 증거 |
 |---|---|---|
 | B7-1-T05 실제 AI | NOT_VERIFIED · 실행 BLOCKED | 승인받은 제공자·모델에서 첫 답변과 문맥이 이어지는 후속 답변, 서버 요청 ID, 저장 결과, 사용량·비용 기록 |
-| B7-1-T09 외부 배포 | NOT_VERIFIED · 실행 BLOCKED | 승인받은 평가자 네트워크에서 HTTPS URL 접속, 계정별 질문·기록 조회, 영구 저장 검증 |
+| B7-1-T09 외부 배포 | 외부 HTTPS·모의 기능 PASS · 평가자 접속 및 Railway 재시작 후 저장 재조회 미검증 | 승인받은 평가자 네트워크에서 HTTPS URL 접속, 계정별 질문·기록 조회, 영구 저장 검증 |
 | B7-1-T02 팀 문서 | NOT_VERIFIED | 실제 팀원과 계정의 대응, 참여 역할과 개인별 작업 요약, 검토 가능한 기여 링크. 저장소·README·실행·DB 확인 문서는 확보했다. |
 | B7-1-T11 협업 이력 | NOT_VERIFIED | 실제 병합 PR, 기능 브랜치와의 대응, 팀원별 유의미한 커밋 10회 이상의 검토 결과 |
 
@@ -114,3 +114,10 @@ gh api --method GET repos/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pulls \
 ## 사용자에게 필요한 승인 기록
 
 **[승인 체크리스트](#승인-체크리스트)의 대상·범위와 실제 팀 증빙 링크를 한 건으로 공유한다.** API 키 값은 포함하지 않는다. 현재 상태는 실제 호출·외부 배포 BLOCKED, 외부 및 팀 시험 결과 NOT_VERIFIED다.
+
+
+## 2026-12-12 외부 검증 갱신
+
+[외부 시험 6/6 PASS](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48941820901). Railway 외부 HTTPS, 계정별 인증과 모의 대화/조회 확인. 실제 AI는 호출하지 않았다. 실제 배포 상태와 CPU/메모리/볼륨 한도는 [배포 문서](../deployment-candidate.md)를 참조한다. PR #1 병합 확인은 실제 팀원별 기여 증빙과 별개다.
+
+T05 준비 제안: OpenAI `gpt-6-luna`, Chat Completions HTTPS endpoint `https://api.openai.com/v1/chat/completions`, 첫 질문 및 후속 질문 최대 2회, 별도 격리 시험, 키는 비밀 저장소에서 주입. 출력 토큰 제한 및 호출 차단을 확인하기 전에는 외부 공개 서비스에 live 모드를 설정하지 않는다. 실제 승인 비용 및 키 미확인. [모델 정보](https://developers.openai.com/api/docs/models/gpt-6-luna) · [API 프로젝트 한도](https://help.openai.com/ko-kr/articles/9186755-managing-projects-in-the-api-platform).
