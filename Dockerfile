@@ -1,0 +1,14 @@
+# Candidate deployment image; validate build and pin the base digest before release.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    AI_MODE=mock CHAT_DB_PATH=/app/data/chatbot.sqlite3 PORT=8000
+WORKDIR /app
+RUN groupadd --gid 10001 chatbot && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin chatbot \
+    && install -d -o 10001 -g 10001 -m 0700 /app/data
+COPY requirements.txt /app/requirements.txt
+RUN python -m pip install --no-cache-dir -r /app/requirements.txt
+COPY chatbot/ /app/chatbot/
+USER 10001:10001
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 CMD ["python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/readyz', timeout=3).close()"]
+CMD ["sh", "-c", "exec python -m uvicorn chatbot.app:create_app --factory --host 0.0.0.0 --port \"${PORT:-8000}\" --workers 1 --no-access-log --no-proxy-headers"]
