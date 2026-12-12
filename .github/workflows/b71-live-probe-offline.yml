@@ -1,0 +1,23 @@
+name: B7-1 bounded AI probe offline check
+on:
+  push:
+    branches:
+      - mission/b7-1-dev-20261212-01
+    paths:
+      - scripts/b71_live_probe.py
+      - .github/workflows/b71-live-probe-offline.yml
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.repository == 'MetaStudy999/codyssey-ai-team-tools-ai-chatbot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build verified product image
+        run: docker build -t b71-probe:offline .
+      - name: Run isolated fixture with no network or API secrets
+        run: docker run --rm --network none --mount "type=bind,src=$PWD/scripts/b71_live_probe.py,dst=/app/b71_live_probe.py,readonly" b71-probe:offline python /app/b71_live_probe.py
