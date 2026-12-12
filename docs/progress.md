@@ -296,3 +296,9 @@ timeout 60s env PLAYWRIGHT_BROWSERS_PATH=/tmp/b7-1-mission-20261212.MDoU55/brows
 - 최초 SQLite 권한 오류를 저장 폴더 권한 초기화와 UID 10001 전환으로 해결했다. `/readyz` HTTP 200, CPU 0.5 vCPU, 메모리 500MB, 영구 볼륨 500MB, 절전 설정 확인.
 - [외부 HTTPS](https://b7-1-chatbot-staging.up.railway.app/)에서 [외부 시험 6/6 PASS](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48941820901), 2026-12-12 15:29 KST. 계정 두 개와 모의 대화 두 건, 인증/로그아웃/격리/조회 확인. 실제 AI는 미호출. Railway 재시작 후 영구 데이터 재조회와 평가자 접속은 미검증(컨테이너 CI 재시작 검증은 별도 PASS).
 - PR #1 실제 병합은 확인했으나 AI 작업 기록을 인간 팀 기여로 계산하지 않는다. 실제 팀원별 10회 커밋 및 공식 평가 미확인. T05 및 T02/T11 전체는 미검증 유지. T09 외부 접속·모의 기능은 검증 완료; 전체 최종 평가 인수와 구분한다. 단계 06~08은 IN_PROGRESS 유지.
+
+
+## MISSION-LIVE-AI-20261212
+
+- [실제 OpenAI API 격리 시험](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48942599405) SUCCESS. GPT-6 Luna 실제 호출 2/2, 질문 문맥과 대화 2건 저장, 세 번째 호출 차단. 입력 111, 출력 24, 합계 135토큰. 실제 청구 금액 미확인.
+- T05 격리 실연동 근거 확보. 공개 Railway 서비스는 mock 상태 유지. 실제 팀 역할/팀원별 커밋 및 사용자 최종 인수 미확인으로 단계 06~08 완료 판정은 보류한다.
