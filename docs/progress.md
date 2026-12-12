@@ -274,3 +274,17 @@ timeout 60s env PLAYWRIGHT_BROWSERS_PATH=/tmp/b7-1-mission-20261212.MDoU55/brows
 - **T05·T09** 승인된 실제 API 제공자·모델, 호출 수와 비용 상한, 외부 배포 대상과 평가자 공개 범위가 확인되지 않았다. 허용된 제품 환경 이름은 현재 세션에서 설정되지 않았고 저장소에 `.env`가 없었다. 실제 호출과 배포는 NOT_VERIFIED다.
 - **T02·T11** GitHub의 저장소 병합 PR 읽기 전용 조회 결과가 0건이고, 팀 명단 및 역할·개인별 작업 근거가 제공되지 않았다. 실제 팀 기여와 팀원별 유의미한 10회 커밋은 NOT_VERIFIED다.
 - 사용자 조치 한 건은 **대상과 범위를 정리한 승인 기록 공유**다. 비밀값을 제외하고 제공자·모델, 비용·호출 한도, 비밀 저장소 참조, 배포 대상과 공개 범위, 실제 팀 증거 링크를 기재한다. [승인과 실행 절차](evaluation/external-verification.md#사용자에게-필요한-승인-기록)
+
+## MISSION-CLOSEOUT-20261212-04
+
+2026-12-12 KST. 시작할 때 로컬과 GitHub의 `mission/b7-1-dev-20261212-01` SHA가 `8d507f816ee82ed94ce76ce06bb60e1332890bce`로 같았고 추적 파일 변경이 없었다. 동일 작업 ID의 기존 실행 기록이 없음을 확인했다. 외부 검증의 승인 조건, 비용 통제, 실행·판정·중단·복구 절차는 [외부 검증 문서](evaluation/external-verification.md)에 정리했다.
+
+| 항목 | 이번 읽기 전용 점검 | 남은 상태 |
+|---|---|---|
+| T05 실제 외부 AI | 환경 변수 7개의 이름과 값 존재 여부, `.env.example`, 설정 로더와 HTTPS 어댑터를 확인했다. 세션에 해당 설정값이 없고 저장소에 `.env`가 없었다. | 승인된 제공자·모델·계정, 호출·비용 상한과 차단 수단, 비밀 저장소 참조 미확인. 실행 BLOCKED · 결과 NOT_VERIFIED |
+| T09 외부 배포 | 제품 실행 진입점, 의존성, SQLite·상태 경로와 제13장 모의 Docker 예제를 확인했다. 추적된 제품 배포 선언은 없다. | 승인된 배포 대상·릴리스·공개 범위·저장 위치·복구 경로 미확인. 실행 BLOCKED · 결과 NOT_VERIFIED |
+| T02·T11 실제 협업 | GitHub REST API에서 전체 PR 0건, 병합 0건을 관측했다. 기준 SHA에서 `origin/main`의 26개, 작업 브랜치의 31개 커밋 이력과 교안의 역할 예제를 확인했다. | 실제 명단·역할·개인별 작업·PR 병합·팀원별 유의미한 10회 커밋 근거는 NOT_VERIFIED. 작성자 메타데이터와 이 작업의 AI 기여는 사람의 기여로 집계하지 않았다. |
+
+문서 변경은 `docs/evaluation/external-verification.md`와 `docs/progress.md`다. 유료 AI, 자원 생성, 외부 배포, 공개 URL 변경 명령은 실행하지 않았다. 기존 15장·평가 ID 47개·제품 코드와 [19 PASS / 0 FAIL 로컬 시험](evidence/mission-next-20261212-02.md)을 유지했다. 제품 시험은 재실행하지 않았다.
+
+`git diff --check`, Python의 공식 문서·제품·증거 파일 보존 검사와 Markdown 링크 9개·미승인 체크 항목 8개 확인, `bash -n`의 셸 예제 2개 구문 검사는 PASS였다. 예제 명령은 실행하지 않았다. 사용자에게 필요한 정보는 [하나의 승인 기록과 실제 팀 증빙 링크](evaluation/external-verification.md#사용자에게-필요한-승인-기록)로 정리했다.
