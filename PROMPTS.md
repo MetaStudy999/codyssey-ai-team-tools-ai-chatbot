@@ -8,6 +8,10 @@
 
 저장소 MetaStudy999/codyssey-ai-team-tools-ai-chatbot, PR #11, 고정 커밋 83e5e979e9497c03b97450c6613f9c2d5c168aea. 최신 main의 하네스와 목표를 먼저 읽고 해당 제품 후보 커밋을 격리 환경에서 검증한다. `python -m unittest discover -s tests -p test_store_access.py -v`와 기존 test_account_admin.py, test_app.py, test_live_guard.py, test_live_transport.py 회귀시험을 실행한다. Docker 사용 가능하면 네트워크 없이 수행한다. 신규 매장 API의 비로그인·일반 고객·점주·시스템 관리자·교차 매장 접근·영구 DB 유지 및 기존 AI 호출 한도를 확인한다. 코드 수정·병합·배포·실제 AI 호출·운영 데이터 접근은 하지 않는다. 실제 환경, 명령, 통과/실패 수, 오류 재현 및 원인, 커밋, 증거 위치, 미검증 항목을 ChatGPT에 보고한다. Cloud 작업 ID와 독립 실행 근거를 기록한다.
 
+## 고객 화면 독립 검증 지시(V02)
+
+PR #13, 고정 커밋 509f4c764bc98a415ba175b44f0e1ae4b43524d1를 격리 환경에서 읽기 전용 검증한다. 최신 main 승인 원본 docs/design/customer-screen-approved.webp와 PC(1672×941)/모바일(375×800) 실제 렌더링을 비교하고 차이를 기록한다. tests/test_browser.py 6개 및 기존 API 27개 시험을 재실행하며 사용자별 대화, 공개 매장 정보, 키보드 접근, 안전 재시도, 미연동 예약·주문의 비실행을 확인한다. 실제 AI 호출, 운영 DB, 배포·병합·제품 파일 수정은 금지한다. Cloud 작업 ID·시험 결과·화면 증거·제한을 보고한다. 자체 GitHub Actions 근거: https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014499693. 이 지시문은 원장에 준비된 것이며 Codex Cloud에 실제 전송되지 않았다.
+
 ## 공통 작업 프롬프트 양식
 
 - 작업 ID, 역할 ID, 상위 목표, 승인 범위, 기준 커밋

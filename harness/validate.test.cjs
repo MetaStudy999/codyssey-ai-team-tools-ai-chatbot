@@ -32,4 +32,18 @@ function cases(){
  ["active collision","PATH_COLLISION",(t,l)=>{p1(l).state="RUNNING";p1(l).handoff_ready=false;v(l).state="TODO";Object.assign(p2(l),{state:"RUNNING",depends_on:[],write_paths:["chatbot/app.py"],execution_id:"direct-fixture"});}]
  ];
 }
-for(const [name,code,mutate] of cases())test(name,()=>{const t=JSON.parse(JSON.stringify(team)),l=JSON.parse(JSON.stringify(ledger));mutate(t,l);const errors=validate(t,l);if(code)assert.ok(errors.some(x=>x.startsWith(code+":")),errors.join("\n"));else assert.deepEqual(errors,[]);});
+function fixture(name){
+ const t=JSON.parse(JSON.stringify(team)),l=JSON.parse(JSON.stringify(ledger));
+ if(name!=="baseline"&&!name.startsWith("customer checkpoint")){
+   const p=l.tasks.find(x=>x.id==="B71-P02");
+   Object.assign(p,{state:"READY",handoff_ready:false,evidence:[],write_paths:[],execution_id:null,cloud_task_id:null,review:null});
+   delete p.target_commit;delete p.self_check;
+   for(const id of ["B71-V02","B71-P03"])l.tasks.find(x=>x.id===id).state="TODO";
+ }
+ return [t,l];
+}
+function allCases(){return [...cases(),
+ ["customer checkpoint wrong commit","SELF_CHECK",(t,l)=>l.tasks.find(x=>x.id==="B71-P02").self_check.head_commit="a".repeat(40)],
+ ["customer checkpoint cannot fake independent completion","INDEPENDENT_REVIEW",(t,l)=>l.tasks.find(x=>x.id==="B71-P02").state="DONE"],
+ ["customer checkpoint protected original","PATH_SCOPE",(t,l)=>l.tasks.find(x=>x.id==="B71-P02").write_paths.push("docs/design/customer-screen-approved.webp")]];}
+for(const [name,code,mutate] of allCases())test(name,()=>{const [t,l]=fixture(name);mutate(t,l);const errors=validate(t,l);if(code)assert.ok(errors.some(x=>x.startsWith(code+":")),errors.join("\n"));else assert.deepEqual(errors,[]);});
