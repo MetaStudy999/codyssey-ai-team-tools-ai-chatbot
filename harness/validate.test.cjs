@@ -34,19 +34,25 @@ function cases(){
 }
 function fixture(name){
  const t=JSON.parse(JSON.stringify(team)),l=JSON.parse(JSON.stringify(ledger));
- if(name!=="baseline"&&!name.startsWith("admin checkpoint")){
+ if(name!=="baseline"&&!name.startsWith("business checkpoint")){
+   const p=l.tasks.find(x=>x.id==="B71-P05");
+   Object.assign(p,{state:"READY",handoff_ready:false,evidence:[],write_paths:[],execution_id:null,cloud_task_id:null,review:null});
+   delete p.target_commit;delete p.self_check;
+   l.tasks.find(x=>x.id==="B71-V05").state="TODO";
+ }
+ if(name!=="baseline"&&!name.startsWith("admin checkpoint")&&!name.startsWith("business checkpoint")){
    const p=l.tasks.find(x=>x.id==="B71-P04");
    Object.assign(p,{state:"READY",handoff_ready:false,evidence:[],write_paths:[],execution_id:null,cloud_task_id:null,review:null});
    delete p.target_commit;delete p.self_check;
    for(const id of ["B71-V04","B71-P05"])l.tasks.find(x=>x.id===id).state="TODO";
  }
- if(name!=="baseline"&&!name.startsWith("owner checkpoint")&&!name.startsWith("admin checkpoint")){
+ if(name!=="baseline"&&!name.startsWith("owner checkpoint")&&!name.startsWith("admin checkpoint")&&!name.startsWith("business checkpoint")){
    const p=l.tasks.find(x=>x.id==="B71-P03");
    Object.assign(p,{state:"READY",handoff_ready:false,evidence:[],write_paths:[],execution_id:null,cloud_task_id:null,review:null});
    delete p.target_commit;delete p.self_check;
    for(const id of ["B71-V03","B71-P04"])l.tasks.find(x=>x.id===id).state="TODO";
  }
- if(name!=="baseline"&&!name.startsWith("customer checkpoint")&&!name.startsWith("owner checkpoint")&&!name.startsWith("admin checkpoint")){
+ if(name!=="baseline"&&!name.startsWith("customer checkpoint")&&!name.startsWith("owner checkpoint")&&!name.startsWith("admin checkpoint")&&!name.startsWith("business checkpoint")){
    const p=l.tasks.find(x=>x.id==="B71-P02");
    Object.assign(p,{state:"READY",handoff_ready:false,evidence:[],write_paths:[],execution_id:null,cloud_task_id:null,review:null});
    delete p.target_commit;delete p.self_check;
@@ -63,5 +69,8 @@ function allCases(){return [...cases(),
  ["owner checkpoint protected original","PATH_SCOPE",(t,l)=>l.tasks.find(x=>x.id==="B71-P03").write_paths.push("docs/design/owner-screen-approved.webp")],
  ["admin checkpoint wrong commit","SELF_CHECK",(t,l)=>l.tasks.find(x=>x.id==="B71-P04").self_check.head_commit="a".repeat(40)],
  ["admin checkpoint cannot fake independent completion","INDEPENDENT_REVIEW",(t,l)=>l.tasks.find(x=>x.id==="B71-P04").state="DONE"],
- ["admin checkpoint protected original","PATH_SCOPE",(t,l)=>l.tasks.find(x=>x.id==="B71-P04").write_paths.push("docs/design/admin-screen-approved.webp")]];}
+ ["admin checkpoint protected original","PATH_SCOPE",(t,l)=>l.tasks.find(x=>x.id==="B71-P04").write_paths.push("docs/design/admin-screen-approved.webp")],
+ ["business checkpoint wrong commit","SELF_CHECK",(t,l)=>l.tasks.find(x=>x.id==="B71-P05").self_check.head_commit="a".repeat(40)],
+ ["business checkpoint cannot fake independent completion","INDEPENDENT_REVIEW",(t,l)=>l.tasks.find(x=>x.id==="B71-P05").state="DONE"],
+ ["business checkpoint protected original","PATH_SCOPE",(t,l)=>l.tasks.find(x=>x.id==="B71-P05").write_paths.push("docs/design/customer-screen-approved.webp")]];}
 for(const [name,code,mutate] of allCases())test(name,()=>{const [t,l]=fixture(name);mutate(t,l);const errors=validate(t,l);if(code)assert.ok(errors.some(x=>x.startsWith(code+":")),errors.join("\n"));else assert.deepEqual(errors,[]);});
