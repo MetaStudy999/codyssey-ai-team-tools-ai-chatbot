@@ -9,6 +9,7 @@ let pending = null;
 let nextMember = null;
 let stores = [];
 let nextStore = null;
+let currentProfile = null;
 
 class RequestError extends Error {
   constructor(code, requestId, retryAfter) {
@@ -18,12 +19,12 @@ class RequestError extends Error {
   }
 }
 
-async function request(path, body, authenticated = false) {
+async function request(path, body, authenticated = false, method = body === undefined ? 'GET' : 'POST') {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (authenticated) headers.Authorization = 'Bearer ' + token;
   const response = await fetch(path, {
-    method: body === undefined ? 'GET' : 'POST',
+    method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store',
@@ -40,6 +41,9 @@ async function request(path, body, authenticated = false) {
 function reset() {
   token = '';
   pending = null;
+  currentProfile = null;
+  clearOwnerView();
+  byId('owner-return').hidden = true;
   byId('chat').hidden = true;
   byId('signup').hidden = true;
   byId('admin').hidden = true;
@@ -66,6 +70,7 @@ function reset() {
 function showError(error) {
   const messages = {
     ADMIN_FORBIDDEN: '관리자 권한 또는 설정 코드를 확인하세요.',
+    OWNER_FORBIDDEN: '점주 권한을 확인할 수 없습니다. 다시 로그인하세요.',
     ADMIN_ALREADY_CLAIMED: '최초 관리자가 이미 등록되어 있습니다.',
     ADMIN_CAP_EXCEEDED: '서버에서 승인한 최대 호출 수를 넘을 수 없습니다.',
     USER_NOT_FOUND: '회원이 존재하지 않습니다.',
@@ -82,7 +87,7 @@ function showError(error) {
     CHAT_IN_PROGRESS: '이 계정에서 이전 질문을 처리 중입니다. 잠시 후 다시 보내세요.',
     SUBMISSION_CONFLICT: '질문을 변경한 후 다시 보내세요.',
   };
-  if (error.message === 'AUTH_REQUIRED') reset();
+  if (error.message === 'AUTH_REQUIRED' || error.message === 'OWNER_FORBIDDEN') reset();
   let message = Object.hasOwn(messages, error.message)
     ? messages[error.message]
     : '응답을 확인하지 못했습니다. 연결을 확인한 후 같은 질문을 다시 보내세요.';
@@ -96,6 +101,8 @@ function setBusy(value) {
   for (const button of document.querySelectorAll('button')) button.disabled = value;
   byId('store-select').disabled = value;
   byId('question').readOnly = value;
+  byId('owner-name').readOnly = value;
+  byId('owner-description').readOnly = value;
 }
 
 async function perform(action, nextFocus) {
@@ -107,7 +114,7 @@ async function perform(action, nextFocus) {
     showError(error);
   } finally {
     setBusy(false);
-    if (nextFocus && token) byId(nextFocus).focus();
+    if (nextFocus && token && !byId('chat').hidden) byId(nextFocus).focus();
   }
 }
 
@@ -214,6 +221,8 @@ async function loadHistory() {
 
 async function loadProfile() {
   const p = await request('/api/me', undefined, true);
+  currentProfile = p;
+  byId('owner-return').hidden = p.role !== 'store_owner';
   byId('profile').textContent = p.name + ' | 사용자 ID: ' + p.user_id + ' | ' +
     (p.is_admin ? '관리자' : p.role === 'store_owner' ? '점주' : '일반 회원') + ' | ' +
     (p.ai_mode === 'live' ? '실제 AI 모드' : '모의 AI 모드') + ' | ' + (p.live_allowed ? '실제 AI 승인됨' : '실제 AI 미승인');
@@ -223,6 +232,7 @@ async function loadProfile() {
   byId('admin').hidden = !p.is_admin;
   if (p.is_admin) await loadMembers();
   else byId('members').replaceChildren();
+  return p;
 }
 async function loadMembers(after = 0) {
   const data = await request('/api/admin/users?after=' + after, undefined, true);
@@ -262,11 +272,10 @@ function authenticate(register) {
       const result = await request('/api/auth/login', data);
       token = result.access_token;
       byId('auth').hidden = true;
-      byId('chat').hidden = false;
       document.body.classList.add('signed-in');
-      await loadProfile();
-      await loadHistory();
-      await loadStores();
+      const profile = await loadProfile();
+      if (profile.role === 'store_owner') await openOwnerView(profile);
+      else await openCustomerView();
       status('로그인했습니다.');
     } finally {
       byId('password').value = '';

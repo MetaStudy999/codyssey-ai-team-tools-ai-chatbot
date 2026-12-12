@@ -145,6 +145,14 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     def style():
         return FileResponse(WEB / "chat.css", media_type="text/css")
 
+    @app.get("/owner.js", include_in_schema=False)
+    def owner_script():
+        return FileResponse(WEB / "owner.js", media_type="text/javascript")
+
+    @app.get("/owner.css", include_in_schema=False)
+    def owner_style():
+        return FileResponse(WEB / "owner.css", media_type="text/css")
+
     @app.get("/healthz")
     def health():
         return {"status": "ok"}
