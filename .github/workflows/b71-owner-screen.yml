@@ -2,7 +2,7 @@ name: B7-1 owner screen verification
 on:
   pull_request:
     branches:
-      - feat/b71-owner-screen-20261213
+      - feat/b71-customer-screen-20261213
       - mission/b7-1-dev-20261212-01
     paths:
       - 'chatbot/**'
