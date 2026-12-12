@@ -373,14 +373,16 @@
         "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49019466445/artifacts/16635908844",
         "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49019466445/artifacts/16635054905",
         "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038/artifacts/16636185038",
-        "harness/records/B71-V05.md"
+        "harness/records/B71-V05.md",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/23",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49021533859",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49021533859/artifacts/16636668951"
       ],
       "review": null,
       "target_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5",
       "blocked_reasons": [
         "CODEX_CLOUD_NOT_DISPATCHED",
-        "RELEASE_ACCEPTANCE_4_FAILED",
-        "DEPENDENCY_AUDIT_5_FINDINGS",
+        "REMEDIATION_PRODUCT_TESTS_IN_PROGRESS",
         "DESIGN_FIDELITY_PARTIAL",
         "LIVE_AI_NOT_VERIFIED"
       ],
@@ -416,6 +418,31 @@
         },
         "visual_review": "PARTIAL_MATCH",
         "release_gate": "BLOCKED"
+      },
+      "remediation": {
+        "executor": "CHATGPT_AND_GITHUB_ACTIONS",
+        "candidate_commit": "fad67ace549264055368c0d829f45da6f09aa6fc",
+        "run_id": 49021533859,
+        "product_tests": {
+          "status": "IN_PROGRESS",
+          "total": 64
+        },
+        "original_regression": "success",
+        "additional_acceptance": "PENDING",
+        "dependencies": {
+          "status": "PASS",
+          "findings": 0,
+          "fastapi": "0.168.0",
+          "starlette": "1.6.0"
+        },
+        "container": "PASS",
+        "harness_node": {
+          "passed": 37,
+          "total": 37
+        },
+        "independent_codex": false,
+        "design_fidelity": "PARTIAL_MATCH",
+        "deployment_gate": "BLOCKED"
       }
     }
   ]

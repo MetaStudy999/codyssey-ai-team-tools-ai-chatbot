@@ -45,3 +45,5 @@ TODO → READY → RUNNING → REVIEW → VERIFIED → DONE. FAILED/BLOCKED는 �
 - 검증기: 원장의 구조·역할·직접 개발/독립 실행 분리·선행 조건·활성 경로·증거 계약을 오프라인 검사. 실제 권한·제품 품질·Cloud 런타임을 보증하지 않는다.
 - Railway: 기존 서비스와 영구 볼륨 유지; 실제 배포·비용 발생 없음.
 - 향후 CI 연동·런타임 자동화는 지원 여부 및 승인 범위 확인 후 적용한다.
+
+- V05 수정 후보: PR #23, 의존성 0건, Docker PASS, Node 37/37 PASS. 제품 시험 IN_PROGRESS; 기존 53개: success, 추가 11개: PENDING. 완료 결과는 해당 Actions 실행에서 확인한다. V05 BLOCKED 유지.

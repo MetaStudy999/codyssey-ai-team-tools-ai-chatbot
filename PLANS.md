@@ -18,3 +18,7 @@ ChatGPT가 직접 설계·코드 작성·자체 검증·PR을 수행한다. Code
 | 후속 | ChatGPT A06/A08/A10 및 Codex Cloud A09 | AI·화면·업무 흐름 통합, 평가, 독립 시험, 승인된 Railway 배포 |
 
 작업 원장은 [tasks.json](harness/tasks.json)에 기록한다. 직접 개발의 REVIEW는 코드 등록/자체 검증 상태이며 독립 검증 완료가 아니다. 증거와 인수인계 준비가 있는 작업은 독립 검증이 대기 중이어도 다음 직접 작업을 허용할 수 있다. 독립 검증과 운영 인수는 별도 관문으로 유지한다. P01은 27/27, P02는 33/33, P03는 38/38, P04는 46/46, P05는 53/53 자체 실행시험 PASS가 확인됐다. P05는 REVIEW 및 인수인계 준비 완료이다. V01~V04 독립 Codex Cloud 검증은 대기하고, V05는 BLOCKED이다. [추가 감사 결과](harness/records/B71-V05.md)의 QA-01~05 보완 및 승인 디자인 정밀화 후 새 후보에 대한 재검증을 수행해야 한다. 보완 전 제품 병합·배포 금지. 실제 AI 및 운영 배포 승인은 별도다. 독립적이고 승인된 작업은 별도로 진행 가능하다. 실제 에이전트가 없으면 생성했다고 보고하지 않는다.
+
+## V05 수정 후보
+
+[PR #23](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/23) QA-01~05 수정 코드 등록, 의존성 취약점 0건 및 Docker·Node 시험 통과. 제품 시험 IN_PROGRESS; 기존 53개: success, 추가 11개: PENDING. 완료 결과는 해당 Actions 실행에서 확인한다. 독립 검증 및 배포 관문 유지.
