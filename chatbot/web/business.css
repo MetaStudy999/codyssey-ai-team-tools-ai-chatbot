@@ -1,0 +1,24 @@
+/* Business operations use existing role layouts and colors. */
+.business-list{list-style:none;padding:0;margin:10px 0;display:grid;gap:7px}
+.business-list li{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;background:#f8fbff;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}
+.business-list li span{flex:1 1 180px;min-width:0}.business-list li button{font-size:.76rem;padding:6px 9px}
+.business-form,#customer-business-panel form{display:grid;gap:8px;margin:12px 0;max-width:680px}
+.business-form label,#customer-business-panel label{font-size:.85rem}.business-form button[type=submit],#customer-business-panel form button{background:var(--blue);color:white;justify-self:start}
+.business-consent{display:flex;gap:8px;align-items:flex-start;color:var(--muted);font-size:.78rem;line-height:1.5}
+.business-consent input{width:auto;flex:none;margin:4px 0 0;accent-color:var(--blue)}
+.business-trend{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;min-height:175px;padding:8px 0}
+.trend-column{display:grid;grid-template-rows:20px 110px 20px;align-items:end;text-align:center;font-size:.74rem}
+.trend-bar{width:75%;justify-self:center;background:linear-gradient(#1688ef,#9cd5ff);border-radius:6px 6px 0 0;min-height:3px}
+.trend-bar[data-level="0"]{height:0%}
+.trend-bar[data-level="1"]{height:10%}
+.trend-bar[data-level="2"]{height:20%}
+.trend-bar[data-level="3"]{height:30%}
+.trend-bar[data-level="4"]{height:40%}
+.trend-bar[data-level="5"]{height:50%}
+.trend-bar[data-level="6"]{height:60%}
+.trend-bar[data-level="7"]{height:70%}
+.trend-bar[data-level="8"]{height:80%}
+.trend-bar[data-level="9"]{height:90%}
+.trend-bar[data-level="10"]{height:100%}
+#owner-recent{width:100%}#owner-recent li{display:block;text-align:left;font-size:.78rem}
+@media(max-width:800px){.business-list li{padding:8px}.business-trend{gap:3px}.trend-column{font-size:.65rem}.business-consent{font-size:.72rem}}

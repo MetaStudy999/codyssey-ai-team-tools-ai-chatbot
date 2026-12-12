@@ -99,7 +99,7 @@ class OwnerBrowserTests(unittest.TestCase):
         expect(page.locator("#chat")).to_be_hidden()
         expect(page.locator("#owner-header-name")).to_have_text("첫째 시험 매장")
         expect(page.locator("#owner-sidebar")).to_be_visible()
-        expect(page.locator(".owner-metric strong")).to_have_text(["—"] * 4)
+        expect(page.locator(".owner-metric strong")).to_have_text(["0건", "0건", "0건", "—"])
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         self.screenshot("owner-desktop.png")
         before = len(self.ai_calls)

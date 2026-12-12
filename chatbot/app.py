@@ -165,6 +165,14 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     def system_admin_style():
         return FileResponse(WEB / "system-admin.css", media_type="text/css")
 
+    @app.get("/business.js", include_in_schema=False)
+    def business_script():
+        return FileResponse(WEB / "business.js", media_type="text/javascript")
+
+    @app.get("/business.css", include_in_schema=False)
+    def business_style():
+        return FileResponse(WEB / "business.css", media_type="text/css")
+
     @app.get("/healthz")
     def health():
         return {"status": "ok"}
