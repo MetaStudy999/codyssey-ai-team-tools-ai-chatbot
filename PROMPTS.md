@@ -1,8 +1,12 @@
-# B7-1 재사용 프롬프트 V1.0
+# B7-1 재사용 프롬프트 V1.1
 
-## Codex Cloud 시작 지시
+## ChatGPT 직접 개발 시작 지시
 
-MetaStudy999/codyssey-ai-team-tools-ai-chatbot의 최신 main에서 AGENTS.md, GOALS.md, PLANS.md, PROMPTS.md, harness/README.md, harness/team.json, harness/tasks.json을 읽고 검증기를 실행한다. 기존 제품 브랜치 `mission/b7-1-dev-20261212-01`를 읽기 전용 대조한다. 세 승인 WebP와 명세를 확인한다. A00~A10 논리 역할을 유지하고 실제 Cloud 작업 생성, 독립 실행, 상태 조회, 재개 지원 여부를 확인한다. 지원되는 경우에만 작업을 배정하고 ID를 기록한다. E01~E20을 담당·산출물·검증에 연결한다. P00~P02 준비만 진행한다. 제품 변경, 유료 AI 호출, Railway 배포, 로컬 전환 없이 결과·미지원 기능을 ChatGPT에 보고하고 종료한다.
+최신 main의 AGENTS.md, GOALS.md, PLANS.md, PROMPTS.md 및 harness 원장을 확인한다. ChatGPT가 A00~A08 및 A10의 논리적 개발 역할을 직접 수행한다. 기준 제품 브랜치와 승인 디자인을 보호하고 승인 범위의 코드·시험·기술 문서를 작성한다. 별도 기능 브랜치와 PR로 반영하고 실제 자체 시험 및 미검증을 구분한다. Codex Cloud 미연결만으로 독립 작업을 중단하지 않는다. 독립 검증을 완료했다고 주장하지 않는다.
+
+## Codex Cloud 독립 실행검증 지시
+
+저장소 MetaStudy999/codyssey-ai-team-tools-ai-chatbot, PR #11, 고정 커밋 83e5e979e9497c03b97450c6613f9c2d5c168aea. 최신 main의 하네스와 목표를 먼저 읽고 해당 제품 후보 커밋을 격리 환경에서 검증한다. `python -m unittest discover -s tests -p test_store_access.py -v`와 기존 test_account_admin.py, test_app.py, test_live_guard.py, test_live_transport.py 회귀시험을 실행한다. Docker 사용 가능하면 네트워크 없이 수행한다. 신규 매장 API의 비로그인·일반 고객·점주·시스템 관리자·교차 매장 접근·영구 DB 유지 및 기존 AI 호출 한도를 확인한다. 코드 수정·병합·배포·실제 AI 호출·운영 데이터 접근은 하지 않는다. 실제 환경, 명령, 통과/실패 수, 오류 재현 및 원인, 커밋, 증거 위치, 미검증 항목을 ChatGPT에 보고한다. Cloud 작업 ID와 독립 실행 근거를 기록한다.
 
 ## 공통 작업 프롬프트 양식
 
