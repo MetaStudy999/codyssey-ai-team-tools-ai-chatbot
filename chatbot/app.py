@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from .auth import Auth
+from .admin_overview import register_admin_overview
 from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
 from .shops import register_shop_routes, shop_for_owner
@@ -153,6 +154,14 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     def owner_style():
         return FileResponse(WEB / "owner.css", media_type="text/css")
 
+    @app.get("/system-admin.js", include_in_schema=False)
+    def system_admin_script():
+        return FileResponse(WEB / "system-admin.js", media_type="text/javascript")
+
+    @app.get("/system-admin.css", include_in_schema=False)
+    def system_admin_style():
+        return FileResponse(WEB / "system-admin.css", media_type="text/css")
+
     @app.get("/healthz")
     def health():
         return {"status": "ok"}
@@ -221,11 +230,16 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):
                 return error(request, "ADMIN_FORBIDDEN", 403)
-            rows = db.execute("SELECT u.id,u.name,COALESCE(a.allowed,0) FROM users u LEFT JOIN ai_access a "
-                              "ON a.user_id=u.id WHERE u.id>? ORDER BY u.id LIMIT 101", (after,)).fetchall()
+            rows = db.execute(
+                "SELECT u.id,u.name,COALESCE(a.allowed,0),"
+                "CASE WHEN u.id=? THEN 'system_admin' WHEN s.id IS NOT NULL THEN 'store_owner' ELSE 'customer' END "
+                "FROM users u LEFT JOIN ai_access a ON a.user_id=u.id "
+                "LEFT JOIN stores s ON s.owner_user_id=u.id WHERE u.id>? ORDER BY u.id LIMIT 101",
+                (uid, after),
+            ).fetchall()
             used = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
             cap = effective_cap(db, settings.live_max_calls)
-            return {"users": [{"user_id": i, "name": n, "live_allowed": bool(a)} for i,n,a in rows[:100]],
+            return {"users": [{"user_id": i, "name": n, "live_allowed": bool(a), "role": role} for i,n,a,role in rows[:100]],
                     "next_after": rows[99][0] if len(rows)>100 else None, "mode":settings.mode,
                     "hard_cap": settings.live_max_calls, "cap":cap, "used":used}
 
@@ -335,4 +349,5 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             active_users.remove(uid)
 
     register_shop_routes(app, path, settings, session_token, error, event)
+    register_admin_overview(app, path, settings, session_token, error)
     return app

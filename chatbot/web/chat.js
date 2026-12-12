@@ -43,6 +43,8 @@ function reset() {
   pending = null;
   currentProfile = null;
   clearOwnerView();
+  clearSystemView();
+  byId('system-return').hidden = true;
   byId('owner-return').hidden = true;
   byId('chat').hidden = true;
   byId('signup').hidden = true;
@@ -71,6 +73,8 @@ function showError(error) {
   const messages = {
     ADMIN_FORBIDDEN: '관리자 권한 또는 설정 코드를 확인하세요.',
     OWNER_FORBIDDEN: '점주 권한을 확인할 수 없습니다. 다시 로그인하세요.',
+    STORE_OWNER_ROLE_CONFLICT: '관리자 계정은 점주로 배정할 수 없습니다.',
+    STORE_OWNER_ALREADY_ASSIGNED: '이미 매장이 배정된 회원입니다.',
     ADMIN_ALREADY_CLAIMED: '최초 관리자가 이미 등록되어 있습니다.',
     ADMIN_CAP_EXCEEDED: '서버에서 승인한 최대 호출 수를 넘을 수 없습니다.',
     USER_NOT_FOUND: '회원이 존재하지 않습니다.',
@@ -87,7 +91,7 @@ function showError(error) {
     CHAT_IN_PROGRESS: '이 계정에서 이전 질문을 처리 중입니다. 잠시 후 다시 보내세요.',
     SUBMISSION_CONFLICT: '질문을 변경한 후 다시 보내세요.',
   };
-  if (error.message === 'AUTH_REQUIRED' || error.message === 'OWNER_FORBIDDEN') reset();
+  if (error.message === 'AUTH_REQUIRED' || error.message === 'OWNER_FORBIDDEN' || (error.message === 'ADMIN_FORBIDDEN' && currentProfile?.role === 'system_admin')) reset();
   let message = Object.hasOwn(messages, error.message)
     ? messages[error.message]
     : '응답을 확인하지 못했습니다. 연결을 확인한 후 같은 질문을 다시 보내세요.';
@@ -103,6 +107,7 @@ function setBusy(value) {
   byId('question').readOnly = value;
   byId('owner-name').readOnly = value;
   byId('owner-description').readOnly = value;
+  for (const el of document.querySelectorAll('#system-store-form input, #system-store-form textarea, #limit')) el.readOnly = value;
 }
 
 async function perform(action, nextFocus) {
@@ -223,15 +228,14 @@ async function loadProfile() {
   const p = await request('/api/me', undefined, true);
   currentProfile = p;
   byId('owner-return').hidden = p.role !== 'store_owner';
+  byId('system-return').hidden = p.role !== 'system_admin';
   byId('profile').textContent = p.name + ' | 사용자 ID: ' + p.user_id + ' | ' +
     (p.is_admin ? '관리자' : p.role === 'store_owner' ? '점주' : '일반 회원') + ' | ' +
     (p.ai_mode === 'live' ? '실제 AI 모드' : '모의 AI 모드') + ' | ' + (p.live_allowed ? '실제 AI 승인됨' : '실제 AI 미승인');
   byId('mode-label').textContent = p.ai_mode === 'live' ? (p.live_allowed ? '실제 AI 승인' : '실제 AI 미승인') : '모의 AI';
   if (p.is_admin || p.setup_available) document.querySelector('.account-card').open = true;
   byId('claim').hidden = !p.setup_available;
-  byId('admin').hidden = !p.is_admin;
-  if (p.is_admin) await loadMembers();
-  else byId('members').replaceChildren();
+  if (!p.is_admin) { byId('admin').hidden = true; byId('members').replaceChildren(); }
   return p;
 }
 async function loadMembers(after = 0) {
@@ -243,13 +247,16 @@ async function loadMembers(after = 0) {
   for (const u of data.users) {
     const li = document.createElement('li');
     const label = document.createElement('span');
-    label.textContent = u.name + ' (#' + u.user_id + ') — ' + (u.live_allowed ? '승인' : '미승인');
+    const roles = {customer:'고객', store_owner:'점주', system_admin:'시스템 관리자'};
+    label.textContent = u.name + ' (#' + u.user_id + ') · ' + (roles[u.role] || '역할 미확인') + ' — ' + (u.live_allowed ? '승인' : '미승인');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = u.live_allowed ? '승인 해제' : '실제 AI 승인';
     btn.addEventListener('click', () => perform(async () => {
       await request('/api/admin/users/' + u.user_id + '/approval', {allowed: !u.live_allowed}, true);
       await loadProfile();
+      await loadMembers();
+      await refreshSystemOverview();
       status('권한을 변경했습니다.');
     }));
     li.append(label, btn);
@@ -274,7 +281,8 @@ function authenticate(register) {
       byId('auth').hidden = true;
       document.body.classList.add('signed-in');
       const profile = await loadProfile();
-      if (profile.role === 'store_owner') await openOwnerView(profile);
+      if (profile.role === 'system_admin') await openSystemView(profile);
+      else if (profile.role === 'store_owner') await openOwnerView(profile);
       else await openCustomerView();
       status('로그인했습니다.');
     } finally {
@@ -326,7 +334,8 @@ byId('claim').addEventListener('submit', e => {
   perform(async () => {
     try {
       await request('/api/admin/claim', {setup_token:byId('setup-token').value}, true);
-      await loadProfile();
+      const profile = await loadProfile();
+      await openSystemView(profile);
       status('최초 관리자로 등록되었습니다.');
     } finally { byId('setup-token').value = ''; }
   });
@@ -338,6 +347,7 @@ byId('limit-form').addEventListener('submit', e => {
   perform(async () => {
     await request('/api/admin/limit', {cap:Number(byId('limit').value)}, true);
     await loadMembers();
+    await refreshSystemOverview();
     status('호출 한도를 변경했습니다.');
   });
 });

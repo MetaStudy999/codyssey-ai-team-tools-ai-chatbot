@@ -162,8 +162,11 @@ class OwnerBrowserTests(unittest.TestCase):
         self.page.locator("#logout").click()
         expect(self.page.get_by_role("status")).to_have_text("로그아웃했습니다.")
         self.login("system-fixture")
-        expect(self.page.locator("#admin")).to_be_visible()
+        expect(self.page.locator("#system-dashboard")).to_be_visible()
         expect(self.page.locator("#owner-dashboard")).to_be_hidden()
+        expect(self.page.locator("#chat")).to_be_hidden()
+        self.page.locator("#system-sidebar").get_by_role("button", name="회원 관리", exact=True).click()
+        expect(self.page.locator("#admin")).to_be_visible()
 
     def test_owner_can_use_existing_customer_chat_and_return(self):
         self.login("owner-one")

@@ -74,8 +74,10 @@ async function openCustomerView() {
   await loadHistory();
   await loadStores();
   clearOwnerView();
+  clearSystemView();
   byId('chat').hidden = false;
   byId('owner-return').hidden = currentProfile?.role !== 'store_owner';
+  byId('system-return').hidden = currentProfile?.role !== 'system_admin';
 }
 for (const button of document.querySelectorAll('[data-owner-view]')) {
   button.addEventListener('click', () => { if (!busy) selectOwnerPanel(button.dataset.ownerView); });
