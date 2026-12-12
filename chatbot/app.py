@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from .auth import Auth
 from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
+from .shops import register_shop_routes, shop_for_owner
 from .store import ChatStore, chat_record, connect, initialize, reserve_live_call, is_admin, effective_cap, ai_allowed
 
 WEB = Path(__file__).with_name("web")
@@ -185,7 +186,10 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             name = db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()[0]
             owner = settings.admin_managed and is_admin(db, uid)
             claimed = db.execute("SELECT 1 FROM admin_owner").fetchone() is not None
+            shop = shop_for_owner(db, uid) if settings.admin_managed and not owner else None
+            role = "system_admin" if owner else "store_owner" if shop else "customer"
             return {"user_id": uid, "name": name, "is_admin": owner,
+                    "role": role, "store_id": shop[0] if shop else None,
                     "ai_mode": settings.mode, "live_allowed": ai_allowed(db, uid, settings),
                     "setup_available": settings.admin_managed and bool(settings.admin_setup_token) and not claimed}
 
@@ -322,4 +326,5 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         finally:
             active_users.remove(uid)
 
+    register_shop_routes(app, path, settings, session_token, error, event)
     return app

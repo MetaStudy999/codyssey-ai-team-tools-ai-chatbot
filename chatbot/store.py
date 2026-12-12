@@ -41,6 +41,12 @@ CREATE TABLE IF NOT EXISTS live_call_reservations (
     user_id INTEGER NOT NULL REFERENCES users(id),
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS stores (
+    id INTEGER PRIMARY KEY,
+    owner_user_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+    name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 100),
+    description TEXT NOT NULL DEFAULT '' CHECK(length(description) <= 1000)
+);
 CREATE TABLE IF NOT EXISTS chat_submissions (
     user_id INTEGER NOT NULL REFERENCES users(id),
     submission_id TEXT NOT NULL,
