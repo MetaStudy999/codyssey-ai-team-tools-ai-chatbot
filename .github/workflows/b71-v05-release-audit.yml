@@ -1,8 +1,8 @@
-name: B7-1 V05 release remediation
+name: B7-1 V05 design refinement
 on:
   pull_request:
     branches:
-      - feat/b71-business-integration-20261213
+      - fix/b71-v05-release-gate-20261213
     paths:
       - 'tests/test_release_audit*.py'
       - 'chatbot/**'
@@ -40,7 +40,7 @@ jobs:
           for pattern in test_store_access.py test_account_admin.py test_app.py test_live_guard.py test_live_transport.py test_admin_overview.py test_business.py test_browser.py test_owner_browser.py test_system_admin_browser.py test_business_browser.py; do
             /tmp/b71-audit/bin/python -m unittest discover -s tests -p "$pattern" -v || exit 1
           done
-      - name: Additional acceptance audit (11 cases)
+      - name: Additional acceptance audit (14 cases)
         if: always()
         env:
           AI_MODE: mock
@@ -63,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: faa6fc1748a34a3e2aea3ffc32c1d401722d9280
+          ref: 3e7a7860475c172cf838048ee38e7f6b9ecaac9e
           persist-credentials: false
       - name: Execute actual Node harness
         run: |

@@ -120,3 +120,53 @@ class ReleaseBrowserAudit(unittest.TestCase):
         expect(p.locator("#share-store")).not_to_be_checked()
         p.locator("#share-store").check()
         expect(p.locator("#history")).to_contain_text("AUDIT_OLD_SCOPE_ONLY")
+
+
+class VisualRefinementAudit(unittest.TestCase):
+    setUpClass = classmethod(fixture.BusinessBrowserTests.setUpClass.__func__)
+    setUp = fixture.BusinessBrowserTests.setUp
+    tearDown = fixture.BusinessBrowserTests.tearDown
+    login = fixture.BusinessBrowserTests.login
+
+    def test_customer_visual_layout_and_real_menu_tiles(self):
+        catalog=self.http.get("/api/owner/catalog",headers=self.accounts["owner"][1]).json()
+        catalog.pop("store_id")
+        catalog["menu"]=[{"id":"visual-coffee","name":"실제 시험 메뉴","price":3500,"available":True}]
+        self.assertEqual(self.http.put("/api/owner/catalog",headers=self.accounts["owner"][1],json=catalog).status_code,200)
+        self.login("customer")
+        p=self.page
+        expect(p.locator("#chat .hero-robot")).to_be_visible()
+        expect(p.locator("#chat .hero-cafe")).to_be_visible()
+        expect(p.locator("#public-menu li")).to_have_count(1)
+        expect(p.locator("#public-menu li")).to_contain_text("실제 시험 메뉴")
+        expect(p.locator("#public-menu li")).to_contain_text("3,500원")
+        for width,height in [(1672,941),(375,800)]:
+            p.set_viewport_size({"width":width,"height":height})
+            p.evaluate("window.scrollTo(0,0)")
+            self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+            self.assertTrue(p.evaluate("document.querySelector('#ask').getBoundingClientRect().bottom <= innerHeight + 2"))
+        expect(p.locator("#chat .hero-cafe")).to_be_hidden()
+
+    def test_owner_visual_real_recent_and_line_chart(self):
+        r=self.http.post("/api/chat",headers=self.accounts["customer"][1],json={"question":"시각 검증 문의","store_id":self.sid,"share_with_store":True})
+        self.assertEqual(r.status_code,200,r.text)
+        self.login("owner")
+        p=self.page
+        expect(p.locator("#owner-dashboard .hero-robot")).to_be_visible()
+        expect(p.locator("#owner-recent")).to_contain_text("시각 검증 문의")
+        expect(p.locator("#owner-recent time")).to_have_count(1)
+        expect(p.locator("#owner-trend svg polyline")).to_have_count(1)
+        p.set_viewport_size({"width":375,"height":800})
+        self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.assertTrue(p.evaluate("document.querySelector('#owner-recent').getBoundingClientRect().top < document.querySelector('#owner-trend').getBoundingClientRect().top"))
+
+    def test_system_visual_and_real_status(self):
+        self.login("admin")
+        p=self.page
+        expect(p.locator("#system-dashboard .hero-robot")).to_be_visible()
+        expect(p.locator("#system-dashboard .hero-server")).to_be_visible()
+        expect(p.locator("#system-response-rate")).to_have_text("미측정")
+        expect(p.locator("#system-ai")).to_have_text("모의 AI 모드")
+        p.set_viewport_size({"width":375,"height":800})
+        expect(p.locator("#system-dashboard .hero-server")).to_be_hidden()
+        self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))

@@ -29,7 +29,14 @@ function renderPublicCatalog(data){
   customerCatalog=data;
   for(const k of ['hours','address','phone'])byId('public-'+k).textContent=data?.[k]||'미등록';
   const menu=data?.menu||[];
-  listText(byId('public-menu'),menu.slice(0,3).map(m=>m.name+' · '+krNumber.format(m.price)+'원'));
+  const list=byId('public-menu');
+  list.replaceChildren();
+  for(const item of menu.slice(0,3)){
+    const li=document.createElement('li'),art=document.createElement('span'),name=document.createElement('strong'),price=document.createElement('small');
+    art.className='menu-tile-art';art.setAttribute('aria-hidden','true');art.textContent='☕';
+    name.textContent=item.name;price.textContent=krNumber.format(item.price)+'원';
+    li.append(art,name,price);list.append(li);
+  }
   byId('public-menu-empty').hidden=menu.length>0;
   byId('share-store-label').hidden=!data;
 }
@@ -153,7 +160,15 @@ function renderOwnerActivity(data){
   summary.textContent=data.daily_saved_chats.map(d=>d.date.slice(5)+' '+d.count+'건').join(' · ');
   trend.append(summary);
   const fmt=r=>businessTime.format(new Date(r.created_at))+' · '+r.question+' / '+r.answer;
-  listText(byId('owner-recent'),data.recent.slice(0,3).map(fmt));byId('owner-recent-empty').hidden=data.recent.length>0;
+  const recent=byId('owner-recent');recent.replaceChildren();
+  for(const row of data.recent.slice(0,3)){
+    const li=document.createElement('li'),badge=document.createElement('span'),question=document.createElement('strong'),time=document.createElement('time');
+    badge.className='recent-avatar';badge.setAttribute('aria-hidden','true');badge.textContent='Q';
+    question.textContent=row.question;time.dateTime=row.created_at;time.textContent=businessTime.format(new Date(row.created_at));
+    li.append(badge,question,time);recent.append(li);
+  }
+  byId('owner-recent-empty').hidden=data.recent.length>0;
+  recent.closest('.owner-empty').classList.toggle('has-inquiries',data.recent.length>0);
   listText(byId('owner-activity-list'),data.recent.length?data.recent.map(fmt):['공유된 고객 문의가 없습니다.']);
 }
 async function refreshOwnerActivity(){
