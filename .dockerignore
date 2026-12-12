@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!requirements.txt
+!chatbot/
+!chatbot/*.py
+!chatbot/web/
+!chatbot/web/*.html
+!chatbot/web/*.css
+!chatbot/web/*.js

@@ -1,0 +1,37 @@
+# B7-1 컨테이너 배포 후보 (미실행)
+
+## 범위 및 상태
+
+기존 검증 제품과 Python 3.12 계열을 대상으로 한 배포 포장만 추가했다. 기존 제품 코드, 15장 교안, 평가 원문 47개 및 기존 19/19 로컬 시험 결과는 변경하지 않는다. Docker 빌드, 이미지 보안 검사, 실제 외부 AI 호출 및 외부 배포는 NOT_VERIFIED다. 운영 배포 전에 승인된 이미지의 다이제스트와 의존성 잠금/보안 검사 결과를 기록한다.
+
+## 구성
+
+- 기본 AI 모드는 mock. API 키를 빌드 인자 또는 이미지에 넣지 않는다.
+- 실행 계정 UID/GID 10001, 단일 Uvicorn 워커, 기본 포트 8000 (PORT로 설정 가능).
+- SQLite 데이터는 /app/data에 영구 저장 공간을 연결한다. 빈 명명 볼륨 또는 UID 10001에 쓰기 권한이 있는 승인된 마운트를 사용한다. 기존 데이터는 덮어쓰지 않는다.
+- 컨테이너는 내부 HTTP만 제공한다. 외부 공개는 승인된 HTTPS 진입점과 접속 제어를 사용한다. 전달 헤더는 기본적으로 신뢰하지 않는다.
+- /readyz는 DB 읽기만 확인한다. 실제 AI, 쓰기, 계정 격리, 저장 지속성은 별도로 시험한다.
+
+## 승인된 로컬 Docker 환경에서 검증
+
+아래는 예시 명령이며 현재 실행 결과가 아니다. 동일 이름의 기존 컨테이너/볼륨/포트가 있으면 중단하고 새 시험 이름을 승인받는다. 운영 볼륨을 사용하지 않는다.
+
+```bash
+docker build -t b71-candidate:local .
+docker volume create b71-candidate-test-data
+docker run -d --name b71-candidate-test \
+  --publish 127.0.0.1:18000:8000 \
+  --mount type=volume,source=b71-candidate-test-data,target=/app/data \
+  --env AI_MODE=mock b71-candidate:local
+curl --fail http://127.0.0.1:18000/healthz
+curl --fail http://127.0.0.1:18000/readyz
+docker exec b71-candidate-test id
+```
+
+브라우저에서 가입·로그인·모의 질문·개인 기록과 별도 계정의 접근 차단을 시험한다. 승인된 시험 컨테이너를 재시작한 후 기록 보존을 확인한다. 사용한 이미지 SHA, 명령, 관측 시각과 결과를 기록한다. 비밀정보와 시험 계정 비밀번호는 증빙에 포함하지 않는다.
+
+시험 종료 시 이번에 만든 컨테이너만 정지한다. 시험 볼륨 삭제는 증거와 데이터 보존 필요성을 확인한 후 별도 승인에 따라 수행한다.
+
+## 외부 검증
+
+[외부 검증 승인 및 절차](evaluation/external-verification.md)를 따른다. T05 실제 AI와 T09 외부 HTTPS 접근을 별도로 승인한다. 공급자 비용 상한을 강제할 수 없는 환경에서는 실제 AI를 켜지 않는다. 배포 대상의 영구 볼륨 권한, TLS, 공개 범위, 비용 및 복구 경로를 먼저 확인한다.
