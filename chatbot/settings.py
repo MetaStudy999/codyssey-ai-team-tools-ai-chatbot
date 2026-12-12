@@ -17,6 +17,8 @@ class Settings:
     endpoint: str = ""
     model: str = ""
     key: str = field(default="", repr=False)
+    live_max_calls: int = 0
+    live_user_ids: tuple[int, ...] = ()
 
     def __post_init__(self):
         if self.mode not in {"mock", "live"}:
@@ -25,6 +27,11 @@ class Settings:
             raise ValueError("AI_TIMEOUT_SECONDS must be greater than 0 and at most 30")
         if not 1 <= self.session_seconds <= 86400:
             raise ValueError("CHAT_SESSION_SECONDS must be between 1 and 86400")
+        if self.live_max_calls < 0 or self.live_max_calls > 100 or any(uid <= 0 for uid in self.live_user_ids):
+            raise ValueError("Invalid live trial limits")
+        if self.live_max_calls and (not self.live_user_ids or self.mode != "live"
+                or self.endpoint != "https://api.openai.com/v1/chat/completions" or self.model != "gpt-6-luna"):
+            raise ValueError("Guarded live mode requires approved endpoint, model and user IDs")
         if self.mode == "live":
             message = "AI_API_URL must be a valid HTTPS endpoint without credentials, query, or fragment"
             try:
@@ -49,10 +56,23 @@ class Settings:
             deadline = float(config.get("AI_TIMEOUT_SECONDS") or "10")
         except ValueError:
             raise ValueError("Session and AI timeouts must be numeric") from None
+        mode = config.get("AI_MODE") or "mock"
+        if mode == "live":
+            try:
+                limit = int(config.get("AI_LIVE_MAX_CALLS", ""))
+                user_ids = tuple(int(x.strip()) for x in config.get("AI_LIVE_USER_IDS", "").split(","))
+            except ValueError:
+                raise ValueError("Live mode requires explicit call cap and approved user IDs") from None
+            if not 1 <= limit <= 100 or not user_ids or config.get("AI_LIVE_APPROVED") != "YES":
+                raise ValueError("Live mode requires approval and a lifetime cap of 1 to 100 calls")
+        else:
+            limit, user_ids = 0, ()
         return cls(
             db_path=Path(config.get("CHAT_DB_PATH") or "data/chatbot.sqlite3"),
             session_seconds=session_seconds,
-            mode=config.get("AI_MODE") or "mock",
+            mode=mode,
+            live_max_calls=limit,
+            live_user_ids=user_ids,
             deadline=deadline,
             endpoint=config.get("AI_API_URL") or "",
             model=config.get("AI_MODEL") or "",
