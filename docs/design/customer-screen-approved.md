@@ -3,8 +3,10 @@
 승인: 2026-12-13 KST, 사용자 첨부 이미지.
 원본: image(20261212-175651).webp (1672×941, 151080 bytes).
 SHA-256: 88766f403b8b788b6911c56d5b0591ec47cd07f130605161db4aa07e3b218b66
-예정 저장 경로: docs/design/customer-screen-approved.webp.
-원본 파일 업로드는 연결 제한으로 미완료이며 별도 업로드 필요.
+저장 경로: [customer-screen-approved.webp](customer-screen-approved.webp).
+원본 등록 완료. Git blob SHA-1 `7352694540927199504fc26dbad5c5e6c56d2a33` 및 원본 SHA-256 일치 확인.
+
+![고객용 화면 디자인 V1.0](customer-screen-approved.webp)
 
 ## 화면 기준
 - 네이비 사이드바, 화이트 배경, 블루 강조, 둥근 카드, AI 캐릭터.
