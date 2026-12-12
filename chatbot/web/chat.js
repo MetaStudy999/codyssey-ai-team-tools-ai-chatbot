@@ -42,6 +42,7 @@ function reset() {
   token = '';
   pending = null;
   currentProfile = null;
+  clearCustomerBusiness();
   clearOwnerView();
   clearSystemView();
   byId('system-return').hidden = true;
@@ -75,6 +76,7 @@ function showError(error) {
     OWNER_FORBIDDEN: '점주 권한을 확인할 수 없습니다. 다시 로그인하세요.',
     STORE_OWNER_ROLE_CONFLICT: '관리자 계정은 점주로 배정할 수 없습니다.',
     STORE_OWNER_ALREADY_ASSIGNED: '이미 매장이 배정된 회원입니다.',
+    STORE_NOT_FOUND:'매장을 확인하세요.', STORE_SHARE_REQUIRED:'매장 상담 공유에 동의해야 합니다.', CATALOG_CONFLICT:'다른 변경이 있습니다. 메뉴를 다시 열어 최신 정보를 확인하세요.', REQUEST_CONFLICT:'동일 요청 번호에 다른 정보가 있습니다.', RESERVATION_TIME_INVALID:'현재부터 90일 이내의 미래 시간을 선택하세요.', MENU_UNAVAILABLE:'현재 주문할 수 없는 메뉴입니다.', PRICE_CHANGED:'가격이 변경되었습니다. 주문 화면을 다시 열어 확인하세요.', REQUEST_NOT_FOUND:'신청 내역을 찾을 수 없습니다.', REQUEST_STATE_CONFLICT:'이미 처리된 신청입니다. 목록을 다시 확인하세요.',
     ADMIN_ALREADY_CLAIMED: '최초 관리자가 이미 등록되어 있습니다.',
     ADMIN_CAP_EXCEEDED: '서버에서 승인한 최대 호출 수를 넘을 수 없습니다.',
     USER_NOT_FOUND: '회원이 존재하지 않습니다.',
@@ -104,6 +106,7 @@ function setBusy(value) {
   busy = value;
   for (const button of document.querySelectorAll('button')) button.disabled = value;
   byId('store-select').disabled = value;
+  for (const el of document.querySelectorAll('#customer-business-panel input,#customer-business-panel textarea,#customer-business-panel select,#share-store,#owner-notice input,#owner-notice textarea,#owner-notice select,#owner-contact-form input')) el.disabled = value;
   byId('question').readOnly = value;
   byId('owner-name').readOnly = value;
   byId('owner-description').readOnly = value;
@@ -175,25 +178,28 @@ async function loadStores(after = 0) {
   stores = after ? [...stores, ...result.stores] : result.stores;
   nextStore = result.next_after;
   renderStores(stores.some(s => String(s.store_id) === previous) ? previous : String(stores[0]?.store_id || ''));
+  await syncCustomerCatalog();
 }
-function showView(view) {
-  if (!token || busy) return;
+async function showView(view) {
+  if (!token) return;
   setNavigation(false);
   for (const btn of document.querySelectorAll('nav [data-view]')) {
     if (btn.dataset.view === view) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   }
   byId('service-notice').hidden = true;
+  byId('customer-business-panel').hidden = true;
   const notices = {
-    menu: ['메뉴 안내', '메뉴 데이터 연동 준비 중입니다. 실제 메뉴와 가격은 등록 후 확인할 수 있습니다.'],
-    calendar: ['예약 안내', '예약 접수 기능은 아직 연결되지 않았습니다. 이 화면에서는 실제 예약이 생성되지 않습니다.'],
-    bag: ['주문 안내', '주문·결제 기능은 아직 연결되지 않았습니다. 이 화면에서는 실제 주문이 생성되지 않습니다.'],
-    faq: ['자주 묻는 질문', '매장 정보를 확인하거나 AI 상담창에 질문하세요. 매장별 FAQ 데이터는 연동 준비 중입니다.'],
+    menu: ['메뉴 안내', '매장을 선택하면 등록된 메뉴와 가격을 확인할 수 있습니다.'],
+    calendar: ['예약 안내', '매장을 선택하지 않으면 실제 예약이 생성되지 않습니다.'],
+    bag: ['주문 안내', '매장을 선택하지 않으면 실제 주문이 생성되지 않습니다.'],
+    faq: ['자주 묻는 질문', '매장을 선택하면 등록된 FAQ를 확인할 수 있습니다.'],
   };
   if (notices[view]) {
     byId('service-title').textContent = notices[view][0];
     byId('service-message').textContent = notices[view][1];
     byId('service-notice').hidden = false;
+    if (selectedStoreId()) await showCustomerBusiness(view);
     byId('notice-close').focus();
   } else if (view === 'store') {
     byId('store-select').focus();
@@ -201,10 +207,10 @@ function showView(view) {
   } else byId('question').focus();
 }
 byId('nav-toggle').addEventListener('click', () => setNavigation(!byId('sidebar').classList.contains('mobile-open')));
-byId('store-select').addEventListener('change', updateStore);
+byId('store-select').addEventListener('change', () => perform(async () => { updateStore(); await syncCustomerCatalog(); await loadHistory(); }));
 byId('store-more').addEventListener('click', () => perform(() => loadStores(nextStore)));
-byId('notice-close').addEventListener('click', () => showView('bot'));
-for (const btn of document.querySelectorAll('[data-view]')) btn.addEventListener('click', () => showView(btn.dataset.view));
+byId('notice-close').addEventListener('click', () => perform(() => showView('bot'), 'question'));
+for (const btn of document.querySelectorAll('[data-view]')) btn.addEventListener('click', () => perform(() => showView(btn.dataset.view)));
 for (const btn of document.querySelectorAll('[data-question]')) btn.addEventListener('click', () => {
   if (!token || busy) return;
   byId('question').value = btn.dataset.question;
@@ -218,7 +224,8 @@ byId('question').addEventListener('keydown', event => {
 });
 
 async function loadHistory() {
-  const rows = await request('/api/me/chats', undefined, true);
+  const scope = chatScope();
+  const rows = await request('/api/me/chats' + (scope ? '?store_id='+scope : ''), undefined, true);
   byId('history').replaceChildren();
   byId('empty').hidden = rows.length > 0;
   for (const row of rows) showChat(row);
@@ -369,8 +376,9 @@ byId('ask').addEventListener('submit', (event) => {
     return;
   }
   perform(async () => {
-    if (pending?.question !== question) {
-      pending = { question, submission_id: crypto.randomUUID() };
+    const scope = chatScope();
+    if (pending?.question !== question || (pending?.store_id || null) !== scope) {
+      pending = { question, submission_id: crypto.randomUUID(), ...(scope ? {store_id:scope, share_with_store:true} : {}) };
     }
     status('답변을 기다리는 중입니다.');
     const result = await request('/api/chat', pending, true);

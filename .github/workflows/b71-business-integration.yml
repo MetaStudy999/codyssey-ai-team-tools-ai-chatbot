@@ -1,0 +1,41 @@
+name: B7-1 business integration verification
+on:
+  pull_request:
+    branches:
+      - feat/b71-admin-screen-20261213
+      - mission/b7-1-dev-20261212-01
+    paths:
+      - 'chatbot/**'
+      - 'tests/**'
+      - '.github/workflows/b71-business-integration.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned app and browser dependencies
+        run: |
+          python3 -m venv /tmp/b71-business
+          /tmp/b71-business/bin/pip install -r requirements.txt playwright==1.58.0
+          /tmp/b71-business/bin/python -m playwright install --with-deps chromium
+      - name: API and Chromium regression with temporary SQLite and mock AI
+        env:
+          B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-business-evidence
+          AI_MODE: mock
+        run: |
+          for pattern in test_store_access.py test_account_admin.py test_app.py test_live_guard.py test_live_transport.py test_admin_overview.py test_business.py test_browser.py test_owner_browser.py test_system_admin_browser.py test_business_browser.py; do
+            /tmp/b71-business/bin/python -m unittest discover -s tests -p "$pattern" -v || exit 1
+          done
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: b71-business-browser-evidence
+          path: ${{ runner.temp }}/b71-business-evidence/*.png
+          if-no-files-found: warn
+          retention-days: 14

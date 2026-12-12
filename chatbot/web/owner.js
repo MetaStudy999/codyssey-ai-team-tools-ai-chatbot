@@ -3,21 +3,22 @@
 // Authorization is enforced again by the owner API, never by UI visibility alone.
 let ownerStore = null;
 const ownerNotices = Object.freeze({
-  chat: ['고객 대화', '매장별 대화 저장과 조회가 아직 연결되지 않았습니다. 개인 또는 다른 매장 대화는 가져오지 않습니다.'],
-  menu: ['메뉴 관리', '메뉴 데이터 관리 기능은 연동 준비 중입니다.'],
-  reservation: ['예약 관리', '예약 데이터가 아직 연결되지 않았습니다. 실제 예약을 생성하거나 변경하지 않습니다.'],
-  order: ['주문 관리', '주문 데이터가 아직 연결되지 않았습니다. 실제 주문·결제·처리를 수행하지 않습니다.'],
-  faq: ['FAQ 관리', '매장별 FAQ 데이터 관리 기능은 연동 준비 중입니다.'],
-  ai: ['AI 설정', '매장별 AI 응답 설정은 연동 준비 중입니다. 기존 시스템 AI 호출 한도와 승인 정책을 유지합니다.'],
-  stats: ['통계', '매장별 통계 집계 연결 준비 중입니다. 예시 수치를 표시하지 않습니다.'],
+  chat: ['고객 대화', '고객이 공유에 동의한 자기 매장 상담만 표시합니다. 최근 100건입니다.'],
+  menu: ['메뉴 관리', '메뉴 등록, 수정 및 판매 상태를 관리합니다.'],
+  reservation: ['예약 관리', '내부 신청에 대한 접수·승인·처리를 관리합니다. 외부 예약 시스템과는 연결되지 않습니다.'],
+  order: ['주문 관리', '내부 주문 요청을 처리합니다. 외부 결제나 배송은 실행되지 않습니다.'],
+  faq: ['FAQ 관리', '공개 질문과 답변을 관리합니다.'],
+  ai: ['AI 설정', '매장별 답변 말투를 지정합니다. 기존 AI 호출 한도는 유지합니다.'],
+  stats: ['통계', '최근 7일 공유 문답과 오늘 접수 건수입니다. AI 응답률은 미측정입니다.'],
 });
 function setOwnerNavigation(open) {
   byId('owner-sidebar').classList.toggle('mobile-open', open);
   byId('owner-nav-toggle').setAttribute('aria-expanded', String(open));
   byId('owner-nav-toggle').setAttribute('aria-label', open ? '점주 메뉴 닫기' : '점주 메뉴 열기');
 }
-function selectOwnerPanel(view, focus = true) {
+async function selectOwnerPanel(view, focus = true) {
   if (!ownerStore || byId('owner-dashboard').hidden) return;
+  await loadOwnerBusiness(view);
   setOwnerNavigation(false);
   byId('owner-overview').hidden = view !== 'home';
   byId('owner-profile-panel').hidden = view !== 'store';
@@ -45,6 +46,7 @@ function renderOwnerStore(shop) {
 }
 function clearOwnerView() {
   ownerStore = null;
+  clearOwnerBusiness();
   byId('owner-dashboard').hidden = true;
   byId('owner-overview').hidden = false;
   byId('owner-profile-panel').hidden = true;
@@ -67,12 +69,13 @@ async function openOwnerView(profile) {
   byId('owner-dashboard').hidden = false;
   renderOwnerStore(shop);
   byId('owner-greeting').textContent = profile.name + '님, 고객 문의와 매장 정보를 한곳에서 관리하세요.';
-  selectOwnerPanel('home', false);
+  await selectOwnerPanel('home', false);
   byId('owner-title').focus();
 }
 async function openCustomerView() {
-  await loadHistory();
+  clearCustomerBusiness();
   await loadStores();
+  await loadHistory();
   clearOwnerView();
   clearSystemView();
   byId('chat').hidden = false;
@@ -80,7 +83,7 @@ async function openCustomerView() {
   byId('system-return').hidden = currentProfile?.role !== 'system_admin';
 }
 for (const button of document.querySelectorAll('[data-owner-view]')) {
-  button.addEventListener('click', () => { if (!busy) selectOwnerPanel(button.dataset.ownerView); });
+  button.addEventListener('click', () => perform(() => selectOwnerPanel(button.dataset.ownerView)));
 }
 byId('owner-nav-toggle').addEventListener('click', () => setOwnerNavigation(!byId('owner-sidebar').classList.contains('mobile-open')));
 byId('owner-reload').addEventListener('click', () => perform(async () => {
