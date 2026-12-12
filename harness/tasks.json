@@ -27,7 +27,15 @@
     "tests/test_admin_overview.py",
     "tests/test_system_admin_browser.py",
     ".github/workflows/b71-system-admin-screen.yml",
-    "docs/admin-screen-implementation.md"
+    "docs/admin-screen-implementation.md",
+    "chatbot/provider.py",
+    "chatbot/business.py",
+    "chatbot/web/business.js",
+    "chatbot/web/business.css",
+    "tests/test_business.py",
+    "tests/test_business_browser.py",
+    ".github/workflows/b71-business-integration.yml",
+    "docs/business-integration.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -304,13 +312,64 @@
       "depends_on": [
         "B71-P04"
       ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/store.py",
+        "chatbot/app.py",
+        "chatbot/provider.py",
+        "chatbot/business.py",
+        "chatbot/admin_overview.py",
+        "chatbot/web/chat.html",
+        "chatbot/web/chat.js",
+        "chatbot/web/owner.js",
+        "chatbot/web/system-admin.js",
+        "chatbot/web/business.js",
+        "chatbot/web/business.css",
+        "tests/test_owner_browser.py",
+        "tests/test_business.py",
+        "tests/test_business_browser.py",
+        ".github/workflows/b71-business-integration.yml",
+        "docs/business-integration.md"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p05",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/19",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038/artifacts/16636185038",
+        "harness/records/B71-P05.md"
+      ],
+      "review": null,
+      "target_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 53,
+        "tests_total": 53,
+        "head_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5",
+        "run_id": 49018238038,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038"
+      }
+    },
+    {
+      "id": "B71-V05",
+      "title": "통합 제품 독립 품질·보안·회귀·승인 원본 검증",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P05"
+      ],
       "state": "READY",
       "write_paths": [],
       "execution_id": null,
       "cloud_task_id": null,
       "handoff_ready": false,
       "evidence": [],
-      "review": null
+      "review": null,
+      "target_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5"
     }
   ]
 }
