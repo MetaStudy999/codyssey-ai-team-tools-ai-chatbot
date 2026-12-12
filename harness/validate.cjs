@@ -25,7 +25,7 @@ function validate(team, ledger) {
  for(const e of eng)if(!rm.has(e.owner)||!arr(rm.get(e.owner)?.engineering).includes(e.id)||![e.name,e.artifact,e.method,e.verification].every(str))err("ENGINEERING",e.id);
  if(!tasks.length||tasks.length!==tm.size||tasks.some(t=>!/^B71-[A-Z0-9-]+$/.test(t.id)))err("TASK_ID","missing/duplicate/invalid");
  const safe=p=>str(p)&&!p.startsWith("/")&&!p.includes("\\")&&p.split("/").every(s=>s&&s!=="."&&s!=="..")&&/^[A-Za-z0-9_.\/-]+$/.test(p);
- const allowed=p=>safe(p)&&(/^(chatbot|tests|scripts|harness)\//.test(p)||/^\.github\/workflows\/b71-[A-Za-z0-9_-]+\.yml$/.test(p)||["GOALS.md","PLANS.md","PROMPTS.md","README.md","AGENTS.md","Dockerfile","requirements.txt","docs/store-access-foundation.md","docs/customer-screen-implementation.md"].includes(p));
+ const allowed=p=>safe(p)&&(/^(chatbot|tests|scripts|harness)\//.test(p)||/^\.github\/workflows\/b71-[A-Za-z0-9_-]+\.yml$/.test(p)||["GOALS.md","PLANS.md","PROMPTS.md","README.md","AGENTS.md","Dockerfile","requirements.txt","docs/store-access-foundation.md","docs/customer-screen-implementation.md","docs/owner-screen-implementation.md"].includes(p));
  const approved=arr(ledger?.approved_write_paths);
  if(!Array.isArray(ledger?.approved_write_paths)||approved.some(p=>!allowed(p))||new Set(approved).size!==approved.length)err("PATH_SCOPE","invalid approved paths");
  const claims=[],states=new Set(["TODO","READY","RUNNING","REVIEW","VERIFIED","DONE","FAILED","BLOCKED"]),started=new Set(["RUNNING","REVIEW","VERIFIED","DONE"]);
