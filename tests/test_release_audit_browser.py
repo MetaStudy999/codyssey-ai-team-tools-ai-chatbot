@@ -94,6 +94,18 @@ class ReleaseBrowserAudit(unittest.TestCase):
         p.locator("#send").click()
         expect(p.get_by_role("status")).to_have_text("답변을 저장했습니다.")
         expect(p.locator("#history")).to_contain_text("AUDIT_OLD_SCOPE_ONLY")
+        # Other tests seed 100 stores. Load the real next page before
+        # injecting a failure for the target store, rather than timing out.
+        option=p.locator(f'#store-select option[value="{other}"]')
+        for _ in range(3):
+            if option.count():
+                break
+            expect(p.locator("#store-more")).to_be_visible()
+            p.locator("#store-more").click()
+            expect(p.locator("#store-select")).to_be_enabled()
+        expect(option).to_have_count(1)
+        expect(p.locator("#share-store")).to_be_checked()
+        expect(p.locator("#history")).to_contain_text("AUDIT_OLD_SCOPE_ONLY")
         pattern=f"**/api/stores/{other}/catalog"
         p.route(pattern,lambda route:route.abort("failed"))
         p.locator("#store-select").select_option(str(other))
