@@ -190,10 +190,10 @@ async function showView(view) {
   byId('service-notice').hidden = true;
   byId('customer-business-panel').hidden = true;
   const notices = {
-    menu: ['메뉴 안내', '메뉴 데이터 연동 준비 중입니다. 실제 메뉴와 가격은 등록 후 확인할 수 있습니다.'],
-    calendar: ['예약 안내', '예약 접수 기능은 아직 연결되지 않았습니다. 이 화면에서는 실제 예약이 생성되지 않습니다.'],
-    bag: ['주문 안내', '주문·결제 기능은 아직 연결되지 않았습니다. 이 화면에서는 실제 주문이 생성되지 않습니다.'],
-    faq: ['자주 묻는 질문', '매장 정보를 확인하거나 AI 상담창에 질문하세요. 매장별 FAQ 데이터는 연동 준비 중입니다.'],
+    menu: ['메뉴 안내', '매장을 선택하면 등록된 메뉴와 가격을 확인할 수 있습니다.'],
+    calendar: ['예약 안내', '매장을 선택하지 않으면 실제 예약이 생성되지 않습니다.'],
+    bag: ['주문 안내', '매장을 선택하지 않으면 실제 주문이 생성되지 않습니다.'],
+    faq: ['자주 묻는 질문', '매장을 선택하면 등록된 FAQ를 확인할 수 있습니다.'],
   };
   if (notices[view]) {
     byId('service-title').textContent = notices[view][0];

@@ -58,6 +58,7 @@ function renderSystemOverview(data) {
   byId('system-session-seconds').textContent=systemNumber(s.session_seconds,'초');
   byId('system-attempts').textContent=systemNumber(u.attempts,'회')+' / '+systemNumber(u.cap,'회');
   byId('system-approved-count').textContent='AI 사용 승인 회원 '+systemNumber(u.approved_users,'명');
+  byId('system-business-count').textContent='오늘 내부 접수 · 예약 '+systemNumber(data.business.reservations_today,'건')+' / 주문 '+systemNumber(data.business.orders_today,'건')+' (KST)';
   byId('quota').textContent='누적 호출: '+u.attempts+' / '+u.cap+' (서버 상한 '+u.hard_cap+')';
   byId('limit').max=u.hard_cap;byId('limit').value=u.cap;
   byId('system-updated').textContent='확인: '+systemDateFormat.format(new Date(data.generated_at));
@@ -80,7 +81,7 @@ function clearSystemView() {
   for(const id of ['system-user-count','system-store-count','system-chat-count','system-response-rate','system-ai-mode','system-timeout','system-session-seconds','system-attempts']) byId(id).textContent='—';
   for(const id of ['system-web','system-db','system-ai','system-ai-status']) byId(id).textContent='미확인';
   byId('system-health-badge').textContent='확인 전';
-  for(const id of ['system-updated','system-approved-count','system-chart-summary']) byId(id).textContent='';
+  for(const id of ['system-updated','system-approved-count','system-chart-summary','system-business-count']) byId(id).textContent='';
   byId('system-account').textContent='시스템 관리자';byId('system-chart').replaceChildren();
   setSystemNavigation(false);
 }

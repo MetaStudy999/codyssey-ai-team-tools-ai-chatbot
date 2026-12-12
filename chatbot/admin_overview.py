@@ -25,6 +25,10 @@ def register_admin_overview(app, path, settings, session_token, error):
                 "WHERE date(created_at, '+9 hours') BETWEEN ? AND ? "
                 "GROUP BY date(created_at, '+9 hours')", (days[0], days[-1])
             ).fetchall())
+            received = dict(db.execute(
+                "SELECT kind,COUNT(*) FROM store_requests WHERE date(created_at,'+9 hours')=? GROUP BY kind",
+                (days[-1],)
+            ).fetchall())
             users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             stores = db.execute("SELECT COUNT(*) FROM stores").fetchone()[0]
             attempts = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
@@ -36,6 +40,7 @@ def register_admin_overview(app, path, settings, session_token, error):
                 "metrics": {"users": users, "stores": stores,
                             "saved_chats_today": counts.get(days[-1], 0), "ai_response_rate": None},
                 "daily_saved_chats": [{"date": day, "count": counts.get(day, 0)} for day in days],
+                "business": {"reservations_today": received.get("reservation",0), "orders_today": received.get("order",0)},
                 "system": {"web": "RESPONDING", "database": "READ_OK",
                            "ai_connection": "MOCK_MODE" if settings.mode == "mock" else "NOT_CHECKED",
                            "ai_mode": settings.mode, "session_seconds": settings.session_seconds,

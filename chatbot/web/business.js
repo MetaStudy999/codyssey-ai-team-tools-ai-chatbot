@@ -101,8 +101,10 @@ async function submitBusinessRequest(body){
   }
   const r=await request('/api/stores/'+sid+'/requests',{...body,request_key:requestDrafts.get(fingerprint)},true);
   requestDrafts.delete(fingerprint);
-  await renderCustomerRequests();
+  const form = byId(body.kind==='reservation'?'customer-reservation-form':'customer-order-form');
+  form.reset();
   status('신청 #'+r.id+' · '+stateNames[r.state]+' (외부 결제·확정 아님)');
+  try { await renderCustomerRequests(); } catch (err) { if(err.message==='AUTH_REQUIRED')throw err; status('신청 #'+r.id+' 접수 확인 · 목록 조회 실패. 다시 신청하지 말고 목록을 새로 여세요.'); }
 }
 byId('customer-reservation-form').addEventListener('submit',e=>{
   e.preventDefault();
@@ -217,4 +219,5 @@ async function loadOwnerBusiness(view){
   if(['reservation','order'].includes(view)){await loadOwnerRequests();byId('owner-requests-panel').hidden=false;}
   if(['menu','faq','ai'].includes(view))byId('owner-'+view+'-panel').hidden=false;
   if(['chat','stats'].includes(view))byId('owner-activity-panel').hidden=false;
+  if(view==='stats'&&ownerActivity){listText(byId('owner-activity-list'),['오늘 공유 문답 '+ownerActivity.saved_chats_today+'건 · 예약 접수 '+ownerActivity.reservations_today+'건 · 주문 접수 '+ownerActivity.orders_today+'건',...ownerActivity.daily_saved_chats.map(d=>d.date+' · '+d.count+'건'),'AI 응답률 미측정']);}
 }
