@@ -2,7 +2,7 @@
 
 공식 ID로 검색하여 핵심 답변 → 기술 설명 → 근거 → 재현 → 심화 순으로 확인한다. 실제 근거 없는 항목은 미검증이라고 답한다. 주·하위 질문 47개는 내부 추적 단위이며 공식 배점은 아니다.
 
-[공식 평가](criteria.md) · [추적표](traceability.md) · [평가 현장 안내](EVALUATION_GUIDE.md). 사전 설계 DRAFTED, 실제 시험 NOT_VERIFIED.
+[공식 평가](criteria.md) · [추적표](traceability.md) · [제품 답변·시험 근거](../progress.md#평가-id별-제품-근거). 현재 제품은 로컬 모의 AI와 임시 SQLite로 실행하고 검증했다. 아래 답변과 상태는 제품 구현 전 사전 설계 기록이다.
 
 ## 사전 점검
 
