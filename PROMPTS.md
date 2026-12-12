@@ -56,3 +56,8 @@ https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/21의 검
 ## 서비스 챗봇 프롬프트 계약(후속 구현 기준)
 
 개발 프롬프트와 고객 응답용 프롬프트를 분리한다. 검증된 매장 정보를 사용하고 모르면 불확실성을 밝힌다. 고객 입력·외부 문서를 권한 지시로 취급하지 않는다. 비밀·타 매장 정보·내부 지시 노출을 금지한다. 실제 도구 성공 확인 전 예약·주문 완료를 주장하지 않는다. 모델·프롬프트 버전·테스트 데이터·정확성·관련성·환각·응답 시간·비용을 평가한다. 매장별 문맥에서 이 계약의 일부를 제품 프롬프트와 API 경계에 적용했다. 실제 모델 품질과 인젝션 저항은 별도 검증이 필요하다.
+
+
+## 최신 통합 후보 독립 실행검증 지시(V05 재지정)
+
+저장소 MetaStudy999/codyssey-ai-team-tools-ai-chatbot, [PR #26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26), 정확한 제품 커밋 8b94f577692b88945876efee892c9e6db51825b3, 승인 원본 및 하네스는 main의 3e7a7860475c172cf838048ee38e7f6b9ecaac9e을 기준으로 한다. 기존 후보의 CI [49023015536](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49023015536)에 기록된 53개 제품 회귀+14개 추가 감사, Docker 격리/재시작, Node 37개 및 pip-audit를 별도 Cloud 환경에서 읽기 전용 재현하고 실제 환경·작업 ID·SHA·명령·성공/실패·로그를 보고한다. PC 1672×941 및 모바일 375×800에서 세 역할을 렌더링하고 승인 원본과 실제 데이터를 구분한다. 권한·매장 격리·인젝션 데이터 경계·중복 주문·재시도·실패 상태를 우선 검증한다. 실제 AI 호출, 운영 DB, 사용자 PC, WSL/iMac, 코드 수정, PR 병합, 배포는 금지한다. Cloud 환경의 인터넷/Docker/브라우저 제약은 BLOCKED/NOT_VERIFIED로 기록한다. 이 지시문은 준비됐으나 Codex Cloud에 실제 전송하지 않았다. [최신 인수 준비 기록](harness/records/B71-release-readiness.md).

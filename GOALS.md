@@ -9,3 +9,7 @@
 - 기존 교안 15장, 공식 평가 원문, 승인 이미지 원본을 변경하지 않는다. AI 역할과 사람 팀원, 실제 실행과 모의 시험을 구분한다.
 
 [개발 계획](PLANS.md) · [프롬프트](PROMPTS.md) · [통합 하네스](harness/README.md)
+
+
+## 최신 PR #26 인수 준비 (2026-12-13 KST)
+고정 후보 8b94f577692b88945876efee892c9e6db51825b3: 제품 67/67, 기존 Node 하네스 37/37, CI 4/4, Python 알려진 취약점 0건, Docker PASS. 실제 PC·모바일 6개 화면과 승인 원본 3종 육안 대조, 구조 반영 확인/최종 디자인 인수 대기. 독립 Codex Cloud 미연결, 실제 AI 미실행, Railway 기존 배포 SLEEPING·등록 백업 0건. 기존 47개 추적 상태 유지. [최신 인수 준비 기록](harness/records/B71-release-readiness.md). 제품 병합·운영 변경·실제 AI 호출은 기존 승인 관문을 통과하기 전 금지.

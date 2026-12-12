@@ -379,14 +379,21 @@
         "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49021533859/artifacts/16636668951",
         "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711",
         "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711/artifacts/16636878407",
-        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711/artifacts/16637112244"
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711/artifacts/16637112244",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49023015536",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49023015536/artifacts/16638150328",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49023015536/artifacts/16637532014",
+        "harness/records/B71-release-readiness.md"
       ],
       "review": null,
-      "target_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5",
+      "target_commit": "8b94f577692b88945876efee892c9e6db51825b3",
       "blocked_reasons": [
         "CODEX_CLOUD_NOT_DISPATCHED",
-        "DESIGN_FIDELITY_PARTIAL",
-        "LIVE_AI_NOT_VERIFIED"
+        "DESIGN_FINAL_ACCEPTANCE_PENDING",
+        "LIVE_AI_NOT_VERIFIED",
+        "RAILWAY_BACKUP_NOT_CONFIRMED",
+        "RELEASE_APPROVAL_PENDING"
       ],
       "supplemental_audit": {
         "executor": "CHATGPT_AND_GITHUB_ACTIONS",
@@ -446,6 +453,37 @@
         "independent_codex": false,
         "design_fidelity": "PARTIAL_MATCH",
         "deployment_gate": "BLOCKED"
+      },
+      "visual_refinement": {
+        "executor": "CHATGPT_AND_GITHUB_ACTIONS",
+        "candidate_commit": "8b94f577692b88945876efee892c9e6db51825b3",
+        "run_id": 49023015536,
+        "product_tests": {
+          "passed": 67,
+          "total": 67
+        },
+        "additional_acceptance": {
+          "passed": 14,
+          "total": 14
+        },
+        "harness_node": {
+          "passed": 37,
+          "total": 37,
+          "ledger_commit": "3e7a7860475c172cf838048ee38e7f6b9ecaac9e"
+        },
+        "dependencies": {
+          "scanner": "pip-audit 2.9.0",
+          "findings": 0
+        },
+        "container": "PASS",
+        "visual_review": {
+          "original_blobs_match": 3,
+          "screenshots_reviewed": 6,
+          "structural_match": true,
+          "final_acceptance": "PENDING"
+        },
+        "independent_codex": false,
+        "release_gate": "BLOCKED"
       }
     }
   ]
