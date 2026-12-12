@@ -302,3 +302,10 @@ timeout 60s env PLAYWRIGHT_BROWSERS_PATH=/tmp/b7-1-mission-20261212.MDoU55/brows
 
 - [실제 OpenAI API 격리 시험](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48942599405) SUCCESS. GPT-6 Luna 실제 호출 2/2, 질문 문맥과 대화 2건 저장, 세 번째 호출 차단. 입력 111, 출력 24, 합계 135토큰. 실제 청구 금액 미확인.
 - T05 격리 실연동 근거 확보. 공개 Railway 서비스는 mock 상태 유지. 실제 팀 역할/팀원별 커밋 및 사용자 최종 인수 미확인으로 단계 06~08 완료 판정은 보류한다.
+
+
+## MISSION-GUARDED-DEPLOY-20261212
+
+- [PR #2](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/2) 병합, SHA `723d2a1d03b5c4a9128e07a97dab894904bf2edd`. 시험 SHA `650990eb40e90c190e4974363b1fa8da955a552e`와 비교 시 진행 문서만 변경. [CI](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48943931232) 신규 4/4, 기존 API 13/13, 모의 probe 3/3 PASS.
+- Railway 배포 `5dec0a88-ba1a-47c5-ae00-a8db3f2577a8` SUCCESS, 기존 볼륨 유지, UID 10001, `/readyz` 200 (2026-12-12 15:56 KST). 별도 DB 백업 미생성. 운영 모드는 mock, 실제 AI 키 미등록. 이 릴리스의 외부 전체 기능 재시험은 미실시.
+- live 전환 조건: 전용 API 키를 Railway 비밀 변수 `AI_API_KEY`로 등록, 실제 승인 계정의 숫자 ID 확인, 누적 호출 상한 및 비용 범위 승인. `AI_MODE=live`, `AI_API_URL=https://api.openai.com/v1/chat/completions`, `AI_MODEL=gpt-6-luna`, `AI_LIVE_APPROVED=YES`, `AI_LIVE_MAX_CALLS`, `AI_LIVE_USER_IDS` 필요. 공개 가입자의 실제 호출 차단, 모의 모드 복귀 가능. 누적 상한은 데이터베이스 유지에 의존하며 지출액 자체의 절대 상한은 아니다. 실제 유료 호출 미실시.
