@@ -4,16 +4,16 @@
 
 ## 고객용 화면 최종 승인
 
-[고객용 화면 디자인 V1.0](customer-screen-approved.md) — 2026-12-13 사용자 승인. 원본 이미지 업로드는 아직 미완료이며 기존 프로토타입은 이전 검토 자료로 보존한다.
+[고객용 화면 디자인 V1.0](customer-screen-approved.md) — 2026-12-13 사용자 승인. 고화질 원본 WebP 등록 및 원본 일치 검증 완료. 기존 프로토타입은 이전 검토 자료로 보존한다.
 
 ## 바로 보기
 
 - [실행형 HTML 프로토타입](prototype.html) — 파일을 내려받아 최신 Chrome 또는 Edge에서 연다.
-- [데스크톱 화면 미리보기](preview.svg)
+- [고객용 확정 디자인 원본 (1672 × 941)](customer-screen-approved.webp)
 - [디자인 기획서](design-brief.md)
 - [압축된 원본 HTML](prototype-source.html.gz) — 원본 HTML을 보존한 gzip 파일이다.
 
-![Codyssey AI desktop chatbot preview](preview.svg)
+![사용자 승인 고객 화면 디자인 V1.0](customer-screen-approved.webp)
 
 ## 화면 구성
 
@@ -42,5 +42,5 @@
 
 - `prototype.html`: gzip 원본을 브라우저에서 자동 복원하는 실행용 진입 파일
 - `prototype-source.html.gz`: 제작된 HTML 원본의 압축 보관본
-- `preview.svg`: 데스크톱 UI 정적 미리보기
+- `customer-screen-approved.webp`: 사용자 승인 고화질 원본 (1672 × 941, 151080 bytes). 이전 SVG 시안은 Git 이력에 보존하며 현행 폴더에서 제외.
 - `design-brief.md`: 디자인 목적·범위·색상·상호작용·연동 기준
