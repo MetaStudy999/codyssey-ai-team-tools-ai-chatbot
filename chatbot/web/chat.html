@@ -16,19 +16,53 @@
     <h1>학습용 AI 챗봇</h1>
     <p id="status" role="status" aria-live="polite"></p>
     <form id="auth">
-      <h2>계정</h2>
+      <h2>로그인 / 회원가입</h2>
+      <p>처음 이용하시는 분은 회원가입을 선택하세요. 이미 가입한 계정은 로그인하세요.</p>
       <label for="name">사용자 이름</label>
       <input id="name" autocomplete="username" required maxlength="64">
       <label for="password">비밀번호</label>
       <input id="password" type="password" autocomplete="current-password" required maxlength="128">
-      <button type="submit">로그인</button>
+      <button type="submit" id="login">로그인</button>
       <button type="button" id="register">회원가입</button>
+    </form>
+    <form id="signup" hidden>
+      <h2>회원가입</h2>
+      <label for="signup-name">사용자 이름</label>
+      <input id="signup-name" autocomplete="username" required maxlength="64">
+      <label for="signup-password">비밀번호 (12자 이상)</label>
+      <input id="signup-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+      <label for="signup-confirm">비밀번호 확인</label>
+      <input id="signup-confirm" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+      <button type="submit">가입 완료</button>
+      <button id="signup-cancel" type="button">로그인으로 돌아가기</button>
     </form>
     <section id="chat" aria-labelledby="chat-title" hidden>
       <div class="section-heading">
         <h2 id="chat-title">대화</h2>
         <button id="logout" type="button">로그아웃</button>
       </div>
+      <section aria-label="내 정보">
+        <h3>내 정보</h3><p id="profile"></p>
+        <button id="profile-refresh" type="button">내 정보 새로고침</button>
+      </section>
+      <form id="claim" hidden>
+        <h3>최초 관리자 등록</h3>
+        <label for="setup-token">관리자 전용 설정 코드</label>
+        <input id="setup-token" type="password" autocomplete="off" required maxlength="512">
+        <button type="submit">관리자 등록</button>
+      </form>
+      <section id="admin" hidden aria-label="관리자 회원 관리">
+        <h3>관리자 회원 관리</h3>
+        <p id="quota"></p>
+        <form id="limit-form">
+          <label for="limit">전체 누적 호출 한도 (서버 상한 이내)</label>
+          <input id="limit" type="number" min="0" max="100" required>
+          <button type="submit">한도 변경</button>
+        </form>
+        <button id="admin-refresh" type="button">회원 목록 새로고침</button>
+        <ul id="members"></ul>
+        <button id="admin-more" type="button" hidden>다음 회원 보기</button>
+      </section>
       <form id="ask">
         <label for="question">질문</label>
         <textarea id="question" required maxlength="2000" rows="4"></textarea>
