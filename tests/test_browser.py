@@ -67,7 +67,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def account(self, name):
-        self.page.get_by_label("사용자 이름").fill(name)
+        self.page.locator("#auth").get_by_label("사용자 이름", exact=True).fill(name)
         self.page.locator("#password").fill("browser-fixture-password")
         self.page.get_by_role("button", name="회원가입").click()
         self.page.locator("#signup-password").fill("browser-fixture-password")
@@ -79,7 +79,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.get_by_role("status")).to_have_text("로그인했습니다.")
 
     def send(self, question):
-        self.page.get_by_label("질문", exact=True).fill(question)
+        self.page.locator("#ask").get_by_label("질문", exact=True).fill(question)
         self.page.get_by_role("button", name="보내기").click()
 
     def test_keyboard_mobile_and_logout(self):
