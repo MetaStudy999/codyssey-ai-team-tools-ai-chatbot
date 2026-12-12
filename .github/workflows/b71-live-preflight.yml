@@ -1,0 +1,22 @@
+name: B7-1 live trial preflight (no API calls)
+on:
+  push:
+    branches:
+      - codex/b7-1-live-trial-20261212
+    paths:
+      - .github/workflows/b71-live-preflight.yml
+permissions: {}
+jobs:
+  readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: b71-live-trial
+    steps:
+      - name: Check presence only
+        env:
+          KEY: ${{ secrets.B71_OPENAI_API_KEY }}
+          APPROVED: ${{ vars.B71_LIVE_APPROVED }}
+        run: |
+          if [ -n "$KEY" ]; then echo "KEY_PRESENT=YES"; else echo "KEY_PRESENT=NO"; fi
+          if [ "$APPROVED" = YES ]; then echo "APPROVAL_PRESENT=YES"; else echo "APPROVAL_PRESENT=NO"; fi
+          echo "LIVE_API_CALLS=0"
