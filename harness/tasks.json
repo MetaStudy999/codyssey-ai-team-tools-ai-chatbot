@@ -15,7 +15,12 @@
     "chatbot/web/chat.js",
     "tests/test_browser.py",
     ".github/workflows/b71-customer-screen.yml",
-    "docs/customer-screen-implementation.md"
+    "docs/customer-screen-implementation.md",
+    "chatbot/web/owner.js",
+    "chatbot/web/owner.css",
+    "tests/test_owner_browser.py",
+    ".github/workflows/b71-owner-screen.yml",
+    "docs/owner-screen-implementation.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -165,6 +170,67 @@
       "reviewer": "A09",
       "depends_on": [
         "B71-P02"
+      ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/app.py",
+        "chatbot/web/chat.html",
+        "chatbot/web/chat.js",
+        "chatbot/web/owner.js",
+        "chatbot/web/owner.css",
+        "tests/test_owner_browser.py",
+        ".github/workflows/b71-owner-screen.yml",
+        "docs/owner-screen-implementation.md"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p03",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/15",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49015641985",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49015641985/artifacts/16634666384",
+        "harness/records/B71-P03.md"
+      ],
+      "review": null,
+      "target_commit": "c5d9c4f767d5dbdd22a448d0a23a26aa0dec7af1",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 38,
+        "tests_total": 38,
+        "head_commit": "c5d9c4f767d5dbdd22a448d0a23a26aa0dec7af1",
+        "run_id": 49015641985,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49015641985"
+      }
+    },
+    {
+      "id": "B71-V03",
+      "title": "점주 화면 독립 실행·매장 권한·승인 원본 비교",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P03"
+      ],
+      "state": "READY",
+      "write_paths": [],
+      "execution_id": null,
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [],
+      "review": null,
+      "target_commit": "c5d9c4f767d5dbdd22a448d0a23a26aa0dec7af1"
+    },
+    {
+      "id": "B71-P04",
+      "title": "시스템 관리자 승인 화면 구현 및 회원·매장 관리 API 연동",
+      "owner": "A04",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P03"
       ],
       "state": "READY",
       "write_paths": [],
