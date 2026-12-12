@@ -127,7 +127,7 @@ async function loadProfile() {
   const p = await request('/api/me', undefined, true);
   byId('profile').textContent = p.name + ' | 사용자 ID: ' + p.user_id + ' | ' +
     (p.is_admin ? '관리자' : '일반 회원') + ' | ' +
-    (p.ai_mode === 'live' ? (p.live_allowed ? '실제 AI 승인됨' : '실제 AI 미승인') : '모의 AI 모드');
+    (p.ai_mode === 'live' ? '실제 AI 모드' : '모의 AI 모드') + ' | ' + (p.live_allowed ? '실제 AI 승인됨' : '실제 AI 미승인');
   byId('claim').hidden = !p.setup_available;
   byId('admin').hidden = !p.is_admin;
   if (p.is_admin) await loadMembers();
