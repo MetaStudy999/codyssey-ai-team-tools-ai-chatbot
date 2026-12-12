@@ -9,7 +9,7 @@ from pathlib import Path
 from time import perf_counter
 
 import httpx
-from fastapi import FastAPI, Header, Request
+from fastapi import FastAPI, Header, Query, Request, Path as ApiPath
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -236,7 +236,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             return {"is_admin": True}
 
     @app.get("/api/admin/users")
-    def admin_users(request: Request, after: int = 0, authorization: str | None = Header(default=None)):
+    def admin_users(request: Request, after: int = Query(default=0, ge=0, le=9223372036854775807),
+                    authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):
@@ -255,7 +256,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                     "hard_cap": settings.live_max_calls, "cap":cap, "used":used}
 
     @app.post("/api/admin/users/{target}/approval")
-    def approval(target: int, body: Approval, request: Request, authorization: str | None = Header(default=None)):
+    def approval(body: Approval, request: Request, target: int = ApiPath(gt=0, le=9223372036854775807),
+                 authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):
