@@ -6,8 +6,10 @@
 - 파일 크기: 140752 bytes
 - SHA-256: `b9311d6aff7c14a68665409fc1fe4000a69f476195862929c7686964f1a50112`
 - Git blob SHA-1: `ead7ad39c28987e5c5f522b60838d55821878e94`
-- 원본 등록 목표 경로: `docs/design/owner-screen-approved.webp`
-- 상태: 디자인 확정. 원본의 GitHub 등록 확인 전에는 이미지 반영 완료로 기록하지 않는다.
+- 원본 저장 경로: [owner-screen-approved.webp](owner-screen-approved.webp)
+- 상태: 디자인 확정 및 GitHub 원본 등록 완료. 저장소의 파일 크기와 Git blob SHA-1이 승인 원본 기록과 일치함을 확인했다(2026-12-13 KST).
+
+![점주 페이지 디자인 V1.0](owner-screen-approved.webp)
 
 ## 화면 구성
 - 네이비 사이드바, 화이트 콘텐츠, 블루 강조색, AI 캐릭터, PC·모바일 반응형 화면.

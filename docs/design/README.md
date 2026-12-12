@@ -11,8 +11,8 @@
 | 화면 | 디자인 명세 | 원본 등록 상태 |
 |---|---|---|
 | 고객 | [V1.0](customer-screen-approved.md) | [원본](customer-screen-approved.webp) 등록 완료 |
-| 점주 | [V1.0](owner-screen-approved.md) | 원본 등록 미확인 |
-| 시스템 관리자 | [V1.0](admin-screen-approved.md) | 원본 등록 미확인 |
+| 점주 | [V1.0](owner-screen-approved.md) | [원본](owner-screen-approved.webp) 등록·일치 확인 완료 |
+| 시스템 관리자 | [V1.0](admin-screen-approved.md) | [원본](admin-screen-approved.webp) 등록·일치 확인 완료 |
 
 세 화면은 사용자 승인 디자인을 기준으로 개발하며 임의 재생성·압축·화질 저하를 금지한다. 이전 프로토타입은 참고용이다. 디자인 확정과 실제 화면 구현·시험·배포는 구분한다.
 
@@ -20,10 +20,22 @@
 
 - [실행형 HTML 프로토타입](prototype.html) — 파일을 내려받아 최신 Chrome 또는 Edge에서 연다.
 - [고객용 확정 디자인 원본 (1672 × 941)](customer-screen-approved.webp)
+- [점주용 확정 디자인 원본 (1672 × 941)](owner-screen-approved.webp)
+- [시스템 관리자 확정 디자인 원본 (1672 × 941)](admin-screen-approved.webp)
 - [디자인 기획서](design-brief.md)
 - [압축된 원본 HTML](prototype-source.html.gz) — 원본 HTML을 보존한 gzip 파일이다.
 
+### 고객 화면 V1.0
+
 ![사용자 승인 고객 화면 디자인 V1.0](customer-screen-approved.webp)
+
+### 점주 화면 V1.0
+
+![사용자 승인 점주 화면 디자인 V1.0](owner-screen-approved.webp)
+
+### 시스템 관리자 화면 V1.0
+
+![사용자 승인 시스템 관리자 화면 디자인 V1.0](admin-screen-approved.webp)
 
 ## 화면 구성
 
@@ -53,4 +65,6 @@
 - `prototype.html`: gzip 원본을 브라우저에서 자동 복원하는 실행용 진입 파일
 - `prototype-source.html.gz`: 제작된 HTML 원본의 압축 보관본
 - `customer-screen-approved.webp`: 사용자 승인 고화질 원본 (1672 × 941, 151080 bytes). 이전 SVG 시안은 Git 이력에 보존하며 현행 폴더에서 제외.
+- `owner-screen-approved.webp`: 사용자 승인 고화질 원본 (1672 × 941, 140752 bytes).
+- `admin-screen-approved.webp`: 사용자 승인 고화질 원본 (1672 × 941, 134188 bytes).
 - `design-brief.md`: 디자인 목적·범위·색상·상호작용·연동 기준
