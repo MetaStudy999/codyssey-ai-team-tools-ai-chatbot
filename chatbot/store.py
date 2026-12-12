@@ -24,6 +24,11 @@ CREATE TABLE IF NOT EXISTS chats (
     question TEXT NOT NULL, answer TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS chats_user_time ON chats(user_id, created_at, id);
+CREATE TABLE IF NOT EXISTS live_call_reservations (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS chat_submissions (
     user_id INTEGER NOT NULL REFERENCES users(id),
     submission_id TEXT NOT NULL,
@@ -86,3 +91,15 @@ class ChatStore:
                 (user_id, submission_id, chat_id),
             )
         return chat_id, stamp, question, answer
+
+
+def reserve_live_call(path, user_id, limit):
+    """Count every attempt before sending it, including failures and timeouts."""
+    with connect(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        used = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
+        if used >= limit:
+            return False
+        db.execute("INSERT INTO live_call_reservations(user_id, created_at) VALUES (?, ?)",
+                   (user_id, datetime.now(timezone.utc).isoformat()))
+        return True
