@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "mission": "B7-1",
-  "execution_environment": "Codex Cloud",
+  "execution_environment": "ChatGPT + Codex Cloud",
   "deployment": "Railway",
   "roles": [
     {
@@ -16,11 +16,12 @@
         "E07"
       ],
       "scope": "목표·승인·업무 배분·인수",
-      "execution": "CHATGPT"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A01",
-      "name": "Codex Cloud 기술 총괄",
+      "name": "ChatGPT 기술 총괄",
       "type": "manager",
       "reports_to": "A00",
       "engineering": [
@@ -33,7 +34,8 @@
         "E12"
       ],
       "scope": "기술 계약·의존성·작업 충돌·통합",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A02",
@@ -45,7 +47,8 @@
         "E18"
       ],
       "scope": "고객 승인 화면·대화·매장·메뉴·접근성",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A03",
@@ -58,7 +61,8 @@
         "E14"
       ],
       "scope": "점주 승인 화면·매장별 업무·통계",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A04",
@@ -72,7 +76,8 @@
         "E19"
       ],
       "scope": "관리자 승인 화면·시스템·사용량·로그",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A05",
@@ -85,7 +90,8 @@
         "E19"
       ],
       "scope": "FastAPI·SQLite·API 계약·저장 무결성",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A06",
@@ -100,7 +106,8 @@
         "E19"
       ],
       "scope": "서버 AI 호출·문맥·품질·오류·비용",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A07",
@@ -112,7 +119,8 @@
         "E18"
       ],
       "scope": "인증·인가·매장 격리·비밀·입력 보호",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A08",
@@ -125,11 +133,12 @@
         "E20"
       ],
       "scope": "Docker·CI/CD·스테이징·볼륨·복구",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     },
     {
       "id": "A09",
-      "name": "독립 품질검증",
+      "name": "Codex Cloud 독립 품질검증",
       "type": "reviewer",
       "reports_to": "A00",
       "engineering": [
@@ -139,7 +148,8 @@
         "E19"
       ],
       "scope": "독립 시험·디자인·권한·장애·인수 증거",
-      "execution": "UNASSIGNED"
+      "execution": "UNASSIGNED",
+      "execution_note": "Codex Cloud 독립 실행 미배정; 실제 확인 전 완료 금지"
     },
     {
       "id": "A10",
@@ -153,7 +163,8 @@
         "E17"
       ],
       "scope": "47개 평가 추적·기술 문서·지식·발표",
-      "execution": "UNASSIGNED"
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
     }
   ],
   "engineering": [
@@ -317,5 +328,7 @@
       "method": "GitHub PR·Railway 운영 안전",
       "verification": "스테이징·로그·롤백·승인 확인"
     }
-  ]
+  ],
+  "development_executor": "CHATGPT",
+  "independent_verification_executor": "CODEX_CLOUD"
 }
