@@ -251,6 +251,20 @@ class ChatAppTests(unittest.TestCase):
 
 
 class SettingsAndContextTests(unittest.TestCase):
+    def test_live_configuration_rejects_invalid_destination_and_credentials(self):
+        good = {"endpoint": "https://service.example.invalid:8443/v1/chat", "key": "fixture"}
+        Settings(Path("unused"), mode="live", model="fixture", **good)
+        for overrides in (
+            {"endpoint": "https://service.example.invalid:bad/v1/chat"},
+            {"endpoint": "https://service.example.invalid:65536/v1/chat"},
+            {"endpoint": "https://service.example.invalid:0/v1/chat"},
+            {"endpoint": "https://service.example.invalid/v1/chat?"},
+            {"endpoint": "https://service.example.invalid/v1/chat#"},
+            {"key": "fixture key"},
+        ):
+            with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+                Settings(Path("unused"), mode="live", model="fixture", **(good | overrides))
+
     def test_live_adapter_contract_with_isolated_http_transport(self):
         requests = []
 

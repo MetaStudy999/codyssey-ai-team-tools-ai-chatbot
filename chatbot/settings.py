@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import httpx
 from dotenv import dotenv_values
 
 
@@ -25,11 +26,19 @@ class Settings:
         if not 1 <= self.session_seconds <= 86400:
             raise ValueError("CHAT_SESSION_SECONDS must be between 1 and 86400")
         if self.mode == "live":
-            url = urlsplit(self.endpoint)
-            if (url.scheme != "https" or not url.hostname or url.username is not None
-                    or url.query or url.fragment or any(char.isspace() for char in self.endpoint)):
-                raise ValueError("AI_API_URL must be an HTTPS API endpoint without credentials or query parameters")
-            if not self.model.strip() or not self.key.isascii() or not self.key.isprintable() or not self.key.strip():
+            message = "AI_API_URL must be a valid HTTPS endpoint without credentials, query, or fragment"
+            try:
+                url = urlsplit(self.endpoint)
+                port = url.port
+                httpx.URL(self.endpoint)
+            except (ValueError, httpx.InvalidURL):
+                raise ValueError(message) from None
+            if (url.scheme != "https" or not url.hostname or url.username is not None or port == 0
+                    or "?" in self.endpoint or "#" in self.endpoint
+                    or any(char.isspace() or not char.isprintable() for char in self.endpoint)):
+                raise ValueError(message)
+            if (not self.model.strip() or not self.key or not self.key.isascii()
+                    or not self.key.isprintable() or any(char.isspace() for char in self.key)):
                 raise ValueError("AI_MODEL and AI_API_KEY are required in live mode")
 
     @classmethod

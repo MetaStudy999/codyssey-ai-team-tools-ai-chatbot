@@ -1,5 +1,8 @@
 import asyncio
 import json
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from math import ceil
 
 import httpx
 
@@ -29,6 +32,19 @@ class ProviderError(Exception):
         self.code, self.retry_after = code, retry_after
 
 
+def retry_after_seconds(value):
+    if value.isascii() and value.isdecimal():
+        return int(value) if len(value) <= 6 else None
+    try:
+        retry_at = parsedate_to_datetime(value)
+        if retry_at.tzinfo is None:
+            retry_at = retry_at.replace(tzinfo=timezone.utc)
+        delay = max(0, ceil((retry_at - datetime.now(timezone.utc)).total_seconds()))
+        return delay if delay <= 999999 else None
+    except (ValueError, OverflowError):
+        return None
+
+
 class AsyncProvider:
     """One request, bounded wait, no implicit replay of a billable POST."""
     def __init__(self, client, endpoint, model, key, deadline=10):
@@ -48,9 +64,7 @@ class AsyncProvider:
                 timeout=self.deadline,
             )
             if response.status_code == 429:
-                raw = response.headers.get('Retry-After', '')
-                delay = int(raw) if raw.isascii() and raw.isdecimal() and len(raw) <= 6 else None
-                raise ProviderError('AI_RATE_LIMIT', delay)
+                raise ProviderError('AI_RATE_LIMIT', retry_after_seconds(response.headers.get('Retry-After', '')))
             response.raise_for_status()
             answer = response.json()['choices'][0]['message']['content']
             if not isinstance(answer, str) or not answer.strip():
@@ -59,7 +73,7 @@ class AsyncProvider:
             return answer
         except (asyncio.TimeoutError, httpx.TimeoutException):
             raise ProviderError('AI_TIMEOUT') from None
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+        except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, IndexError, TypeError):
             raise ProviderError('AI_UNAVAILABLE') from None
 
 

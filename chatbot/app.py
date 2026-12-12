@@ -59,11 +59,13 @@ def error(request, code, status, headers=None):
     )
 
 
-def create_app(settings: Settings | None = None, *, transport: httpx.MockTransport | None = None):
+def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTransport | None = None):
     settings = Settings.from_env() if settings is None else settings
     path = settings.db_path.resolve()
     active_users = set()
     if settings.mode == "mock":
+        if transport is not None and not isinstance(transport, httpx.MockTransport):
+            raise ValueError("Mock mode requires a mock transport")
         transport = transport if transport is not None else httpx.MockTransport(mock_response)
 
     @asynccontextmanager
@@ -212,7 +214,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.MockTranspo
             try:
                 answer = await app.state.provider(question, rows)
             except ProviderError as exc:
-                event(request, "ai_call_failure", logging.WARNING, user_id=uid, code=exc.code)
+                event(request, "ai_call_failure", logging.WARNING, user_id=uid, code=exc.code,
+                      elapsed_ms=round((perf_counter() - start) * 1000, 3))
                 headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after is not None else None
                 return error(request, exc.code, PROVIDER_STATUS[exc.code], headers)
             event(request, "ai_call_success", user_id=uid,

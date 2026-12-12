@@ -62,6 +62,8 @@ AI_MODE=mock python -m uvicorn chatbot.app:create_app --factory --host 127.0.0.1
 
 `http://127.0.0.1:8000/`를 열고 테스트 계정을 등록한 뒤 로그인한다. 질문을 보내고 직전 질문의 내용을 다시 물어보면 모의 문맥 응답과 내 대화 기록을 확인할 수 있다. 기본 모의 모드에는 API 키가 필요 없다. `.env` 설정이 필요한 경우 [.env.example](.env.example)과 [환경 설정](docs/service.md#환경-설정)을 참조한다.
 
+사용하는 환경 변수는 `CHAT_DB_PATH`, `CHAT_SESSION_SECONDS`, `AI_MODE`, `AI_API_URL`, `AI_MODEL`, `AI_API_KEY`, `AI_TIMEOUT_SECONDS`다. 환경 변수 값이 `.env` 설정보다 우선한다.
+
 ## 13. 장별 따라하기
 
 공식 미션 및 평가항목을 근거로 새롭게 구성한 15장 학습 목차이다. 과거 자료는 [원본 백업](backup/)에서 참고하며 신규 교안·실습은 아직 작성하지 않았다. 평가 질문에서 다루는 기술은 학습 주제로 포함하되 공식 평가 문항 자체는 별도 문서에 유지한다. 원문에 명시되지 않은 기능은 설계 대안·검토 주제이며 신규 필수 구현 조건이 아니다.
@@ -213,9 +215,10 @@ python -W error::ResourceWarning -m unittest discover -s tests -p test_app.py -v
 python -m pip install 'playwright==1.58.0'
 python -m playwright install --only-shell chromium
 python -W error::ResourceWarning -m unittest discover -s tests -p test_browser.py -v
+python -W error::ResourceWarning -m unittest discover -s tests -p test_live_transport.py -v
 ```
 
-브라우저 시험은 로컬 루프백 소켓을 사용한다. 두 시험 모두 임시 DB와 모의 AI를 사용한다. [실행 결과](docs/progress.md#mission-dev-20261212-01) · [평가 추적표](docs/evaluation/traceability.md).
+브라우저와 HTTPS 전송 시험은 로컬 루프백 소켓을 사용한다. HTTPS 시험은 OpenSSL 명령으로 임시 인증서를 생성한다. 모든 시험은 임시 DB와 모의 AI를 사용한다. [실행 결과](docs/progress.md#mission-next-20261212-02) · [평가 추적표](docs/evaluation/traceability.md).
 
 ## 16. 평가 준비
 [공식 평가 원문](docs/evaluation/criteria.md) · [요구사항 및 평가 추적표](docs/evaluation/traceability.md) · [미션 요구사항](docs/mission.md)

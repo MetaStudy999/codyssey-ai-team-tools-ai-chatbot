@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import socket
 import threading
 import time
@@ -110,6 +111,11 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#history")).to_contain_text("직전 질문은 ‘slow’입니다.")
         expect(page.locator("#history")).to_contain_text("<b>직전 질문은?</b>")
         expect(page.locator("#history b")).to_have_count(0)
+        evidence_dir = os.environ.get("B71_EVIDENCE_DIR")
+        if evidence_dir:
+            destination = Path(evidence_dir) / "mission-next-20261212-02-browser.png"
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=destination, full_page=True)
         before_refresh = len(self.calls)
         page.get_by_role("button", name="기록 새로고침").click()
         expect(page.locator("#history li")).to_have_count(2)

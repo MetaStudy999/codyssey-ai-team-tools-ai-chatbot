@@ -34,7 +34,7 @@ JSON 요청에는 `Content-Type: application/json`을 사용한다. 보호된 �
 | `POST /api/auth/logout` | — | 204 · 현재 토큰 폐기 |
 | `GET /healthz`, `GET /readyz` | — | 200 · 프로세스 응답 상태, SQLite 읽기 가능 여부 |
 
-오류에는 `detail`과 `request_id`가 있다. 401은 인증 오류, 409는 등록 충돌·진행 중인 질문·제출 ID 충돌, 422는 입력 오류다. AI 장애는 `AI_RATE_LIMIT`(429), `AI_UNAVAILABLE`(502), `AI_TIMEOUT`(504), DB 장애는 `DB_UNAVAILABLE`(503)로 안내한다. 제공자의 429 응답에 유효한 숫자 형식의 `Retry-After`가 있으면 전달한다. AI 요청은 최대 한 번 호출하며, 실패 응답은 대화에 추가하지 않는다.
+오류에는 `detail`과 `request_id`가 있다. 401은 인증 오류, 409는 등록 충돌·진행 중인 질문·제출 ID 충돌, 422는 입력 오류다. AI 장애는 `AI_RATE_LIMIT`(429), `AI_UNAVAILABLE`(502), `AI_TIMEOUT`(504), DB 장애는 `DB_UNAVAILABLE`(503)로 안내한다. 제공자의 429 응답에 유효한 `Retry-After`가 있으면 초 단위로 전달한다. 날짜 형식은 현재 UTC 시각과의 차이를 초로 환산한다. AI 요청은 최대 한 번 호출하며, 실패 응답은 대화에 추가하지 않는다. [RFC 9110 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
 
 `submission_id`는 선택 사항이다. 동일 사용자의 같은 ID와 같은 질문은 이미 저장된 답변을 재사용한다. 같은 ID에 다른 질문을 보내면 409를 반환한다. 웹 화면은 응답 유실 시 같은 질문을 다시 보내면 원래 ID를 사용한다. 제공자가 응답한 뒤 저장 전에 실패한 경우에는 다시 보내면 제공자를 다시 호출할 수 있다. 진행 중인 질문은 사용자마다 한 건으로 제한하며 이 제한은 단일 서버 프로세스에 적용된다.
 
