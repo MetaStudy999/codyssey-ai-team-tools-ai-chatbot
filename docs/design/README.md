@@ -6,6 +6,16 @@
 
 [고객용 화면 디자인 V1.0](customer-screen-approved.md) — 2026-12-13 사용자 승인. 고화질 원본 WebP 등록 및 원본 일치 검증 완료. 기존 프로토타입은 이전 검토 자료로 보존한다.
 
+## 점주·시스템 관리자 화면 최종 승인
+
+| 화면 | 디자인 명세 | 원본 등록 상태 |
+|---|---|---|
+| 고객 | [V1.0](customer-screen-approved.md) | [원본](customer-screen-approved.webp) 등록 완료 |
+| 점주 | [V1.0](owner-screen-approved.md) | 원본 등록 미확인 |
+| 시스템 관리자 | [V1.0](admin-screen-approved.md) | 원본 등록 미확인 |
+
+세 화면은 사용자 승인 디자인을 기준으로 개발하며 임의 재생성·압축·화질 저하를 금지한다. 이전 프로토타입은 참고용이다. 디자인 확정과 실제 화면 구현·시험·배포는 구분한다.
+
 ## 바로 보기
 
 - [실행형 HTML 프로토타입](prototype.html) — 파일을 내려받아 최신 Chrome 또는 Edge에서 연다.
