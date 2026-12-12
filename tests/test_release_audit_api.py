@@ -111,3 +111,17 @@ class ReleaseAuditTests(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(),[])
             for table in ("store_catalogs","store_chat_context","store_requests"):
                 self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0],0)
+
+    def test_admin_boundary_and_normal_approval(self):
+        for cursor in (-1,2**63,10**40):
+            self.assertEqual(self.c.get("/api/admin/users?after="+str(cursor),headers=self.admin).status_code,422)
+        result=self.c.get("/api/admin/users?after="+str(2**63-1),headers=self.admin)
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json()["users"],[])
+        for target in (0,-1,2**63,10**40):
+            self.assertEqual(self.c.post(f"/api/admin/users/{target}/approval",headers=self.admin,json={"allowed":True}).status_code,422)
+        uid=self.accounts["customer"][0]
+        r=self.c.post(f"/api/admin/users/{uid}/approval",headers=self.admin,json={"allowed":True})
+        self.assertEqual(r.status_code,200)
+        self.assertTrue(r.json()["live_allowed"])
+        self.assertEqual(self.c.post(f"/api/admin/users/{2**63-1}/approval",headers=self.admin,json={"allowed":True}).status_code,404)

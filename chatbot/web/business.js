@@ -33,16 +33,29 @@ function renderPublicCatalog(data){
   byId('public-menu-empty').hidden=menu.length>0;
   byId('share-store-label').hidden=!data;
 }
+// A failed same-store refresh must not silently change the chat scope.
+function invalidateCustomerCatalog(){
+  byId('share-store').checked=false;
+  clearChatScope();
+  byId('service-notice').hidden=true;
+  byId('customer-business-panel').hidden=true;
+  renderPublicCatalog(null);
+}
 async function syncCustomerCatalog(){
   const sid=selectedStoreId();
-  if(customerCatalog?.store_id!==sid){
-    byId('share-store').checked=false;
-    clearChatScope();
-    byId('service-notice').hidden=true;
-    byId('customer-business-panel').hidden=true;
+  const same=Boolean(sid && customerCatalog?.store_id===sid);
+  if(!same)invalidateCustomerCatalog();
+  if(!sid)return;
+  try{
+    const data=await request('/api/stores/'+sid+'/catalog',undefined,true);
+    if(data.store_id!==sid)throw new RequestError('STORE_NOT_FOUND');
+    renderPublicCatalog(data);
+  }catch(error){
+    // Keep the last confirmed catalog/consent/history for transient errors
+    // on the same store; never keep a deleted store or a different scope.
+    if(error.message==='STORE_NOT_FOUND' || error.message==='AUTH_REQUIRED')invalidateCustomerCatalog();
+    throw error;
   }
-  renderPublicCatalog(null);
-  if(sid){const data=await request('/api/stores/'+sid+'/catalog',undefined,true);renderPublicCatalog(data);}
 }
 byId('share-store').addEventListener('change',()=>perform(async()=>{
   if(!customerCatalog)byId('share-store').checked=false;
@@ -131,13 +144,14 @@ function renderOwnerActivity(data){
   byId('owner-chats-today').textContent=data.saved_chats_today+'건';
   byId('owner-reservations-today').textContent=data.reservations_today+'건';
   byId('owner-orders-today').textContent=data.orders_today+'건';
-  const trend=byId('owner-trend');trend.replaceChildren();
-  const ceiling=Math.max(1,...data.daily_saved_chats.map(x=>x.count));
-  for(const d of data.daily_saved_chats){
-    const col=document.createElement('div'),bar=document.createElement('div'),value=document.createElement('span'),date=document.createElement('small');
-    col.className='trend-column';bar.className='trend-bar';bar.setAttribute('aria-hidden','true');bar.dataset.level=String(Math.ceil(d.count/ceiling*10));
-    value.textContent=d.count+'건';date.textContent=d.date.slice(5);col.append(value,bar,date);trend.append(col);
-  }
+  const trend=byId('owner-trend');
+  const chart=chartNode('svg',{viewBox:'0 0 640 230',role:'img','aria-label':'최근 7일 매장 공유 문답 건수'});
+  renderDailyChart(chart,data.daily_saved_chats);
+  trend.replaceChildren(chart);
+  const summary=document.createElement('p');
+  summary.className='owner-trend-summary';
+  summary.textContent=data.daily_saved_chats.map(d=>d.date.slice(5)+' '+d.count+'건').join(' · ');
+  trend.append(summary);
   const fmt=r=>businessTime.format(new Date(r.created_at))+' · '+r.question+' / '+r.answer;
   listText(byId('owner-recent'),data.recent.slice(0,3).map(fmt));byId('owner-recent-empty').hidden=data.recent.length>0;
   listText(byId('owner-activity-list'),data.recent.length?data.recent.map(fmt):['공유된 고객 문의가 없습니다.']);

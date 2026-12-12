@@ -70,3 +70,41 @@ class ReleaseBrowserAudit(unittest.TestCase):
         })""")
         safe=(state["visible"] and state["consent"] and state["scope"]==self.sid) or (not state["consent"] and not state["history"])
         self.assertTrue(safe,"Catalog failure must not silently switch scope while keeping shared conversation visible: "+str(state))
+
+    def test_owner_line_chart_and_integer_axis(self):
+        self.login("owner")
+        chart=self.page.locator("#owner-trend svg")
+        expect(chart).to_be_visible()
+        expect(chart.locator("polyline")).to_have_count(1)
+        expect(chart.locator("circle")).to_have_count(7)
+        labels=chart.locator("text[x='37']").all_text_contents()
+        self.assertEqual(len(labels),5)
+        self.assertEqual(len(set(labels)),5)
+        expect(self.page.locator("#owner-trend .owner-trend-summary")).to_contain_text("건")
+
+    def test_failed_store_switch_clears_previous_scope(self):
+        with connect(self.path) as db:
+            uid=db.execute("INSERT INTO users(name) VALUES (?)",("audit-switch-other-owner",)).lastrowid
+            other=db.execute("INSERT INTO stores(owner_user_id,name) VALUES (?,?)",(uid,"Audit other store")).lastrowid
+        self.login("customer")
+        p=self.page
+        p.locator("#share-store").check()
+        expect(p.get_by_role("status")).to_contain_text("매장 상담으로")
+        p.locator("#question").fill("AUDIT_OLD_SCOPE_ONLY")
+        p.locator("#send").click()
+        expect(p.get_by_role("status")).to_have_text("답변을 저장했습니다.")
+        expect(p.locator("#history")).to_contain_text("AUDIT_OLD_SCOPE_ONLY")
+        pattern=f"**/api/stores/{other}/catalog"
+        p.route(pattern,lambda route:route.abort("failed"))
+        p.locator("#store-select").select_option(str(other))
+        expect(p.get_by_role("status")).to_contain_text("응답을 확인하지 못했습니다")
+        expect(p.locator("#share-store-label")).to_be_hidden()
+        expect(p.locator("#share-store")).not_to_be_checked()
+        expect(p.locator("#history")).not_to_contain_text("AUDIT_OLD_SCOPE_ONLY")
+        self.assertIsNone(p.evaluate("chatScope()"))
+        p.unroute(pattern)
+        p.locator("#store-select").select_option(str(self.sid))
+        expect(p.locator("#share-store-label")).to_be_visible()
+        expect(p.locator("#share-store")).not_to_be_checked()
+        p.locator("#share-store").check()
+        expect(p.locator("#history")).to_contain_text("AUDIT_OLD_SCOPE_ONLY")

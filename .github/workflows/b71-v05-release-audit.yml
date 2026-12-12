@@ -1,10 +1,12 @@
-name: B7-1 V05 release audit
+name: B7-1 V05 release remediation
 on:
   pull_request:
     branches:
       - feat/b71-business-integration-20261213
     paths:
       - 'tests/test_release_audit*.py'
+      - 'chatbot/**'
+      - 'requirements.txt'
       - '.github/workflows/b71-v05-release-audit.yml'
 permissions:
   contents: read
@@ -27,15 +29,18 @@ jobs:
         run: |
           python3 -m venv /tmp/b71-audit
           /tmp/b71-audit/bin/pip install -r requirements.txt playwright==1.58.0
+          /tmp/b71-audit/bin/pip check
+          /tmp/b71-audit/bin/python -c "import fastapi,starlette; print('FastAPI',fastapi.__version__,'Starlette',starlette.__version__)"
           /tmp/b71-audit/bin/python -m playwright install --with-deps chromium
       - name: Existing full regression (53 cases)
         env:
           AI_MODE: mock
+          B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-v05-remediated-screens
         run: |
           for pattern in test_store_access.py test_account_admin.py test_app.py test_live_guard.py test_live_transport.py test_admin_overview.py test_business.py test_browser.py test_owner_browser.py test_system_admin_browser.py test_business_browser.py; do
             /tmp/b71-audit/bin/python -m unittest discover -s tests -p "$pattern" -v || exit 1
           done
-      - name: Additional acceptance audit (8 cases)
+      - name: Additional acceptance audit (11 cases)
         if: always()
         env:
           AI_MODE: mock
@@ -47,7 +52,9 @@ jobs:
         if: always()
         with:
           name: b71-v05-acceptance-log
-          path: ${{ runner.temp }}/b71-v05-audit.txt
+          path: |
+            ${{ runner.temp }}/b71-v05-audit.txt
+            ${{ runner.temp }}/b71-v05-remediated-screens/*.png
           if-no-files-found: warn
           retention-days: 14
   harness:
@@ -56,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 50978623c5cb97c427815853802a7aa3e274ee62
+          ref: faa6fc1748a34a3e2aea3ffc32c1d401722d9280
           persist-credentials: false
       - name: Execute actual Node harness
         run: |
@@ -69,7 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 3ad2e569223ef6e5a50fe4e737c4223f825f04a5
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Build exact candidate
         run: docker build --tag b71-v05:local .
@@ -135,7 +142,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 3ad2e569223ef6e5a50fe4e737c4223f825f04a5
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Scan declared dependencies against public advisory database
         run: |

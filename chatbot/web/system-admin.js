@@ -17,15 +17,15 @@ function chartNode(tag, attrs, value) {
   if (value !== undefined) node.textContent = value;
   return node;
 }
-function renderSystemChart(rows) {
-  const chart = byId('system-chart');
+function renderDailyChart(chart, rows) {
   chart.replaceChildren();
-  const max = Math.max(1, ...rows.map(row => row.count));
+  const step = Math.max(1, Math.ceil(Math.max(0, ...rows.map(row => row.count)) / 4));
+  const max = step * 4;
   const left = 46, right = 618, top = 24, bottom = 187;
   for (let i=0;i<=4;i++) {
     const y = bottom - (bottom-top)*i/4;
     chart.append(chartNode('line',{x1:left,y1:y,x2:right,y2:y,stroke:'#dce5f0'}));
-    chart.append(chartNode('text',{x:left-9,y:y+4,'text-anchor':'end',fill:'#52647c','font-size':11},numberFormat.format(Math.round(max*i/4))));
+    chart.append(chartNode('text',{x:left-9,y:y+4,'text-anchor':'end',fill:'#52647c','font-size':11},numberFormat.format(step*i)));
   }
   const points = rows.map((row,i)=>[left+(right-left)*i/Math.max(1,rows.length-1),bottom-(bottom-top)*row.count/max]);
   if (points.length) {
@@ -38,6 +38,10 @@ function renderSystemChart(rows) {
     chart.append(chartNode('text',{x,y:Math.max(14,y-10),'text-anchor':'middle',fill:'#154f98','font-size':12},rows[i].count));
     chart.append(chartNode('text',{x,y:210,'text-anchor':'middle',fill:'#52647c','font-size':12},rows[i].date.slice(5).replace('-','/')));
   });
+}
+
+function renderSystemChart(rows) {
+  renderDailyChart(byId('system-chart'),rows);
   byId('system-chart-summary').textContent = rows.map(row=>row.date.slice(5)+' '+row.count+'건').join(' · ');
 }
 function renderSystemOverview(data) {
