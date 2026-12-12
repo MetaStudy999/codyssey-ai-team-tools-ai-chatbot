@@ -24,6 +24,18 @@ CREATE TABLE IF NOT EXISTS chats (
     question TEXT NOT NULL, answer TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS chats_user_time ON chats(user_id, created_at, id);
+CREATE TABLE IF NOT EXISTS admin_owner (
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+    user_id INTEGER NOT NULL REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS ai_access (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    allowed INTEGER NOT NULL CHECK(allowed IN (0,1))
+);
+CREATE TABLE IF NOT EXISTS ai_admin_limit (
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+    cap INTEGER NOT NULL CHECK(cap BETWEEN 0 AND 100)
+);
 CREATE TABLE IF NOT EXISTS live_call_reservations (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id),
@@ -93,13 +105,33 @@ class ChatStore:
         return chat_id, stamp, question, answer
 
 
-def reserve_live_call(path, user_id, limit):
+def reserve_live_call(path, user_id, limit, managed=False):
     """Count every attempt before sending it, including failures and timeouts."""
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
+        if managed:
+            allowed = db.execute("SELECT allowed FROM ai_access WHERE user_id=?", (user_id,)).fetchone()
+            if allowed != (1,):
+                return None
+            limit = effective_cap(db, limit)
         used = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
         if used >= limit:
             return False
         db.execute("INSERT INTO live_call_reservations(user_id, created_at) VALUES (?, ?)",
                    (user_id, datetime.now(timezone.utc).isoformat()))
         return True
+
+
+def is_admin(db, uid):
+    return db.execute("SELECT user_id FROM admin_owner WHERE singleton=1").fetchone() == (uid,)
+
+
+def effective_cap(db, hard_cap):
+    row = db.execute("SELECT cap FROM ai_admin_limit WHERE singleton=1").fetchone()
+    return min(hard_cap, row[0]) if row else hard_cap
+
+
+def ai_allowed(db, uid, settings):
+    if settings.admin_managed:
+        return db.execute("SELECT allowed FROM ai_access WHERE user_id=?", (uid,)).fetchone() == (1,)
+    return uid in settings.live_user_ids
