@@ -2,7 +2,7 @@
 
 ## 범위 및 상태
 
-기존 검증 제품과 Python 3.12 계열을 대상으로 한 배포 포장만 추가했다. 기존 제품 코드, 15장 교안, 평가 원문 47개 및 기존 19/19 로컬 시험 결과는 변경하지 않는다. Docker 빌드 및 모의 AI 컨테이너 실행은 GitHub Actions에서 검증 완료했다. 이미지 보안 검사, 실제 외부 AI 호출 및 외부 배포는 NOT_VERIFIED다. 운영 배포 전에 승인된 이미지의 다이제스트와 의존성 잠금/보안 검사 결과를 기록한다.
+기존 검증 제품과 Python 3.12 계열을 대상으로 한 배포 포장만 추가했다. 기존 제품 코드, 15장 교안, 평가 원문 47개 및 기존 19/19 로컬 시험 결과는 변경하지 않는다. Docker 빌드 및 모의 AI 컨테이너 실행은 GitHub Actions에서 검증 완료했다. Railway 시험 환경 외부 배포는 모의 AI로 검증 완료했다. 이미지 보안 검사와 실제 외부 AI 호출은 NOT_VERIFIED다. 운영 배포 전에 승인된 이미지의 다이제스트와 의존성 잠금/보안 검사 결과를 기록한다.
 
 ## 실제 CI 검증 기록
 
@@ -42,3 +42,11 @@ docker exec b71-candidate-test id
 ## 외부 검증
 
 [외부 검증 승인 및 절차](evaluation/external-verification.md)를 따른다. T05 실제 AI와 T09 외부 HTTPS 접근을 별도로 승인한다. 공급자 비용 상한을 강제할 수 없는 환경에서는 실제 AI를 켜지 않는다. 배포 대상의 영구 볼륨 권한, TLS, 공개 범위, 비용 및 복구 경로를 먼저 확인한다.
+
+
+## Railway 실제 배포 및 외부 검증 (2026-12-12)
+
+- [시험 서비스](https://b7-1-chatbot-staging.up.railway.app/) · 배포 `020daee6-dbc1-4be9-8886-9626e349c866` SUCCESS.
+- 첫 배포의 SQLite 접근 오류를 Railway 시작 명령의 폴더 소유권 초기화 및 UID/GID 10001 전환으로 해결했다. 제품 이미지 변경 없음. `/readyz` HTTP 200 확인.
+- CPU 0.5 vCPU, 메모리 500MB, 볼륨 500MB(`/app/data`), 절전 활성화. 실제 API 키 미설정, 모의 AI 유지.
+- [독립 외부 HTTPS 시험](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48941820901) 6/6 PASS. 홈 및 상태 경로, 비인증 차단, 가입/로그인, 모의 문맥, DB 저장/계정 격리, 토큰 폐기. 시험 계정 및 기록은 보존. 외부 서비스 재시작 후 DB 지속성은 미시험이며 컨테이너 CI의 재시작 시험과 구분한다.
