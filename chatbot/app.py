@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from .auth import Auth
+from .business import register_business_routes, prompt_context, store_exists
 from .admin_overview import register_admin_overview
 from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
@@ -53,6 +54,8 @@ class Question(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1, max_length=2000)
     submission_id: uuid.UUID | None = None
+    store_id: StrictInt | None = Field(default=None, gt=0, le=9223372036854775807)
+    share_with_store: StrictBool = False
 
 
 def session_token(authorization):
@@ -271,29 +274,35 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             return {"cap":body.cap}
 
     @app.get("/api/me/chats")
-    def history(authorization: str | None = Header(default=None)):
+    def history(request: Request, store_id: int | None = None, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
-            return [chat_record(row) for row in ChatStore(db).list_for_user(uid)]
+            if store_id is not None and (not 0 < store_id <= 9223372036854775807 or not store_exists(db, store_id)):
+                return error(request, 'STORE_NOT_FOUND', 404)
+            return [chat_record(row) for row in ChatStore(db).list_for_user(uid, store_id=store_id)]
 
     def authenticate(token):
         with connect(path) as db:
             return Auth(db).require_user(token)
 
-    def load_chat(uid, submission_id):
+    def load_chat(uid, submission_id, sid):
         with connect(path) as db:
+            db.execute("BEGIN")
             store = ChatStore(db)
+            context = prompt_context(db, sid) if sid is not None else None
+            if sid is not None and context is None:
+                return None, [], None, None, False
             saved = store.find_submission(uid, submission_id) if submission_id is not None else None
             if saved is not None:
-                return saved, []
-            return None, store.list_for_user(uid, recent=3)
+                return saved, [], context, store.scope_for_chat(saved[0]), True
+            return None, store.list_for_user(uid, recent=3, store_id=sid), context, None, True
 
-    def save_chat(token, uid, question, answer, submission_id):
+    def save_chat(token, uid, question, answer, submission_id, sid):
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             if Auth(db).require_user(token) != uid:
                 raise PermissionError("authentication required")
-            return ChatStore(db).save(uid, question, answer, submission_id)
+            return ChatStore(db).save(uid, question, answer, submission_id, store_id=sid)
 
     @app.post("/api/chat")
     async def chat(body: Question, request: Request, authorization: str | None = Header(default=None)):
@@ -303,15 +312,21 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         if not question:
             event(request, "input_invalid")
             return error(request, "INVALID_INPUT", 422)
+        if body.store_id is not None and not body.share_with_store:
+            return error(request, 'STORE_SHARE_REQUIRED', 422)
+        if body.store_id is None and body.share_with_store:
+            return error(request, 'INVALID_INPUT', 422)
         if uid in active_users:
             return error(request, "CHAT_IN_PROGRESS", 409)
 
         submission_id = str(body.submission_id) if body.submission_id is not None else None
         active_users.add(uid)
         try:
-            saved, rows = await run_in_threadpool(load_chat, uid, submission_id)
+            saved, rows, context, saved_scope, exists = await run_in_threadpool(load_chat, uid, submission_id, body.store_id)
+            if not exists:
+                return error(request, 'STORE_NOT_FOUND', 404)
             if saved is not None:
-                if saved[2] != question:
+                if saved[2] != question or saved_scope != body.store_id:
                     return error(request, "SUBMISSION_CONFLICT", 409)
                 event(request, "chat_replayed", user_id=uid, chat_id=saved[0])
                 return {"answer": saved[3], "chat_id": saved[0], "chat": chat_record(saved),
@@ -328,7 +343,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             event(request, "ai_call_start", user_id=uid)
             start = perf_counter()
             try:
-                answer = await app.state.provider(question, rows)
+                answer = await app.state.provider(question, rows, context=context)
             except ProviderError as exc:
                 event(request, "ai_call_failure", logging.WARNING, user_id=uid, code=exc.code,
                       elapsed_ms=round((perf_counter() - start) * 1000, 3))
@@ -338,7 +353,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                   elapsed_ms=round((perf_counter() - start) * 1000, 3))
 
             try:
-                row = await run_in_threadpool(save_chat, token, uid, question, answer, submission_id)
+                row = await run_in_threadpool(save_chat, token, uid, question, answer, submission_id, body.store_id)
             except sqlite3.Error:
                 event(request, "db_save_failure", logging.WARNING, user_id=uid)
                 return error(request, "DB_UNAVAILABLE", 503)
@@ -350,4 +365,5 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     register_shop_routes(app, path, settings, session_token, error, event)
     register_admin_overview(app, path, settings, session_token, error)
+    register_business_routes(app, path, settings, session_token, error, event)
     return app
