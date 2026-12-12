@@ -24,6 +24,10 @@ PR #17, 고정 커밋 a90c59690bce2b3aa7c52e98bb2b8cc322d49b44를 격리 환경�
 
 PR #19, 고정 커밋 3ad2e569223ef6e5a50fe4e737c4223f825f04a5를 격리 환경에서 읽기 전용 검증한다. 기존 46개와 test_business.py 6개, test_business_browser.py 1개를 실행한다. 매장별 공개 카탈로그·revision 충돌, 사용자 및 매장 대화 격리·명시적 공유 동의, 모델의 자료/지시 경계, 호출 한도, 주문 가격 스냅샷·UUID 중복 방지, 예약 시간·상태 전이·소유권, 접수 통계, 기존 데이터 보존, 세 승인 디자인과 PC/모바일 실제 화면을 확인한다. 실제 외부 AI 품질 및 인젝션 방어 성공 여부는 모의 시험과 구분한다. 운영 DB 접근·실제 AI 호출·제품 수정·병합·배포 금지. 실행 환경, 실제 Cloud 작업 ID, 재현 명령, 시험 로그, 제한 및 위험을 보고한다. 자체 시험: https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038. 원장에 준비된 지시문이며 Codex Cloud에 실제 전송되지 않았다.
 
+## V05 추가 감사 후 보완 지시(착수 준비)
+
+https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/21의 검증 코드와 https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49019466445의 실제 실패를 우선 확인한다. main의 harness/records/B71-V05.md QA-01~05에 대해서만 최소 변경을 검토한다. 범위 초과 입력, 그래프 축, 카탈로그 조회 실패 시 상담 문맥, 의존성 보안 및 승인 디자인 세부 차이를 개선한다. FastAPI/Starlette 호환성과 공지된 수정 버전을 확인하고 기존 53개 및 추가 8개 시험, Docker, Node, 의존성 검사를 새 후보에서 실행한다. 기존 실패 사례를 삭제/완화하여 통과시키지 않는다. 독립 Codex 검증은 실제 Cloud 작업이 확인되는 경우에만 인정하며 운영 데이터·실제 AI·배포는 별도 승인 전 변경하지 않는다.
+
 ## 공통 작업 프롬프트 양식
 
 - 작업 ID, 역할 ID, 상위 목표, 승인 범위, 기준 커밋
