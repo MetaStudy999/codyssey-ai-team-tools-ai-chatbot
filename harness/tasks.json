@@ -9,7 +9,13 @@
     "chatbot/shops.py",
     "tests/test_store_access.py",
     "docs/store-access-foundation.md",
-    ".github/workflows/b71-store-access.yml"
+    ".github/workflows/b71-store-access.yml",
+    "chatbot/web/chat.html",
+    "chatbot/web/chat.css",
+    "chatbot/web/chat.js",
+    "tests/test_browser.py",
+    ".github/workflows/b71-customer-screen.yml",
+    "docs/customer-screen-implementation.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -92,13 +98,73 @@
     },
     {
       "id": "B71-P02",
-      "title": "승인된 세 화면의 구현·연동 준비",
-      "owner": "A01",
+      "title": "고객 승인 화면 구현 및 실제 매장·대화 API 연동",
+      "owner": "A02",
       "kind": "development",
       "executor": "CHATGPT",
       "reviewer": "A09",
       "depends_on": [
         "B71-P01"
+      ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/web/chat.html",
+        "chatbot/web/chat.css",
+        "chatbot/web/chat.js",
+        "tests/test_browser.py",
+        ".github/workflows/b71-customer-screen.yml",
+        "docs/customer-screen-implementation.md"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p02",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/13",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014296578",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014499693",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014499693/artifacts/16634335466",
+        "harness/records/B71-P02.md"
+      ],
+      "review": null,
+      "target_commit": "509f4c764bc98a415ba175b44f0e1ae4b43524d1",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 33,
+        "tests_total": 33,
+        "head_commit": "509f4c764bc98a415ba175b44f0e1ae4b43524d1",
+        "run_id": 49014499693,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014499693"
+      }
+    },
+    {
+      "id": "B71-V02",
+      "title": "고객 화면 독립 브라우저 실행 및 승인 원본 비교",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P02"
+      ],
+      "state": "READY",
+      "write_paths": [],
+      "execution_id": null,
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [],
+      "review": null,
+      "target_commit": "509f4c764bc98a415ba175b44f0e1ae4b43524d1"
+    },
+    {
+      "id": "B71-P03",
+      "title": "점주 승인 화면 구현 및 자기 매장 API 연동",
+      "owner": "A03",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P02"
       ],
       "state": "READY",
       "write_paths": [],
