@@ -17,11 +17,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from .auth import Auth
 from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
-from .store import ChatStore, chat_record, connect, initialize
+from .store import ChatStore, chat_record, connect, initialize, reserve_live_call
 
 WEB = Path(__file__).with_name("web")
 LOG = logging.getLogger("uvicorn.error.chatbot")
-PROVIDER_STATUS = {"AI_TIMEOUT": 504, "AI_RATE_LIMIT": 429, "AI_UNAVAILABLE": 502}
+PROVIDER_STATUS = {"AI_TIMEOUT": 504, "AI_RATE_LIMIT": 429, "AI_UNAVAILABLE": 502, "AI_INPUT_LIMIT": 422}
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 
 
@@ -76,7 +76,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 endpoint, model, key = "https://chat.example.invalid/chat", "mock", "offline-fixture"
             else:
                 endpoint, model, key = settings.endpoint, settings.model, settings.key
-            app.state.provider = AsyncProvider(client, endpoint, model, key, settings.deadline)
+            app.state.provider = AsyncProvider(client, endpoint, model, key, settings.deadline, guarded=bool(settings.live_max_calls))
             yield
 
     app = FastAPI(title="B7-1 AI Chatbot", lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -209,6 +209,11 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 return {"answer": saved[3], "chat_id": saved[0], "chat": chat_record(saved),
                         "request_id": request.state.request_id}
 
+            if settings.live_max_calls:
+                if uid not in settings.live_user_ids:
+                    return error(request, "AI_LIVE_NOT_ALLOWED", 403)
+                if not await run_in_threadpool(reserve_live_call, path, uid, settings.live_max_calls):
+                    return error(request, "AI_BUDGET_EXHAUSTED", 429)
             event(request, "ai_call_start", user_id=uid)
             start = perf_counter()
             try:

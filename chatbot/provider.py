@@ -47,17 +47,23 @@ def retry_after_seconds(value):
 
 class AsyncProvider:
     """One request, bounded wait, no implicit replay of a billable POST."""
-    def __init__(self, client, endpoint, model, key, deadline=10):
+    def __init__(self, client, endpoint, model, key, deadline=10, guarded=False):
         self.client, self.endpoint, self.model, self.key = client, endpoint, model, key
         self.deadline = deadline
+        self.guarded = guarded
 
     async def __call__(self, question, rows):
         try:
+            payload = {'model': self.model, 'messages': build_messages(question, rows)}
+            if self.guarded:
+                payload.update(max_completion_tokens=256, reasoning_effort="none", service_tier="default")
+                if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > 8192:
+                    raise ProviderError("AI_INPUT_LIMIT")
             response = await asyncio.wait_for(
                 self.client.post(
                     self.endpoint,
                     headers={'Authorization': 'Bearer ' + self.key},
-                    json={'model': self.model, 'messages': build_messages(question, rows)},
+                    json=payload,
                     timeout=self.deadline,
                     follow_redirects=False,
                 ),

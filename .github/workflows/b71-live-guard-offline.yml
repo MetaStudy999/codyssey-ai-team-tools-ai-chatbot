@@ -1,0 +1,22 @@
+name: B7-1 guarded live AI offline tests
+on:
+  push:
+    branches:
+      - codex/b7-1-live-guard-20261212
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build candidate
+        run: docker build -t b71-guard:offline .
+      - name: Run new guard and existing API regression tests offline
+        run: |
+          docker run --rm --network none --mount "type=bind,src=$PWD/tests,dst=/app/tests,readonly" b71-guard:offline python -m unittest discover -s tests -p 'test_live_guard.py' -v
+          docker run --rm --network none --mount "type=bind,src=$PWD/tests,dst=/app/tests,readonly" b71-guard:offline python -m unittest discover -s tests -p 'test_app.py' -v
+          docker run --rm --network none --mount "type=bind,src=$PWD/scripts/b71_live_probe.py,dst=/app/b71_live_probe.py,readonly" b71-guard:offline python /app/b71_live_probe.py
