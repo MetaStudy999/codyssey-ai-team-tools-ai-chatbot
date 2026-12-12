@@ -12,9 +12,9 @@
 | 05 장별 따라하기 교안 | COMPLETE | 현행 15장 중 제1~15장 작성 완료 (15/15); 기존 자료 유지 |
 | 06 장별 실습 및 개발 | IN_PROGRESS | 단일 워커 로컬 제품과 AI 설정·오류 처리 보완 완료. 실제 AI·외부 URL·팀 협업 근거 미확인 |
 | 07 실제 검증 및 근거 확보 | IN_PROGRESS | 후속 로컬 제품 시험 19/19 PASS. Chromium과 루프백 HTTPS 증거 확보. 실제 사용자 환경·외부 서비스 미확인 |
-| 08 평가 대응 자료 최종 완성 | IN_PROGRESS | 47/47개 근거·제약 기록. 로컬 PASS 29/47, NOT_VERIFIED 18/47. 후속 시연 및 평가 근거 연결. 사용자 독립 재현·구술 평가 미실시 |
-| 09 발표 및 포트폴리오 제작 | TODO | 미작성 |
-| 10 독립 모의 평가 및 최종 인수 | TODO | 사용자 수행 미실시 |
+| 08 평가 대응 자료 최종 완성 | IN_PROGRESS | 47/47개 제품 답변·설명·증거·재현을 연결했다. 로컬·모의 PASS 29/47, NOT_VERIFIED 18/47. 외부·팀 근거 미확보 |
+| 09 발표 및 포트폴리오 제작 | DONE | 슬라이드 원고 10장 분량, 7분 제안 대본, 핵심 시연 절차, 포트폴리오 요약 작성·문서 점검 완료 |
+| 10 독립 모의 평가 및 최종 인수 | IN_PROGRESS | 공식 문항 기반 질문 11개와 재현 체크리스트 7개 준비. 학습자 직접 수행·공식 평가·최종 인수 미실시 |
 
 ## 문서 표준화
 초기 표준화 6종 반영 후 사용자 요청에 따라 AGENTS/README_TEMPLATE/README/mission-profile/progress 5종 갱신. 추적표·공식 원문·백업 유지. 실제 구현·실습·배포·팀원별 기여 및 PR 검증은 범위 밖. 다음 작업은 승인된 장 또는 요청 범위만 수행한다.
@@ -250,3 +250,27 @@ timeout 60s env PLAYWRIGHT_BROWSERS_PATH=/tmp/b7-1-mission-20261212.MDoU55/brows
 - T05의 실제 외부 AI 호출과 응답, T09의 외부 배포와 평가 시점 접속을 승인된 환경에서 확인해야 한다. 이 실행에는 유료 API와 외부 배포 승인이 없었다.
 - T02·T11의 실제 팀 역할, 개인별 작업, PR 병합 및 팀원별 유의미한 커밋 10회는 입증할 협업 이력이 필요하다.
 - 사용자 환경 설치·재현 및 직접 설명, 실제 모델 답변 품질과 운영 부하 검증은 NOT_VERIFIED다. 단계 07·08은 IN_PROGRESS다.
+
+## MISSION-FINAL-PREP-20261212-03
+
+2026-12-12 KST에 `mission/b7-1-dev-20261212-01`의 로컬·GitHub HEAD `d7431e66e36452028d6c220d286bc48eb3e0794c`와 깨끗한 추적 파일 상태를 확인하고 시작했다. 실행과 시험의 근거가 되는 제품 버전은 `ef81d2cdc0f47e225933b72eaf93e3a118214556`이다. 이번 작업에는 제품 코드 변경과 제품 시험 재실행이 없다.
+
+| 단계 | 이번에 작성한 자료 | 상태 |
+|---|---|---|
+| 08 | [제품 기준 답변·설명·근거·재현 47개](evaluation/product-review.md), [추적표](evaluation/traceability.md), [평가 현장 진입점](evaluation/EVALUATION_GUIDE.md), [외부 검증 조건](evaluation/external-verification.md) | 문항 연결 47/47 완료. 실제 외부·팀 조건이 남아 단계 전체는 IN_PROGRESS |
+| 09 | [슬라이드 원고](presentation/slides.md), [대본](presentation/script.md), [시연](presentation/demo.md), [포트폴리오](presentation/portfolio.md), README 진입 링크 | 문서 제작 DONE. 실제 발표는 미실시 |
+| 10 | [기존 평가 문항을 활용한 질문과 재현 체크리스트](evaluation/learner-rehearsal.md) | 준비 자료 완료. 직접 재현·모의 평가·최종 인수 미실시로 IN_PROGRESS |
+
+### 시험과 증거
+
+| 범위 | 실행 명령 및 결과 |
+|---|---|
+| 제품 시험 · 직전 2026-12-12 실행 | `python -W error::ResourceWarning -m unittest discover -s tests -v`에 당시 Chromium 경로와 캡처 경로를 지정했다. **19 PASS, 0 FAIL**을 유지한다. [실행 명령 전문·로그](evidence/mission-next-20261212-02.md#실행과-결과) · [실제 Chromium 캡처](evidence/mission-next-20261212-02-browser.png) |
+| 이번 문서 점검 | `git diff --check`와 Python 정적 검사 최종 PASS. 추가 로컬 링크·앵커 192개, 47개 질문의 원문·순서·상태, 10개 슬라이드와 대본 시각, 공식 질문 11개와 체크 항목 7개, 제품 코드·교안·기존 캡처 체크섬 보존을 확인했다. |
+| 평가 집계 · 기존 기술 검증 유지 | 로컬·모의 PASS **29/47**, NOT_VERIFIED **18/47**. [평가 추적표](evaluation/traceability.md#평가-문항별-추적-원문-순서)에서 각 ID의 시험 상태를 확인한다. 공식 평가와 사용자 이해도는 미시험이다. |
+
+### 미검증 조건과 필요한 승인
+
+- **T05·T09** 승인된 실제 API 제공자·모델, 호출 수와 비용 상한, 외부 배포 대상과 평가자 공개 범위가 확인되지 않았다. 허용된 제품 환경 이름은 현재 세션에서 설정되지 않았고 저장소에 `.env`가 없었다. 실제 호출과 배포는 NOT_VERIFIED다.
+- **T02·T11** GitHub의 저장소 병합 PR 읽기 전용 조회 결과가 0건이고, 팀 명단 및 역할·개인별 작업 근거가 제공되지 않았다. 실제 팀 기여와 팀원별 유의미한 10회 커밋은 NOT_VERIFIED다.
+- 사용자 조치 한 건은 **대상과 범위를 정리한 승인 기록 공유**다. 비밀값을 제외하고 제공자·모델, 비용·호출 한도, 비밀 저장소 참조, 배포 대상과 공개 범위, 실제 팀 증거 링크를 기재한다. [승인과 실행 절차](evaluation/external-verification.md#사용자에게-필요한-승인-기록)

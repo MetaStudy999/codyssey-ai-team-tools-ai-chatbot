@@ -234,9 +234,10 @@ python -W error::ResourceWarning -m unittest discover -s tests -p test_live_tran
 화면 언어는 한국어다. 키보드 탐색과 모바일 너비를 확인했다. 전체 접근성 적합성, 다중 워커·부하 성능, 외부 AI 답변 품질의 실측은 남아 있다.
 
 ## 19. 발표 및 포트폴리오
-AI 풀스택 서비스 개발·운영 역량: 실제 서비스 URL, 사용자별 대화, 오류 복구·성능 측정, GitHub PR과 개인별 기여를 근거로 소개한다.
 
-발표 슬라이드·대본 및 실제 리허설은 미작성. 심화 질문 초안은 평가 안내에 연결했다. 공개 시 실제 개인 기여·AI 협업·검증 증거 및 교육 자료 재배포 권한을 구분해 기록한다.
+[슬라이드 원고](docs/presentation/slides.md) · [발표 대본](docs/presentation/script.md) · [핵심 시연 절차](docs/presentation/demo.md) · [포트폴리오 요약](docs/presentation/portfolio.md).
+
+[문항별 제품 답변·재현](docs/evaluation/product-review.md) · [학습자 모의 평가 체크리스트](docs/evaluation/learner-rehearsal.md) · [외부 검증 승인과 실행 절차](docs/evaluation/external-verification.md). 학습자 직접 리허설과 외부 환경 검증은 미실시다.
 
 ## 20. 개발 이력 및 참고 자료
 공식 미션과 사용자 확정 평가 원문 및 17장 목차를 보존했다. 사람 팀원과 AI 역할을 구분하며 실제 기여·커밋·배포는 별도 확인한다.
