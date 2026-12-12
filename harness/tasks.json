@@ -376,13 +376,15 @@
         "harness/records/B71-V05.md",
         "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/23",
         "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49021533859",
-        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49021533859/artifacts/16636668951"
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49021533859/artifacts/16636668951",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711/artifacts/16636878407",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711/artifacts/16637112244"
       ],
       "review": null,
       "target_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5",
       "blocked_reasons": [
         "CODEX_CLOUD_NOT_DISPATCHED",
-        "REMEDIATION_PRODUCT_TESTS_IN_PROGRESS",
         "DESIGN_FIDELITY_PARTIAL",
         "LIVE_AI_NOT_VERIFIED"
       ],
@@ -421,14 +423,15 @@
       },
       "remediation": {
         "executor": "CHATGPT_AND_GITHUB_ACTIONS",
-        "candidate_commit": "fad67ace549264055368c0d829f45da6f09aa6fc",
-        "run_id": 49021533859,
+        "candidate_commit": "d27dd4c3b42ca25d4e1794ce3858c1cb173c3dca",
+        "run_id": 49022153711,
         "product_tests": {
-          "status": "IN_PROGRESS",
+          "status": "PASS",
+          "passed": 64,
           "total": 64
         },
         "original_regression": "success",
-        "additional_acceptance": "PENDING",
+        "additional_acceptance": "success",
         "dependencies": {
           "status": "PASS",
           "findings": 0,
