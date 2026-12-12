@@ -10,9 +10,9 @@
 | 03 평가 대응 사전 설계 | DONE | 답변·근거·재현·심화 초안 47개, 시험 미실시 |
 | 04 학습 목차 검토 및 연결 | DONE | 현행 15장과 평가 ID 연결 |
 | 05 장별 따라하기 교안 | COMPLETE | 현행 15장 중 제1~15장 작성 완료 (15/15); 기존 자료 유지 |
-| 06 장별 실습 및 개발 | IN_PROGRESS | 단일 워커 로컬 제품과 AI 설정·오류 처리 보완 완료. 실제 AI·외부 URL·팀 협업 근거 미확인 |
-| 07 실제 검증 및 근거 확보 | IN_PROGRESS | 후속 로컬 제품 시험 19/19 PASS. Chromium과 루프백 HTTPS 증거 확보. 실제 사용자 환경·외부 서비스 미확인 |
-| 08 평가 대응 자료 최종 완성 | IN_PROGRESS | 47/47개 제품 답변·설명·증거·재현을 연결했다. 로컬·모의 PASS 29/47, NOT_VERIFIED 18/47. 외부·팀 근거 미확보 |
+| 06 장별 실습 및 개발 | IN_PROGRESS | 단일 워커 제품, Docker, Railway 외부 HTTPS 배포 완료. 실제 AI·팀 기여 근거 미확인 |
+| 07 실제 검증 및 근거 확보 | IN_PROGRESS | 기존 로컬 19/19, 컨테이너 7/7, 외부 HTTPS 6/6 PASS(모의 AI). 실제 AI와 사용자 독립 수행 미확인 |
+| 08 평가 대응 자료 최종 완성 | IN_PROGRESS | 47/47개 제품 답변·설명·증거·재현을 연결했다. 로컬·모의 PASS 29/47, NOT_VERIFIED 18/47. 외부 접속 근거 확보, 실제 AI·팀 근거 미확보. 기존 29/47 집계는 별도 대조 전 유지 |
 | 09 발표 및 포트폴리오 제작 | DONE | 슬라이드 원고 10장 분량, 7분 제안 대본, 핵심 시연 절차, 포트폴리오 요약 작성·문서 점검 완료 |
 | 10 독립 모의 평가 및 최종 인수 | IN_PROGRESS | 공식 문항 기반 질문 11개와 재현 체크리스트 7개 준비. 학습자 직접 수행·공식 평가·최종 인수 미실시 |
 
@@ -288,3 +288,11 @@ timeout 60s env PLAYWRIGHT_BROWSERS_PATH=/tmp/b7-1-mission-20261212.MDoU55/brows
 문서 변경은 `docs/evaluation/external-verification.md`와 `docs/progress.md`다. 유료 AI, 자원 생성, 외부 배포, 공개 URL 변경 명령은 실행하지 않았다. 기존 15장·평가 ID 47개·제품 코드와 [19 PASS / 0 FAIL 로컬 시험](evidence/mission-next-20261212-02.md)을 유지했다. 제품 시험은 재실행하지 않았다.
 
 `git diff --check`, Python의 공식 문서·제품·증거 파일 보존 검사와 Markdown 링크 9개·미승인 체크 항목 8개 확인, `bash -n`의 셸 예제 2개 구문 검사는 PASS였다. 예제 명령은 실행하지 않았다. 사용자에게 필요한 정보는 [하나의 승인 기록과 실제 팀 증빙 링크](evaluation/external-verification.md#사용자에게-필요한-승인-기록)로 정리했다.
+
+
+## MISSION-RAILWAY-EXTERNAL-20261212
+
+- Railway staging `b7-1-chatbot` 배포 `020daee6-dbc1-4be9-8886-9626e349c866` SUCCESS. 제품 커밋 `102e8c14a66d2bcaf23f19ae8a2fd47dee184572` 고정.
+- 최초 SQLite 권한 오류를 저장 폴더 권한 초기화와 UID 10001 전환으로 해결했다. `/readyz` HTTP 200, CPU 0.5 vCPU, 메모리 500MB, 영구 볼륨 500MB, 절전 설정 확인.
+- [외부 HTTPS](https://b7-1-chatbot-staging.up.railway.app/)에서 [외부 시험 6/6 PASS](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/48941820901), 2026-12-12 15:29 KST. 계정 두 개와 모의 대화 두 건, 인증/로그아웃/격리/조회 확인. 실제 AI는 미호출. Railway 재시작 후 영구 데이터 재조회와 평가자 접속은 미검증(컨테이너 CI 재시작 검증은 별도 PASS).
+- PR #1 실제 병합은 확인했으나 AI 작업 기록을 인간 팀 기여로 계산하지 않는다. 실제 팀원별 10회 커밋 및 공식 평가 미확인. T05 및 T02/T11 전체는 미검증 유지. T09 외부 접속·모의 기능은 검증 완료; 전체 최종 평가 인수와 구분한다. 단계 06~08은 IN_PROGRESS 유지.
