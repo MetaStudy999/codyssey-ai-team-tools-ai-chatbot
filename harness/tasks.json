@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "mission": "B7-1",
+  "scope": "TEAM_AND_ENGINEERING_PREPARATION",
+  "product_base": "mission/b7-1-dev-20261212-01",
+  "cloud_dispatch": "NOT_DISPATCHED",
+  "runtime": "NOT_VERIFIED",
+  "tasks": [
+    {
+      "id": "B71-P00",
+      "title": "Codex Cloud 팀 및 하네스 실행 가능성 조사",
+      "owner": "A01",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "READY",
+      "write_paths": [],
+      "cloud_task_id": null,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "B71-P01",
+      "title": "역할별 기존 코드·승인 디자인·계약 읽기 전용 검토",
+      "owner": "A01",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P00"
+      ],
+      "state": "TODO",
+      "write_paths": [],
+      "cloud_task_id": null,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "B71-P02",
+      "title": "20개 엔지니어링 지원·부족 기능·착수 계획 보고",
+      "owner": "A10",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P01"
+      ],
+      "state": "TODO",
+      "write_paths": [],
+      "cloud_task_id": null,
+      "evidence": [],
+      "review": null
+    }
+  ]
+}
