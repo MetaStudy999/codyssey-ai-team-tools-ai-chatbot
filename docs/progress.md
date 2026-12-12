@@ -10,9 +10,9 @@
 | 03 평가 대응 사전 설계 | DONE | 답변·근거·재현·심화 초안 47개, 시험 미실시 |
 | 04 학습 목차 검토 및 연결 | DONE | 현행 15장과 평가 ID 연결 |
 | 05 장별 따라하기 교안 | COMPLETE | 현행 15장 중 제1~15장 작성 완료 (15/15); 기존 자료 유지 |
-| 06 장별 실습 및 개발 | IN_PROGRESS | 단일 워커 로컬 제품 구현·실행 완료. 실제 AI·외부 URL·팀 협업 근거 미확인 |
-| 07 실제 검증 및 근거 확보 | IN_PROGRESS | 제품 16/16 및 CLI 1/1 PASS, 기존 교안 회귀 23/23 및 시연 점검 8/8 PASS. 실제 사용자 환경 미확인 |
-| 08 평가 대응 자료 최종 완성 | IN_PROGRESS | 47/47개 근거·제약 기록. 로컬 PASS 29/47, NOT_VERIFIED 18/47. 사용자 독립 재현·구술 평가 미실시 |
+| 06 장별 실습 및 개발 | IN_PROGRESS | 단일 워커 로컬 제품과 AI 설정·오류 처리 보완 완료. 실제 AI·외부 URL·팀 협업 근거 미확인 |
+| 07 실제 검증 및 근거 확보 | IN_PROGRESS | 후속 로컬 제품 시험 19/19 PASS. Chromium과 루프백 HTTPS 증거 확보. 실제 사용자 환경·외부 서비스 미확인 |
+| 08 평가 대응 자료 최종 완성 | IN_PROGRESS | 47/47개 근거·제약 기록. 로컬 PASS 29/47, NOT_VERIFIED 18/47. 후속 시연 및 평가 근거 연결. 사용자 독립 재현·구술 평가 미실시 |
 | 09 발표 및 포트폴리오 제작 | TODO | 미작성 |
 | 10 독립 모의 평가 및 최종 인수 | TODO | 사용자 수행 미실시 |
 
@@ -221,3 +221,32 @@ Ubuntu 24.04.5 LTS, Python 3.12.3, SQLite 3.45.1, FastAPI 0.128.2, HTTPX 0.28.1,
 - 실제 AI 호출, 성능 및 답변 품질, 외부 배포와 외부 접속은 승인과 실측 근거 확보 전까지 NOT_VERIFIED다.
 - 실제 팀 역할·개인별 작업·PR 병합과 팀원별 유의미한 커밋 10회 요건은 확인할 수 있는 팀 기록이 필요하다.
 - 사용자 환경의 설치·재현, 접근성 전체 적합성, 구술 설명·리허설·최종 인수는 미실시다. 키보드와 모바일 확인은 위 Chromium 시험 범위에 한한다.
+
+## MISSION-NEXT-20261212-02
+
+2026-12-12 KST. 저장소 `/home/metastudy9997479/workspaces/codyssey-ai-team-tools-ai-chatbot`에서 직전 작업 브랜치 `mission/b7-1-dev-20261212-01`의 `369f73e702f9f09a0a2817c07a4ae88549725f47`를 기준으로 작업했다. 시작할 때 로컬 추적 파일 변경이 없었고 GitHub의 같은 브랜치 SHA를 읽기 전용으로 대조했다. 후속 시험을 실행한 제품 커밋은 `ef81d2cdc0f47e225933b72eaf93e3a118214556`이다.
+
+- 단계 06에서 기존 인증·DB·UI를 유지하고 AI 제공자 설정을 시작 시 검증하도록 보완했다. 모의 제공자에서 429의 날짜 형식 대기를 초로 전달하고 실패 응답의 경과 시간을 요청 ID와 함께 남긴다. README에 공식 미션에서 요구하는 환경 변수 이름을 명시했다.
+- 단계 07에서 아래 명령으로 **19 PASS, 0 FAIL**을 관측했다. API·설정 13건, 실제 로컬 Chromium 4건, 모의 제공자에 대한 실제 로컬 HTTPS 2건이다. 직전 지시의 시험 건수는 이번 집계에 포함하지 않았다.
+- 단계 08에서 제품 근거를 [평가 근거](evaluation/evidence.md), [재현 절차](evaluation/reproduction.md), [추적표](evaluation/traceability.md)와 연결했다. 공식 질문의 추가나 변경 없이 15장·47개 평가 ID를 유지했다.
+
+```bash
+timeout 60s env PLAYWRIGHT_BROWSERS_PATH=/tmp/b7-1-mission-20261212.MDoU55/browsers   B71_EVIDENCE_DIR=docs/evidence   /tmp/b7-1-mission-20261212.MDoU55/venv/bin/python   -W error::ResourceWarning -m unittest discover -s tests -v
+```
+
+실행 환경, 관측 결과, 평가 ID별 상세 근거는 [검증 기록](evidence/mission-next-20261212-02.md)에 있다. [Chromium 시연 PNG](evidence/mission-next-20261212-02-browser.png)는 시험용 가상 계정으로 캡처했다.
+
+### 후속 평가 상태
+
+| 상태 | 평가 ID 접미사 |
+|---|---|
+| PASS (로컬·모의) 29/47 | E01, E02, E08, E10–E18, E20–E23, E25–E30, E36, E37, E41–E43, E46, E47 |
+| NOT_VERIFIED 18/47 | E03–E07, E09, E19, E24, E31–E35, E38–E40, E44, E45 |
+
+기존 [47개 개별 근거](#평가-id별-제품-근거)를 유지했다. 새 관측은 [평가 ID별 새 근거](evidence/mission-next-20261212-02.md#평가-id별-새-근거)에서 확인할 수 있다. 필수 시험 T05·T08의 전송 및 장애 증거는 로컬 모의 제공자까지의 결과다. T02의 환경 변수 문서 요건은 확인했고, 기술 문서의 실제 팀 역할·개인별 작업 요건은 NOT_VERIFIED다.
+
+### 남은 필수 업무
+
+- T05의 실제 외부 AI 호출과 응답, T09의 외부 배포와 평가 시점 접속을 승인된 환경에서 확인해야 한다. 이 실행에는 유료 API와 외부 배포 승인이 없었다.
+- T02·T11의 실제 팀 역할, 개인별 작업, PR 병합 및 팀원별 유의미한 커밋 10회는 입증할 협업 이력이 필요하다.
+- 사용자 환경 설치·재현 및 직접 설명, 실제 모델 답변 품질과 운영 부하 검증은 NOT_VERIFIED다. 단계 07·08은 IN_PROGRESS다.
