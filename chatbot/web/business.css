@@ -46,3 +46,19 @@
   .system-metric strong{font-size:1.3rem}.system-health-list div{padding:9px 0}
 }
 @media(max-width:360px){.hero-robot{width:62px}.welcome-copy h2,#owner-title,#system-title{font-size:1.08rem}}
+
+/* B7-1 mobile readability: preserve role layout, keyboard focus, and data. */
+@media(max-width:800px){
+  .owner-welcome .welcome-copy,.system-welcome .welcome-copy{flex:1;min-width:0}
+  #owner-title,#system-title{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
+  .owner-welcome small,.system-welcome small{word-break:keep-all;overflow-wrap:anywhere}
+  .system-header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+  .system-brand{flex-wrap:wrap;min-width:0}
+  .system-session{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:0;width:100%;align-items:center}
+  .system-session span{min-width:0;max-width:none;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+  .system-session button{white-space:nowrap;min-height:34px}
+}
+@media(max-width:360px){
+  .system-session{grid-template-columns:minmax(0,1fr) auto auto;gap:4px}
+  .system-session button{padding:5px}
+}
