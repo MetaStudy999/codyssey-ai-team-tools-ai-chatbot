@@ -2,7 +2,7 @@
 
 const byId = (id) => document.getElementById(id);
 const status = (message) => { byId('status').textContent = message; };
-const dateFormat = new Intl.DateTimeFormat('ko', { dateStyle: 'medium', timeStyle: 'short' });
+const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' });
 let token = '';
 let busy = false;
 let pending = null;
@@ -117,7 +117,8 @@ async function perform(action, nextFocus) {
   if (busy) return;
   setBusy(true);
   try {
-    await action();
+    const focusTarget = await action();
+    if (!nextFocus && typeof focusTarget === 'string') nextFocus = focusTarget;
   } catch (error) {
     showError(error);
   } finally {
@@ -132,7 +133,7 @@ function showChat(row) {
   item.id = 'turn-' + row.id;
   const time = document.createElement('time');
   time.dateTime = row.created_at;
-  time.textContent = dateFormat.format(new Date(row.created_at));
+  time.textContent = dateFormat.format(new Date(row.created_at)) + ' (한국 시간)';
   const bubble = (text, kind, label) => {
     const wrap = document.createElement('div');
     wrap.className = 'message-row ' + kind;
@@ -200,11 +201,11 @@ async function showView(view) {
     byId('service-message').textContent = notices[view][1];
     byId('service-notice').hidden = false;
     if (selectedStoreId()) await showCustomerBusiness(view);
-    byId('notice-close').focus();
+    return 'notice-close';
   } else if (view === 'store') {
-    byId('store-select').focus();
     byId('store-info').scrollIntoView({block: 'nearest'});
-  } else byId('question').focus();
+    return 'store-select';
+  } else return 'question';
 }
 byId('nav-toggle').addEventListener('click', () => setNavigation(!byId('sidebar').classList.contains('mobile-open')));
 byId('store-select').addEventListener('change', () => perform(async () => { updateStore(); await syncCustomerCatalog(); await loadHistory(); }));
@@ -292,6 +293,11 @@ function authenticate(register) {
       else if (profile.role === 'store_owner') await openOwnerView(profile);
       else await openCustomerView();
       status('로그인했습니다.');
+    } catch (error) {
+      // Loading a role view can fail after authentication succeeded. Keep a
+      // usable sign-in form instead of leaving an empty or partial workspace.
+      reset();
+      throw error;
     } finally {
       byId('password').value = '';
     }

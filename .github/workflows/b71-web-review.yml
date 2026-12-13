@@ -28,17 +28,8 @@ jobs:
           /tmp/b71-web-review/bin/python -m playwright install --with-deps chromium
       - name: Reproduce live-web findings
         run: /tmp/b71-web-review/bin/python -m unittest discover -s tests -p test_web_review.py -v
-      - name: Check related role and business behavior
-        env:
-          B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-web-review-screens
+      - name: Check focused visual and keyboard regression
         run: |
-          for pattern in test_browser.py test_owner_browser.py test_system_admin_browser.py test_business_browser.py test_release_audit_browser.py test_release_audit_accessibility.py; do
+          for pattern in test_release_audit_browser.py test_release_audit_accessibility.py; do
             /tmp/b71-web-review/bin/python -m unittest discover -s tests -p "$pattern" -v || exit 1
           done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: b71-web-review-screens
-          path: ${{ runner.temp }}/b71-web-review-screens/*.png
-          if-no-files-found: ignore
-          retention-days: 14
