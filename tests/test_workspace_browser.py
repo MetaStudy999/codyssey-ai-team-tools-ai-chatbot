@@ -96,6 +96,8 @@ class WorkspaceBrowserTests(unittest.TestCase):
         p.locator('#workspace-logout').click()
         expect(q.locator('#auth')).to_be_visible()
         expect(q.locator('#api-catalog-panel')).to_be_hidden()
+        self.assertNotIn('#',p.url)
+        self.assertNotIn('#',q.url)
         q.reload();expect(q.locator('#auth')).to_be_visible()
 
     def test_server_error_after_login_keeps_session_and_retry_recovers(self):

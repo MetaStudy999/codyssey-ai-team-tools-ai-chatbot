@@ -36,7 +36,7 @@ function workspaceResponse(response,path){
     if(idle)workspaceInfo.idle_expires_at=Number(idle);if(absolute)workspaceInfo.absolute_expires_at=Number(absolute);
     workspaceWarning();
   }
-  if(path==='/api/auth/logout'&&response.ok){workspaceInfo=null;workspaceChannel?.postMessage('logout');}
+  if(path==='/api/auth/logout'&&response.ok){workspaceInfo=null;history.replaceState(null,'',location.pathname+location.search);workspaceChannel?.postMessage('logout');}
 }
 function workspaceWarning(){
   if(!workspaceInfo||token!=='cookie'){byId('workspace-session-warning').hidden=true;return;}
@@ -64,7 +64,7 @@ setInterval(workspaceWarning,10000);
 byId('workspace-extend').addEventListener('click',()=>{workspaceUserActivity=Date.now();void workspaceRenew();});
 byId('workspace-logout').addEventListener('click',()=>perform(async()=>{await request('/api/auth/logout',{},true);reset();status('로그아웃했습니다.');}));
 workspaceChannel?.addEventListener('message',event=>{
-  if(event.data==='logout'&&token==='cookie'){reset();status('다른 탭에서 로그아웃했습니다.');}
+  if(event.data==='logout'&&token==='cookie'){history.replaceState(null,'',location.pathname+location.search);reset();status('다른 탭에서 로그아웃했습니다.');}
   if(event.data==='login'){reset();void workspaceRestore();}
 });
 window.addEventListener('pageshow',event=>{if(event.persisted)void workspaceRestore(true);});
