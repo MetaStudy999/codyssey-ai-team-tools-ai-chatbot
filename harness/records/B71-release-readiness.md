@@ -1,5 +1,7 @@
 # B7-1 최신 후보 인수 준비 기록 — 2026-12-13 KST
 
+> 최신 확정 상태(2026-12-13 KST): **제품 병합 DONE** — PR #26, 제품 브랜치 `mission/b7-1-dev-20261212-01`, 병합 `5593b6b7e19bcf8038d2bbf4a728dffe478d15d2`. 독립 원본 최종 수락 및 플랫폼 작업 ID 미제공 제한 수락 완료. Railway 자동 배포는 전체 경로 제외 설정으로 차단·readback 확인, 실제 배포는 미실행·별도 승인 전 금지. 아래 과거 기록의 PENDING/BLOCKED는 당시 상태이며 최종 판정은 마지막 절을 따른다.
+
 ## 고정 기준 및 실제 검증
 - 제품 후보 [PR #26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26) / `8b94f577692b88945876efee892c9e6db51825b3` (초안, 미병합). main 원장 기준 `3e7a7860475c172cf838048ee38e7f6b9ecaac9e`, 제품 브랜치와 분리. 기존 11 역할·20 엔지니어링·11 원장 작업을 유지했다.
 - [CI 49023015536](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49023015536): regression, harness, container, dependencies 4/4 success. 후보 SHA가 실행 SHA와 일치한다. 제품 53+14=67/67 PASS; 실제 ZIP 시험 로그에서 14/14 및 Chromium 145.0.7632.6 확인. Node 로그 37/37 PASS, 이 수치는 위 원장 기준 커밋의 결과다. Python pip-audit 2.9.0 알려진 취약점 0건, Docker 비루트/HTTP/인증/모의 AI/재시작 DB 유지 PASS. 전체 컨테이너 OS 취약점, 실제 AI, 운영 부하를 검증한 것은 아니다.
@@ -199,3 +201,13 @@ B71-V05 BLOCKED 유지. 제품 67/67 자체 시험과 승인 원본 육안 비�
 - 병합 필수 조건: Railway 실제 자동 배포 차단을 설정하고 다시 읽어 확인할 것. `config.source.commitSha`만으로 차단을 판정하지 않는다. 자동 배포 차단 미확인 상태에서는 제품 병합하지 않는다.
 - 이번 승인은 승인 기록·필요한 자동 배포 차단 설정·검증된 후보 제품 병합·완료 상태 기록에 한정한다. Railway 배포는 별도 사용자 승인 전까지 금지한다. 신규 기능·의존성 변경·운영 DB 변경·추가 실제 AI 호출은 승인 범위에 포함하지 않는다.
 - 현재 상태: 원본 최종 수락 ACCEPTED, 제품 병합 CONDITIONAL_APPROVAL, 자동 배포 차단 NOT_VERIFIED, 실제 제품 병합 NOT_EXECUTED, Railway 배포 NOT_AUTHORIZED.
+
+## 최종 제품 병합 완료 상태 고정 (2026-12-13 14:08 KST)
+
+- **제품 병합: DONE.** [PR #26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26)을 제품 브랜치 `mission/b7-1-dev-20261212-01` 대상으로 변경하고 사용자 승인에 따라 병합했다. 실제 GitHub 상태 merged=true, merged_at=2026-12-13T05:08:08Z. 병합 SHA [`5593b6b7e19bcf8038d2bbf4a728dffe478d15d2`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/5593b6b7e19bcf8038d2bbf4a728dffe478d15d2), 제품 브랜치 head 재조회 일치.
+- 검증된 head `9a85f930b42c21c1b1f68a7346a4bbdf3338aea5`를 expected_head_sha로 지정했다. 기존 제품 대비 17개 커밋·38개 파일 전체를 반영했다. 후보 → 병합 후 제품 브랜치 GitHub 비교는 ahead 1 / behind 0 / 변경 파일 0개, merge base는 후보 SHA다. 전체 파일 트리가 검증 후보와 같으며 병합 커밋만 추가됐다. 후보 트리 `58cded518dd2c8e0cde30370c337545e41ae2cc5`를 기준으로 보존했다. 새 기능·의존성·교안·평가 원문·승인 디자인 변경 없음.
+- **자동 배포 차단: VERIFIED(설정 readback).** Railway staging/b7-1-chatbot의 live `build.watchPatterns`를 `["**", "!**"]`로 설정하고 병합 전후 동일 값, staged=null을 확인했다. 먼저 전체를 포함한 뒤 전체를 제외하므로 자동 배포 대상 경로가 없다. [공식 watch paths 설명](https://docs.railway.com/builds/build-configuration#configure-watch-paths)에 따른 경로 필터 차단이다(확인일 2026-12-13). native Disable 플래그를 관측한 것으로 표현하지 않는다. 전용 배포 트리거 API는 CLI에서 Not Authorized를 반환했으며 권한·토큰 변경 또는 우회는 하지 않았다. 기존 source.commitSha를 차단 근거로 사용하지 않았다.
+- 자동 배포 차단 및 제품 완료 기계 판독 기록: [b71-product-merge-autodeploy-block-20261213.json](../../docs/evidence/b71-product-merge-autodeploy-block-20261213.json). 기존/변경 설정, 보존 항목, 병합 SHA·제품 head 및 후보와의 0개 파일 차이, 병합 후 Railway 상태를 함께 기록했다. 후보에는 Railway config-as-code 파일이 없고 GitHub 워크플로에 Railway 배포 명령·토큰 사용이 없음을 확인했다. `git diff --check` 통과. 기존 기능 시험을 수동 재실행하지 않았다.
+- **Railway 배포: NOT_EXECUTED / NOT_AUTHORIZED.** 병합 후 실제 배포 이력 5건을 조회했으며 최신은 기존 `3d7f014c-fb81-446c-ab44-dab467c43258`, 소스 `1ff9be11dd838aa0f478f6f99396f953290065bb`, SLEEPING을 유지한다. pendingWork=[], staged 변경 없음. /app/data의 기존 500MB 볼륨과 소스 연결·배포 명령·네트워크 설정을 보존했다. 새 배포·재시작·운영 DB 변경·추가 실제 AI 호출은 실행하지 않았다.
+- 독립 검증 원본 최종 수락 및 **플랫폼 발급 작업 ID 미제공 제한의 사용자 수락: ACCEPTED.** 검증 측 자체 ID를 플랫폼 task ID로 바꾸지 않는다. 기존 기계 원장 VERIFIED/DONE 전환이나 ID 계약 변경은 하지 않았다. 제품 병합 완료와 기계 원장의 과거 독립 작업 상태, 공식 평가·사용자 숙달 및 운영 인수를 구분한다.
+- **종료 기준 충족:** 승인된 최종 제품 병합 작업은 완료 상태로 고정한다. Railway 배포 또는 자동 배포 차단 해제는 별도 사용자 명시 승인 전까지 실행하지 않는다. 기존 검증 한계는 보존하며 신규 개발·반복 시험·배포 작업을 자동 시작하지 않는다.
