@@ -34,3 +34,7 @@ ChatGPT가 직접 설계·코드 작성·자체 검증·PR을 수행한다. Code
 ## MCP 직접 실행 및 평가 근거 보강 (2026-12-13 KST)
 
 [상세 기록](harness/records/B71-MCP-EVALUATION-20261213.md). 이전 후보 Ubuntu 79/79 PASS, 최신 제품 `bcbb6f3ea38fedbaae96af018c4de5b4ff347f9f`의 CI 4/4 success 및 보완 모바일 2/2 PASS, 별도 평가 시험 4/4 PASS. E05/E06/E09/E19/E24의 제한된 로컬 근거 추가. 공식 47개 상태(29 로컬·모의 PASS / 18 NOT_VERIFIED), 독립 검토·실제 AI·운영 백업/배포·최종 디자인 승인 관문은 유지. 다음은 접근성·평가 자료 보강과 사용자 승인 조건 확인이다. 제품 브랜치 병합 또는 배포 없음.
+
+## 접근성 및 발표 자료 보강 (2026-12-13 KST)
+
+[실행 증거](harness/records/B71-ACCESSIBILITY-PRESENTATION-20261213.md) · [최신 발표·시연 원고](docs/presentation/B71-MCP-DEMO-20261213.md). 전용 Playwright 고정 회귀 79/79 PASS. 일반 Python의 소켓 제한으로 신규 접근성 시험은 미실행; 초안 PR #26에 시험 3개를 추가하고 CI 49048542429에서 검증 중이다. 새 시험의 결과를 확인하기 전에는 접근성 완료로 표시하지 않는다. 공식 평가 상태, 교안, 제품 병합·실제 AI·배포 승인 관문은 유지한다.
