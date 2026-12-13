@@ -154,3 +154,11 @@ B71-V05 BLOCKED 유지. 제품 67/67 자체 시험과 승인 원본 육안 비�
 - 최신 후보 9a85f930b42c21c1b1f68a7346a4bbdf3338aea5의 코드·실제 시험 근거에 따라 main의 [문항별 답변](../../docs/evaluation/answers.md), [문항별 근거](../../docs/evaluation/evidence.md), [실전 평가 안내](../../docs/evaluation/EVALUATION_GUIDE.md)를 각각 47개 원문과 순서를 보존하여 갱신했다. 각 문서 readback에서 47개 문항 및 후보 기준 확인. [발표 원고](../../docs/presentation/B71-MCP-DEMO-20261213.md)의 CI 70/70, 실제 AI 2/2, DB 복원·전환, 디자인 3/3 승인 상태도 갱신했다. 원본 평가 문서 criteria.md와 main 사전 설계 traceability.md는 변경하지 않았으며, 후보의 추적표 29 PASS(로컬)/18 NOT_VERIFIED와 main 사전 설계본의 차이를 명시했다. 학습자 구술 및 공식 평가 판정은 별도다.
 - 독립 실행: 연결된 도구에 Codex Cloud 제출 경로 없음. WSL MCP의 읽기 전용 실행기 목록 조회도 FRESH_TEAM_PROJECT_NOT_CONFIGURED를 반환했다. 이를 로컬/타 유료 에이전트로 대체하지 않으며 V01~V04 READY, V05 BLOCKED를 유지한다. 최신 검토 지시문은 PROMPTS.md에 준비됨. 독립 실행 ID와 결과 증거는 없음.
 - 이후 순서: 독립 검증 결과 및 실제 청구 대조 확보 → 현재 PR head와 승인 범위 확인 → 제품 병합 별도 승인 → Railway 최신 고정 후보 배포 별도 승인 → mock 설정 및 외부 HTTPS, 역할별 접근, 이전 데이터 보존, 실패 복구 확인 → 공식 평가 및 사용자 발표 확인. 기존 백업 시점 이후 데이터 변경 여부는 배포 직전 확인한다. 실제 생성 호출 승인 소진 상태 유지. 현재 제품 소스, PR, Railway 설정/운영 데이터 변경 없음.
+
+## Codex Cloud 독립 검증 실제 요청 및 차단 원인 확인 (2026-12-13 KST)
+
+- 공식 GitHub 연동 문서에서 PR 댓글의 @codex 요청으로 Cloud 작업을 시작할 수 있는 경로를 확인했다. https://learn.chatgpt.com/docs/third-party/github
+- PR #26 head 9a85f930b42c21c1b1f68a7346a4bbdf3338aea5, open/draft/unmerged 확인 후 독립 A09 V01~V05 검증 요청을 1회 등록했다: https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665130719 . 검증 전용 격리 Cloud, mock, 합성 DB, 코드 수정·커밋·병합·배포·운영 접근·신규 유료 API 금지 조건을 포함했다.
+- 실제 chatgpt-codex-connector[bot] 응답: https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665132630 . 저장소용 환경을 https://chatgpt.com/codex/cloud/settings/environments 에서 생성해야 한다고 안내했다. GitHub 연동 응답 경로 확인, Cloud 환경 미생성으로 독립 실행은 BLOCKED, 실제 Cloud task ID 및 결과 없음. 댓글 요청 접수와 독립 검증 성공을 구분한다. 환경 설정 없이 반복 요청하지 않는다.
+- 협업 증거 읽기 전용 확인: 사용자 계정의 최근 PR 26건 중 merged 18건 및 open/unmerged 8건. 기존 배포 브랜치의 PR #1~#3 병합 기록 존재. 최신 제품 스택 PR #11/#13/#15/#17/#19/#23/#26은 미병합이며 #21은 이전 별도 감사 후보로 임의 병합하지 않는다. 최근 커밋 목록의 작성자 메타데이터로는 실제 사람별 유의미한 10개 커밋을 증명할 수 없다. 실제 팀원 기여는 NOT_VERIFIED 유지.
+- 다음 사용자 필수 조치: 해당 저장소의 Codex Cloud 환경을 연결·생성한다(시험 모드 mock, 운영 비밀값 불필요). 이후 독립 요청 및 결과 확인을 진행할 수 있다. 별도 병합 및 배포 승인, 실제 청구 대조, 운영 데이터 보존 및 공식 평가 인수 관문 유지. 현재 제품 소스/운영 설정 변경·추가 챗봇 API 호출·병합·배포 없음.
