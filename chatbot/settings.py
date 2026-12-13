@@ -23,6 +23,8 @@ class Settings:
     admin_setup_token: str = field(default="", repr=False)
     membership_enabled: bool = False
     demo_mode: bool = False
+    browser_idle_seconds: int = 1800
+    browser_absolute_seconds: int = 28800
 
     def __post_init__(self):
         if self.membership_enabled and not self.admin_managed:
@@ -35,6 +37,8 @@ class Settings:
             raise ValueError("AI_TIMEOUT_SECONDS must be greater than 0 and at most 30")
         if not 1 <= self.session_seconds <= 86400:
             raise ValueError("CHAT_SESSION_SECONDS must be between 1 and 86400")
+        if not 1 <= self.browser_idle_seconds <= self.browser_absolute_seconds <= 86400:
+            raise ValueError('Browser idle and absolute session limits must be between 1 and 86400')
         if self.live_max_calls < 0 or self.live_max_calls > 100 or any(uid <= 0 for uid in self.live_user_ids):
             raise ValueError("Invalid live trial limits")
         if self.admin_setup_token and (len(self.admin_setup_token) < 32 or not self.admin_managed):

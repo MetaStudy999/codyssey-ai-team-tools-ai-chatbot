@@ -158,5 +158,6 @@ async function initializeMembershipUI(){
   for(const selector of ['#chat .workspace-header','.owner-header','.system-header'])document.querySelector(selector).append(memberAction('내 정보 수정',openMemberProfile));
   const ai=memberAction('실제 AI 사용 승인',()=>selectSystemPanel('users',true,true));document.querySelector('#system-sidebar .side-nav').append(ai);
   document.querySelector('#admin h3').textContent='실제 AI 사용 승인';
+  if(currentProfile&&typeof workspaceMount==='function')workspaceMount(currentProfile);
 }
 initializeMembershipUI().catch(()=>{const retry=memberAction('가입 정보 다시 불러오기',async()=>{await initializeMembershipUI();retry.remove();});byId('auth').append(retry);status('가입 정보를 불러오지 못했습니다. 로그인은 계속 이용할 수 있습니다.');});

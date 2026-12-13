@@ -1,0 +1,19 @@
+/* The existing role navigation is portalled here, retaining its controls and IDs. */
+.workspace-common-header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 20px;background:white;border-bottom:1px solid var(--line);min-height:64px}
+.workspace-common-header strong{color:var(--blue);overflow-wrap:anywhere}.workspace-common-header span{margin-left:auto;font-size:.9rem;overflow-wrap:anywhere;min-width:0}
+#workspace-toggle{display:none}#workspace-navigation>.sidebar{position:fixed;left:0;top:0;bottom:0;width:232px;overflow:auto;z-index:25;display:flex}
+body.workspace-ready #app-shell{margin-left:232px;width:calc(100% - 232px)}
+body.workspace-ready #chat,body.workspace-ready #owner-dashboard,body.workspace-ready #system-dashboard,body.workspace-ready #super-dashboard{grid-template-columns:minmax(0,1fr)}
+body.workspace-ready #chat>.sidebar,body.workspace-ready #owner-dashboard>.sidebar,body.workspace-ready #system-dashboard>.sidebar,body.workspace-ready #super-dashboard>.sidebar{display:none!important}
+body.workspace-ready.workspace-no-nav #app-shell{margin-left:0;width:100%}
+#workspace-session-warning{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid #e6bd66;background:#fff7db;color:#6c4307}
+#workspace-session-warning button{margin-left:auto}#workspace-error{max-width:800px;margin:24px auto;padding:24px;background:white;border:1px solid var(--line);border-radius:16px}
+#workspace-error p{margin:12px 0}#workspace-navigation .workspace-extra{border-top:1px solid #ffffff30;padding-top:12px;margin-top:8px;display:grid;gap:8px}
+#workspace-navigation .workspace-extra button{background:transparent;color:white;border:1px solid #ffffff40;text-align:left}
+#workspace-navigation button[aria-current=page]{background:var(--blue);color:white;border-color:var(--blue)}
+@media(max-width:800px){
+ body.workspace-ready #app-shell{margin-left:0;width:100%}.workspace-common-header{padding:10px 12px;gap:8px}.workspace-common-header span{font-size:.78rem;flex:1 1 130px}
+ #workspace-toggle{display:block;min-height:44px}#workspace-navigation>.sidebar{position:static;width:100%;max-height:65dvh;display:none;gap:12px;padding:16px}
+ #workspace-navigation>.sidebar.mobile-open{display:flex}#workspace-navigation .side-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #workspace-navigation .side-bottom{display:block}#workspace-session-warning{padding:10px 12px;font-size:.85rem}#workspace-error{margin:12px;padding:16px}
+}

@@ -23,7 +23,7 @@ async function selectOwnerPanel(view, focus = true) {
   byId('owner-overview').hidden = view !== 'home';
   byId('owner-profile-panel').hidden = view !== 'store';
   byId('owner-notice').hidden = !Object.hasOwn(ownerNotices, view);
-  for (const button of document.querySelectorAll('#owner-dashboard nav [data-owner-view]')) {
+  for (const button of document.querySelectorAll('nav [data-owner-view]')) {
     if (button.dataset.ownerView === view) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }

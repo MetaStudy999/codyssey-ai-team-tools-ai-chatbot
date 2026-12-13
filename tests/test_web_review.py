@@ -14,7 +14,7 @@ class WebReviewTests(unittest.TestCase):
     tearDown = fixture.BusinessBrowserTests.tearDown
     login = fixture.BusinessBrowserTests.login
 
-    def test_login_screen_recovers_when_role_initialization_fails(self):
+    def test_valid_login_survives_role_initialization_failure_and_retry(self):
         cases = [("customer", "/api/me"), ("customer", "/api/stores?after=0"),
                  ("customer", "/api/me/chats"), ("owner", "/api/owner/activity"),
                  ("admin", "/api/admin/overview")]
@@ -30,13 +30,14 @@ class WebReviewTests(unittest.TestCase):
                 p.locator("#login").click()
                 expect(p.get_by_role("status")).to_contain_text("저장소")
                 try:
-                    expect(p.locator("#auth")).to_be_visible(timeout=1000)
+                    expect(p.locator("#auth")).to_be_hidden()
+                    expect(p.locator("#workspace-error")).to_be_visible()
                     for selector in ("#chat", "#owner-dashboard", "#system-dashboard"):
                         expect(p.locator(selector)).to_be_hidden()
                     expect(p.locator("#password")).to_have_value("")
-                    expect(p.locator("#name")).to_be_focused()
                     p.unroute(pattern)
-                    self.login(name)
+                    p.locator('#workspace-retry').click()
+                    expect(p.locator('#workspace-error')).to_be_hidden()
                     logout = {"customer": "logout", "owner": "owner-logout", "admin": "system-logout"}[name]
                     p.locator("#" + logout).click()
                     expect(p.locator("#auth")).to_be_visible()

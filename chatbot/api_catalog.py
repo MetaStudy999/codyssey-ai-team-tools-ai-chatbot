@@ -15,6 +15,8 @@ DOCS = {
     ('POST', '/api/auth/register'): {'category': 'auth', 'title': '회원가입 신청'},
     ('POST', '/api/auth/login'): {'category': 'auth', 'title': '로그인'},
     ('POST', '/api/auth/logout'): {'category': 'auth', 'title': '로그아웃'},
+    ('GET', '/api/auth/session'): {'category': 'auth', 'title': '로그인 유지 상태 확인'},
+    ('POST', '/api/auth/session'): {'category': 'auth', 'title': '사용자 활동으로 로그인 유지 갱신'},
     ('GET', '/api/auth/registration-options'): {'category': 'auth', 'title': '가입 가능한 매장·가입 설정'},
     ('GET', '/api/me'): {'category': 'members', 'title': '내 계정과 역할 확인'},
     ('GET', '/api/me/membership'): {'category': 'members', 'title': '내 가입 상태·신청 내역'},
@@ -51,11 +53,12 @@ DOCS = {
 PUBLIC = {'/api/auth/register', '/api/auth/login', '/api/auth/registration-options'}
 MEMBERSHIP = {'/api/me/membership', '/api/me/member-profile', '/api/me/role-request', '/api/members',
               '/api/member-requests/{rid}/decision', '/api/members/{uid}', '/api/members/{uid}/audit'}
-PENDING_ALLOWED = {'/api/auth/logout', '/api/me', '/api/me/membership', '/api/me/member-profile'}
+PENDING_ALLOWED = {'/api/auth/logout', '/api/auth/session', '/api/me', '/api/me/membership', '/api/me/member-profile'}
 SCOPES = {
     '/api/auth/register': '가입 비밀번호는 12~128자입니다. 자료형 명세 외에도 업무 검증이 적용됩니다. 고객은 매장, 점주는 매장 이름, 시스템 관리자는 사유가 필요합니다. 최고관리자는 공개 가입할 수 없습니다.',
     '/api/auth/login': '본인 아이디와 비밀번호를 확인합니다. 미승인·정지 회원도 자신의 가입 상태 확인을 위해 로그인할 수 있습니다.',
     '/api/auth/logout': '현재 로그인 세션 하나만 종료합니다. 가입 승인 전에도 가능합니다.',
+    '/api/auth/session': '로그인 유지 상태를 확인합니다. 브라우저는 HttpOnly 보안 쿠키를 사용하고, 갱신 요청은 같은 출처·위조 요청 방어 값과 실제 사용자 활동 표시가 필요합니다. 미사용 30분·최대 8시간이며 자동 조회는 시간을 연장하지 않습니다. 기존 Bearer 인증은 기존 만료 정책을 유지합니다.',
     '/api/auth/registration-options': '회원 승인 정책과 승인된 점주의 가입 가능 매장을 조회합니다.',
     '/api/me': '본인 정보만 조회합니다. 가입 대기·반려·정지 상태에서도 확인할 수 있습니다.',
     '/api/me/membership': '본인의 가입 상태·역할·신청 내역입니다. 승인 전에도 조회할 수 있습니다.',
@@ -87,6 +90,7 @@ EXAMPLES = {
     '/api/auth/register': {'user_id': 1001, 'membership_status': 'pending', 'application_id': 501},
     '/api/auth/login': {'access_token': '<로그인_토큰>', 'token_type': 'bearer'},
     '/api/auth/logout': None,
+    '/api/auth/session': {'authenticated': True, 'token_type': 'cookie', 'idle_seconds': 1800, 'absolute_seconds': 28800, 'csrf_token': '<위조_요청_방어값>'},
     '/api/auth/registration-options': {'enabled': True, 'stores': [], 'next_after': None},
     '/api/me': {'user_id': 1001, 'name': '예시_회원', 'role': 'customer', 'membership_status': 'approved'},
     '/api/me/membership': {'user_id': 1001, 'role': 'customer', 'status': 'pending', 'requests': []},
@@ -115,6 +119,8 @@ EXAMPLES = {
 }
 
 ERRORS = {
+    'CSRF_FORBIDDEN': (403, '같은 사이트에서 로그인 상태와 요청 보안 확인 값을 다시 확인하세요.'),
+    'BROWSER_SESSION_REQUIRED': (403, '브라우저 로그인 세션에서만 갱신할 수 있습니다.'),
     'AUTH_REQUIRED': (401, '로그인 정보를 확인하고 다시 로그인하세요.'),
     'ACCOUNT_NOT_APPROVED': (403, '가입 승인·이용 정지 상태를 확인하세요.'),
     'ADMIN_FORBIDDEN': (403, '승인된 시스템 관리자·최고관리자 권한을 확인하세요.'),
@@ -279,6 +285,10 @@ def build_catalog(app, settings):
             if key == ('PUT', '/api/owner/requests/{rid}'):
                 codes += ['REQUEST_NOT_FOUND', 'REQUEST_STATE_CONFLICT']
             codes += ['DB_UNAVAILABLE']
+            if path == '/api/auth/session' or key == ('POST', '/api/auth/login'):
+                codes += ['CSRF_FORBIDDEN']
+            if key == ('POST', '/api/auth/session'):
+                codes += ['BROWSER_SESSION_REQUIRED']
             if path == '/api/admin/claim' and app.state.membership_enabled:
                 codes = ['MEMBER_BOOTSTRAP_REQUIRED']
             if not known:
@@ -305,7 +315,7 @@ def build_catalog(app, settings):
     for entry in entries:
         if entry['path'] == '/api/admin/api-catalog':
             entry['response']['example'] = {'summary': deepcopy(summary), 'entries': []}
-    return {'version': schema['info']['version'], 'revision': '2026-12-13.1', 'ai_mode': settings.mode,
+    return {'version': schema['info']['version'], 'revision': '2026-12-13.2', 'ai_mode': settings.mode,
             'summary': summary,
             'categories': categories, 'entries': entries, 'openapi_path': app.openapi_url, 'health_paths': ['/healthz', '/readyz']}
 

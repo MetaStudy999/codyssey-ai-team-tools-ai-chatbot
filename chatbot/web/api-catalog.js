@@ -5,7 +5,7 @@ const apiMethods={GET:'조회',POST:'등록·처리',PUT:'교체',PATCH:'부분 
 const apiStates={documented:'명세 등록됨',unused:'현재 정책에서 미사용',incomplete:'설명 보완 필요'};
 const apiOriginalTitle=document.title;
 let apiCatalog=null,apiGroupsOpen=new Set(),apiSelected=null,apiReturnFocus=null,apiScroll=0;
-const apiMobile=window.matchMedia('(max-width:900px)');
+const apiMobile=window.matchMedia('(max-width:1180px)');
 const apiAllowed=p=>Boolean(p?.is_admin&&['system_admin','super_admin'].includes(p.role)&&(!p.membership_enabled||p.membership_status==='approved'));
 const apiNode=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const apiButton=(label,action,cls)=>{const e=apiNode('button',label,cls);e.type='button';e.addEventListener('click',()=>{if(!busy)action(e);});return e;};

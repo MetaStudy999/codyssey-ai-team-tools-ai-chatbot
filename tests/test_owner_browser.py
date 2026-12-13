@@ -196,9 +196,10 @@ class OwnerBrowserTests(unittest.TestCase):
                 self.page.locator("#owner-reload").click()
             self.assertEqual(event.value.status, 403)
             expect(self.page.locator("#owner-dashboard")).to_be_hidden()
-            expect(self.page.locator("#auth")).to_be_visible()
+            expect(self.page.locator("#auth")).to_be_hidden()
+            expect(self.page.locator("#chat")).to_be_visible()
             expect(self.page.locator("#owner-name")).to_have_value("")
-            expect(self.page.get_by_role("status")).to_contain_text("점주 권한")
+            expect(self.page.get_by_role("status")).to_contain_text("현재 회원 상태와 권한")
         finally:
             with connect(self.path) as db:
                 db.execute("INSERT INTO stores(id,owner_user_id,name,description) VALUES (?,?,?,?)",
