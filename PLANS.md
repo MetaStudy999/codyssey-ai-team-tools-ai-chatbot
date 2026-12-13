@@ -38,3 +38,7 @@ ChatGPT가 직접 설계·코드 작성·자체 검증·PR을 수행한다. Code
 ## 접근성 및 발표 자료 보강 (2026-12-13 KST)
 
 [실행 증거](harness/records/B71-ACCESSIBILITY-PRESENTATION-20261213.md) · [최신 발표·시연 원고](docs/presentation/B71-MCP-DEMO-20261213.md). 전용 Playwright 고정 회귀 79/79 PASS. 일반 Python의 소켓 제한으로 신규 접근성 시험은 미실행; 초안 PR #26에 시험 3개를 추가하고 CI 49048542429에서 검증 중이다. 새 시험의 결과를 확인하기 전에는 접근성 완료로 표시하지 않는다. 공식 평가 상태, 교안, 제품 병합·실제 AI·배포 승인 관문은 유지한다.
+
+## 접근성 재시험 완료 및 외부 실행 준비 (2026-12-13 KST)
+
+[상세 증거](harness/records/B71-ACCESSIBILITY-PRESENTATION-20261213.md). 시험 파일만 보완한 후보 `0b6eb1386966d4b38b6bf002c22b10dee7314a81`의 CI 49048885882는 4/4 success, 제품·접근성 시험 70/70 PASS. 실제 AI 호출 전 오프라인 2회 답변·저장·제3회 차단 시험 PASS, 실제 외부 AI 호출 0회. Railway 읽기 전용 확인: 기존 staging SLEEPING, 등록 백업 0건. 다음 관문은 실제 AI 시험 범위·비용·비밀 주입·허용 외부 연결 승인과 운영 볼륨 백업 승인, 독립 검토 및 최종 디자인 인수이다. 공식 47개 평가 상태와 배포 브랜치 병합 금지 조건 유지.
