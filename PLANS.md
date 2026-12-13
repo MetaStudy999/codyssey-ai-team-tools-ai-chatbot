@@ -30,3 +30,7 @@ ChatGPT가 직접 설계·코드 작성·자체 검증·PR을 수행한다. Code
 
 ## 최신 PR #26 인수 준비 (2026-12-13 KST)
 고정 후보 8b94f577692b88945876efee892c9e6db51825b3: 제품 67/67, 기존 Node 하네스 37/37, CI 4/4, Python 알려진 취약점 0건, Docker PASS. 실제 PC·모바일 6개 화면과 승인 원본 3종 육안 대조, 구조 반영 확인/최종 디자인 인수 대기. 독립 Codex Cloud 미연결, 실제 AI 미실행, Railway 기존 배포 SLEEPING·등록 백업 0건. 기존 47개 추적 상태 유지. [최신 인수 준비 기록](harness/records/B71-release-readiness.md). 제품 병합·운영 변경·실제 AI 호출은 기존 승인 관문을 통과하기 전 금지.
+
+## MCP 직접 실행 및 평가 근거 보강 (2026-12-13 KST)
+
+[상세 기록](harness/records/B71-MCP-EVALUATION-20261213.md). 이전 후보 Ubuntu 79/79 PASS, 최신 제품 `bcbb6f3ea38fedbaae96af018c4de5b4ff347f9f`의 CI 4/4 success 및 보완 모바일 2/2 PASS, 별도 평가 시험 4/4 PASS. E05/E06/E09/E19/E24의 제한된 로컬 근거 추가. 공식 47개 상태(29 로컬·모의 PASS / 18 NOT_VERIFIED), 독립 검토·실제 AI·운영 백업/배포·최종 디자인 승인 관문은 유지. 다음은 접근성·평가 자료 보강과 사용자 승인 조건 확인이다. 제품 브랜치 병합 또는 배포 없음.
