@@ -94,3 +94,7 @@ PR #26의 고정 후보 9a85f93에 GitHub @codex 독립 읽기 전용 검증 요
 ## 최종 출시 전환 준비 (2026-12-13 KST)
 
 독립 검증 PASS 보고는 보존하되 원본 인수 PENDING_EVIDENCE. 배포 연결 브랜치 및 기존 데이터 볼륨, 최신 후보의 Docker 실행 설정을 읽기 전용으로 확인했다. 기존 Railway 배포는 1ff9be1, SLEEPING, 최신 후보는 9a85f93, 미병합·미배포. 자동 배포 차단 확인과 제품 트리 일치 검증을 포함한 안전한 출시 순서를 [배포 준비 기록](harness/records/B71-release-readiness.md)에 반영했다. 원본 인수 뒤 병합 및 배포를 각각 별도 승인받으며, 기존 데이터 및 AI 비용 제한을 보호한다. 새로운 시험 반복이나 제품·운영 변경 없음.
+
+## 독립 검증 원본 인수 완료 (2026-12-13 KST)
+
+증거 커밋 15d9c3f68b5654195d644046955eaddfaa12c484의 원본 보고서와 압축 묶음을 직접 읽고 검증했다. gzip CRC·보고서 동일성, SHA256SUMS 등재 56/56, 제품 로그 70/70, Node 37/37, 의존성 18개 알려진 취약점 0건, 컨테이너 재시작/반복 초기화 보존 PASS. 최종 통합 후보 9a85f930b42c21c1b1f68a7346a4bbdf3338aea5 기준 V01~V05의 mock·임시 DB 검증 원본 인수 완료. Cloud 플랫폼 task ID 미노출, 독립 컨테이너의 Cloud 환경별 임시 빌드 조정은 제한으로 유지하며 하네스 기계 원장의 완료 조건은 임의로 완화하지 않는다. [상세 검토](harness/records/B71-release-readiness.md) · [원본 보고서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/15d9c3f68b5654195d644046955eaddfaa12c484/docs/evidence/b71-independent-9a85f930/REPORT.md). 이후 플랫폼 ID 미노출 수락 및 별도 병합 승인, 자동 배포 차단 확인, 별도 최신 배포 승인, 운영 시험과 최종 평가 순서 유지. 제품 변경·병합·배포 없음.
