@@ -28,3 +28,17 @@
 - 실제 AI 호출 전 오프라인 검사: 후보의 `scripts/b71_live_probe.py` 원본을 격리 Ubuntu 시험 복사본에 전송하고 `python3 -m scripts.b71_live_probe`를 직접 실행했다. SHA-256 `b7ad9f001eb924d9e5267ec72ac5a35ee124cc2c9b3308b8fe4f1429b04faebe`, 실행 uc1_d624be071a5e469f8c320df7b59a1e84. 모의 답변 2건, 문맥 유지, 저장 2건, 제3회 제공자 전송 전 차단, 종료 코드 0. 보고된 토큰은 합성 값이며 실제 제공자 사용량이나 비용이 아니다. 실제 외부 호출 0회.
 - Railway 읽기 전용 사전 점검: 기존 staging 서비스 b7-1-chatbot, 마지막 배포 ee944ca71a5f29be5340b05b28f61bcf3eace336 SLEEPING, 연결 브랜치 mission/b7-1-dev-20261212-01, 롤백 가능 표시. 보류 설정 변경 없음. 볼륨 등록 백업 0건·백업 일정 0건. 환경 변수 이름만 확인했고 비밀값·실제 모델 설정값은 조회하지 않았다. 기존 배포를 깨우거나 변경하지 않았다.
 - 다음 관문: 실제 모델 식별자·계정 접근·단가·강제 비용 상한·비밀 주입·승인된 외부 연결 경로를 확인한 후 최대 2회 실제 시험을 사용자 승인 범위에서 수행한다. 배포 전 기존 볼륨 백업과 별도 복원 시험도 승인 범위에서 수행한다. PR 병합·운영 배포·독립 검토 및 최종 디자인 인수는 기존 관문을 유지한다. 공식 평가 상태 29/47 로컬·모의 PASS / 18 NOT_VERIFIED 유지. Codex 호출 없음.
+
+## 실제 AI 및 백업 승인 후 실행 결과 (2026-12-13 KST)
+
+- 사용자 승인 범위: 실제 AI 생성 시도 최대 2회, 총 API 비용 USD 1 이내. 모델 접근 및 비용 제한 수단 사전 확인. 기존 Railway 데이터 백업 생성 승인. 운영 배포는 별도 승인.
+- OpenAI 공식 모델/요금/한도 문서 확인: gpt-6-luna, Chat Completions 지원, 표준 짧은 문맥 입력 USD 0.10/100만 토큰·출력 USD 0.50/100만 토큰. 프로젝트 강제 비용 한도는 집계 지연에 따른 초과 가능성이 있어 전용 프로젝트, 여유 비용 및 요청 제한을 함께 적용한다. 공개 모델 지원과 사용자 계정별 이용 가능 여부는 구분한다.
+  - https://developers.openai.com/api/docs/models/gpt-6-luna
+  - https://developers.openai.com/api/docs/pricing
+  - https://developers.openai.com/api/docs/guides/spend-limits
+- 현재 MCP 네트워크 DISABLED, FastAPI mock 전용. 외부 생성 호출 0회, 계정 모델 접근 미확인, 실제 AI 비용 0. 계정 비밀값 조회·전송, 신규 운영 설정 변경 없음.
+- Railway 기존 staging b7-1-chatbot의 /app/data 볼륨을 대상으로 수동 백업 1회 요청. Railway가 Pro 미가입으로 명시 거부했으며 아무 백업도 생성되지 않았다. 읽기 전용 재확인: 백업 0건, 일정 없음, 기존 배포 ee944ca71a5f29be5340b05b28f61bcf3eace336 SLEEPING 유지. 플랜 변경이나 재배포 없음.
+- WSL 시험 복사본에 사용자 직접 실행용 준비 파일 2개를 추가하고 MCP 오프라인 자체 시험을 실행했다. 제품 소스와 공식 평가 원문은 수정하지 않았다.
+  - scripts/b71_approved_trial.py, SHA-256 cf34b25a06583dfeb54832de08546e5988009fd0a54459b3bee379cce0f68701: 원본 시험 해시·2회 생성 시도·256 출력 토큰·재호출 금지 조건 확인. 모델 GET 조회, 사용자 전용 프로젝트 강제 한도 확인 절차와 승인 재실행 방지 기록. 자체 시험 PASS (uc1_3d5a8b9c2e4f41a0b73169d8c5f20e67), 외부 요청 0. 문서 기준 보수적 표준 텍스트 비용 추정 USD 0.525384는 실제 청구액이나 제공자 강제 한도 검증이 아니다.
+  - scripts/b71_railway_sqlite_export.py, SHA-256 c6481f736f6ad26a9019a7f1bac619353fce05419634c95cee67d3afba92fe10: 기존 허용 Railway CLI SSH로 지정 데이터 볼륨의 SQLite DB를 읽기 전용 백업하고 로컬 비공개 폴더에 전송·SHA-256·무결성 검증하는 대체 절차. 합성 데이터 정상/잘림 검증 자체 시험 PASS (uc1_1c8a4725e3bd46a9b2f5d07c64319e80), Railway SSH 호출 0. 실제 서비스 SSH 접속·DB 백업·복원은 미검증이며 절전 서비스 기동에 따른 리소스 사용 가능성이 있다. DB 단독 백업이지 전체 볼륨 스냅샷이 아니다.
+- 다음 작업: 사용자 로컬 Ubuntu의 승인된 네트워크 및 API 프로젝트 한도를 확인하고 1회 한정 시험 실행. Railway CLI/SSH 인증 후 DB 논리 백업 수행, 민감한 DB 파일은 채팅·GitHub에 업로드하지 않는다. 결과 메타데이터만 공유하여 검증. 운영 배포 및 독립 인수 관문 유지.
