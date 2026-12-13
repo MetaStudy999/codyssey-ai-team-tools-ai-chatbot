@@ -1,0 +1,44 @@
+name: B7-1 live web regression
+on:
+  pull_request:
+    branches: [mission/b7-1-dev-20261212-01]
+    paths:
+      - 'chatbot/web/**'
+      - 'tests/**'
+      - 'requirements.txt'
+      - '.github/workflows/b71-web-review.yml'
+permissions:
+  contents: read
+jobs:
+  web-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AI_MODE: mock
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install isolated test dependencies
+        run: |
+          python3 -m venv /tmp/b71-web-review
+          /tmp/b71-web-review/bin/pip install -r requirements.txt playwright==1.58.0
+          /tmp/b71-web-review/bin/pip check
+          /tmp/b71-web-review/bin/python -m playwright install --with-deps chromium
+      - name: Reproduce live-web findings
+        run: /tmp/b71-web-review/bin/python -m unittest discover -s tests -p test_web_review.py -v
+      - name: Check related role and business behavior
+        env:
+          B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-web-review-screens
+        run: |
+          for pattern in test_browser.py test_owner_browser.py test_system_admin_browser.py test_business_browser.py test_release_audit_browser.py test_release_audit_accessibility.py; do
+            /tmp/b71-web-review/bin/python -m unittest discover -s tests -p "$pattern" -v || exit 1
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: b71-web-review-screens
+          path: ${{ runner.temp }}/b71-web-review-screens/*.png
+          if-no-files-found: ignore
+          retention-days: 14
