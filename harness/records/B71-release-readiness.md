@@ -162,3 +162,8 @@ B71-V05 BLOCKED 유지. 제품 67/67 자체 시험과 승인 원본 육안 비�
 - 실제 chatgpt-codex-connector[bot] 응답: https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665132630 . 저장소용 환경을 https://chatgpt.com/codex/cloud/settings/environments 에서 생성해야 한다고 안내했다. GitHub 연동 응답 경로 확인, Cloud 환경 미생성으로 독립 실행은 BLOCKED, 실제 Cloud task ID 및 결과 없음. 댓글 요청 접수와 독립 검증 성공을 구분한다. 환경 설정 없이 반복 요청하지 않는다.
 - 협업 증거 읽기 전용 확인: 사용자 계정의 최근 PR 26건 중 merged 18건 및 open/unmerged 8건. 기존 배포 브랜치의 PR #1~#3 병합 기록 존재. 최신 제품 스택 PR #11/#13/#15/#17/#19/#23/#26은 미병합이며 #21은 이전 별도 감사 후보로 임의 병합하지 않는다. 최근 커밋 목록의 작성자 메타데이터로는 실제 사람별 유의미한 10개 커밋을 증명할 수 없다. 실제 팀원 기여는 NOT_VERIFIED 유지.
 - 다음 사용자 필수 조치: 해당 저장소의 Codex Cloud 환경을 연결·생성한다(시험 모드 mock, 운영 비밀값 불필요). 이후 독립 요청 및 결과 확인을 진행할 수 있다. 별도 병합 및 배포 승인, 실제 청구 대조, 운영 데이터 보존 및 공식 평가 인수 관문 유지. 현재 제품 소스/운영 설정 변경·추가 챗봇 API 호출·병합·배포 없음.
+
+## Cloud 환경 생성 보고 후 재요청 및 Legacy 연동 차이 확인 (2026-12-13 KST)
+
+- 사용자 환경 생성 완료 보고 후 동일한 고정 후보 9a85f930b42c21c1b1f68a7346a4bbdf3338aea5의 PR #26에 읽기 전용 독립 검증 재요청 1회 등록: https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665949467 . 실제 봇 응답 https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665951049 에서 다시 저장소 환경 생성 필요 안내. Cloud task ID 및 독립 결과 없음. 동일 요청 추가 반복 금지.
+- 최신 OpenAI 도움말 https://help.openai.com/ko-kr/articles/20001545-using-codex-cloud 확인: 전환 기간 중 기존 GitHub 연동 워크플로는 Codex Cloud(Legacy)를 이용하며 새 Cloud 작업은 게시된 환경에서 직접 시작할 수 있다. 사용자 생성 환경의 종류와 계정/저장소 연결은 직접 확인되지 않았다. Legacy/신규 환경 차이는 가능한 원인이며 확정 원인으로 단정하지 않는다. 신규 환경이 게시되어 있고 대상 저장소가 포함되었다면 그 환경에서 직접 독립 검증을 실행하는 방법을 권고한다. 계정 설정 조작 권한 없음. V01~V05 독립 검증 및 별도 병합/배포 승인 관문 유지. 제품 소스, 운영 DB/설정 및 배포 변경 없음.
