@@ -142,7 +142,7 @@ class ApiCatalogBrowserTests(unittest.TestCase):
             p.evaluate('window.scrollTo(0,0)')
             self.capture(role+'-api-mobile.png')
             p.locator('#api-home').click()
-            p.locator('#system-logout' if role=='system_admin' else '#super-logout').click()
+            p.locator('#workspace-logout').click()
             p.set_viewport_size({'width':1440,'height':900})
 
     def test_required_query_parameter_is_present_in_copied_example(self):

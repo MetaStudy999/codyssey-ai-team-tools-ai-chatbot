@@ -128,7 +128,9 @@ function apiCurl(e){
   const required=e.request.parameters.filter(p=>p.location==='query'&&p.required);
   const query=new URLSearchParams(required.map(p=>[p.name,String(p.schema.default??(p.schema.type==='integer'?10:'<'+p.name+'>'))])).toString();
   const lines=['curl --request '+e.method+' '+apiQuote(location.origin+e.path+(query?'?'+query:''))];
-  if(e.authentication==='session')lines.push('  --header '+apiQuote('Authorization: Bearer <로그인_토큰>'));
+  if(e.path==='/api/auth/session'&&e.method==='POST'){
+    for(const header of ['Cookie: __Host-b71_session=<브라우저_세션>','Origin: '+location.origin,'X-B71-CSRF: <위조_요청_방어값>','X-B71-Activity: 1'])lines.push('  --header '+apiQuote(header));
+  }else if(e.authentication==='session')lines.push('  --header '+apiQuote('Authorization: Bearer <로그인_토큰>'));
   if(e.request.example!==null){lines.push('  --header '+apiQuote('Content-Type: application/json'));lines.push('  --data '+apiQuote(JSON.stringify(e.request.example,null,2)));}
   return lines.join(' \\\n');
 }

@@ -104,6 +104,8 @@ class WebReviewTests(unittest.TestCase):
                         for selector in ("#logout", "#owner-return" if name == "owner" else "#system-return" if name == "admin" else "#send"):
                             self.assertTrue(self.page.locator(selector).evaluate(
                                 "el => {const r=el.getBoundingClientRect(); return r.left>=0 && r.right<=innerWidth;}"))
+                self.page.locator('#workspace-logout').click()
+                expect(self.page.locator('#auth')).to_be_visible()
         finally:
             self.http.put("/api/owner/store", headers=owner,
                 json={"name": previous["name"], "description": previous["description"]})

@@ -42,7 +42,8 @@ def browser_session(path, token, settings, *, touch=False, now=None):
             db.execute('UPDATE browser_sessions SET last_activity_at=? WHERE token_hash=?', (now, Auth._token_hash(token)))
         return {'authenticated': True, 'token_type': 'cookie', 'csrf_token': csrf_value(token),
                 'idle_expires_at': expires, 'absolute_expires_at': absolute,
-                'idle_seconds': settings.browser_idle_seconds, 'absolute_seconds': settings.browser_absolute_seconds}
+                'idle_seconds': settings.browser_idle_seconds, 'absolute_seconds': settings.browser_absolute_seconds,
+                'server_now': now}
 
 
 def login_browser(db, credentials, settings, *, now=None):

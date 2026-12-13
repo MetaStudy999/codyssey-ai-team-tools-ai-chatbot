@@ -128,7 +128,7 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#history li")).to_have_count(2)
         expect(page.get_by_role("status")).to_have_text("기록을 확인했습니다.")
         self.assertEqual(len(self.calls), before_refresh)
-        page.get_by_role("button", name="로그아웃").click()
+        page.get_by_role("button", name="로그아웃", exact=True).click()
         expect(page.get_by_role("status")).to_have_text("로그아웃했습니다.")
         self.account("isolated")
         expect(page.locator("#history li")).to_have_count(0)

@@ -6,7 +6,7 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, time
 
 import httpx
 from fastapi import FastAPI, Header, Query, Request, Path as ApiPath
@@ -154,6 +154,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             response.headers["Content-Security-Policy"] = CSP
             response.headers["Referrer-Policy"] = "no-referrer"
             if request.state.browser_session and response.status_code < 400:
+                response.headers['X-B71-Server-Time'] = str(time())
                 response.headers['X-B71-Idle-Expires'] = str(request.state.browser_session['idle_expires_at'])
                 response.headers['X-B71-Absolute-Expires'] = str(request.state.browser_session['absolute_expires_at'])
             if cookie and (response.status_code == 401 or request.url.path == '/api/auth/logout' and response.status_code == 204):

@@ -2,6 +2,7 @@
 import json
 import time
 import unittest
+from datetime import datetime, timezone
 
 from playwright.sync_api import expect
 
@@ -14,12 +15,20 @@ class WorkspaceBrowserTests(unittest.TestCase):
     setUpClass = classmethod(fixture.MembershipBrowserTests.setUpClass.__func__)
     setUp = fixture.MembershipBrowserTests.setUp
     tearDown = fixture.MembershipBrowserTests.tearDown
-    new_page = fixture.MembershipBrowserTests.new_page
     login = fixture.MembershipBrowserTests.login
     capture = fixture.MembershipBrowserTests.capture
 
+    def new_page(self):
+        context=self.enterContext(self.browser.new_context(viewport={'width':1440,'height':900}))
+        page=self.enterContext(context.new_page())
+        page.on('pageerror',lambda error:self.errors.append(str(error)))
+        self.assertEqual(page.goto(self.url).status,200)
+        expect(page.get_by_role('button',name='고객 회원가입',exact=True)).to_be_visible()
+        return page
+
     def test_reload_direct_link_and_new_tab_restore_without_password(self):
         p=self.page
+        p.clock.set_fixed_time(datetime(2036,1,1,tzinfo=timezone.utc))
         p.goto(self.url+'/#profile')
         self.login('최고관리자')
         expect(p.locator('#member-profile-panel')).to_be_visible()

@@ -1,6 +1,6 @@
 'use strict';
 // No password or session credential is stored in browser storage. Cookie is HttpOnly.
-let workspaceInfo=null,workspaceUserActivity=0,workspaceRenewing=false,workspaceAccessRefreshing=false;
+let workspaceInfo=null,workspaceUserActivity=0,workspaceRenewing=false,workspaceAccessRefreshing=false,workspaceClockOffset=0;
 let workspaceRestoring=false,workspaceCurrentRoute='',workspaceRouteGeneration=0,workspacePendingRoute='home';
 const workspaceSidebarHomes=new Map(),workspaceMovedProfiles=new Map();
 const workspaceRoleNames={customer:'고객',store_owner:'점주',system_admin:'시스템 관리자',super_admin:'최고관리자'};
@@ -12,7 +12,8 @@ byId('app-shell').insertAdjacentHTML('afterbegin',`
  <section id="workspace-session-warning" role="region" aria-label="로그인 만료 안내" hidden><p id="workspace-session-message"></p><button id="workspace-extend" type="button">로그인 유지</button></section>
  <section id="workspace-error" hidden><h2>화면을 불러오지 못했습니다.</h2><p>로그인 상태는 유지 중입니다. 연결 상태를 확인하고 다시 시도하세요.</p><button id="workspace-retry" type="button">업무 화면 다시 불러오기</button></section>`);
 
-function workspaceSession(info){workspaceInfo=info;workspaceUserActivity=0;workspaceWarning();}
+function workspaceNow(){return Date.now()/1000-workspaceClockOffset;}
+function workspaceSession(info){workspaceInfo=info;if(Number.isFinite(info.server_now))workspaceClockOffset=Date.now()/1000-info.server_now;workspaceUserActivity=0;workspaceWarning();}
 function workspaceRequestHeaders(authenticated,method){
   const headers={};
   if(token==='cookie'&&workspaceInfo){
@@ -23,6 +24,7 @@ function workspaceRequestHeaders(authenticated,method){
 }
 function workspaceResponse(response,path){
   if(workspaceInfo&&response.ok){
+    const server=response.headers.get('X-B71-Server-Time');if(server)workspaceClockOffset=Date.now()/1000-Number(server);
     const idle=response.headers.get('X-B71-Idle-Expires'),absolute=response.headers.get('X-B71-Absolute-Expires');
     if(idle)workspaceInfo.idle_expires_at=Number(idle);if(absolute)workspaceInfo.absolute_expires_at=Number(absolute);
     workspaceWarning();
@@ -31,10 +33,10 @@ function workspaceResponse(response,path){
 }
 function workspaceWarning(){
   if(!workspaceInfo||token!=='cookie'){byId('workspace-session-warning').hidden=true;return;}
-  const seconds=Math.min(workspaceInfo.idle_expires_at,workspaceInfo.absolute_expires_at)-Date.now()/1000;
+  const seconds=Math.min(workspaceInfo.idle_expires_at,workspaceInfo.absolute_expires_at)-workspaceNow();
   if(seconds<=0){reset();status('로그인 유지 시간이 만료됐습니다. 다시 로그인하면 이전 화면으로 돌아갑니다.');return;}
   byId('workspace-session-warning').hidden=seconds>300;
-  const absolute=workspaceInfo.absolute_expires_at-Date.now()/1000;
+  const absolute=workspaceInfo.absolute_expires_at-workspaceNow();
   byId('workspace-session-message').textContent='약 '+Math.max(1,Math.ceil(seconds/60))+'분 후 로그인이 만료됩니다.'+(absolute<=300?' 최대 유지 시간에 도달하면 다시 로그인해야 합니다.':' 계속 사용하려면 로그인 유지를 선택하세요.');
   byId('workspace-extend').hidden=absolute<=300;
 }
@@ -48,7 +50,7 @@ async function workspaceRenew(){
 function workspaceActivity(event){
   if(!event.isTrusted||token!=='cookie')return;
   const now=Date.now();workspaceUserActivity=now;
-  if(workspaceInfo&&workspaceInfo.idle_expires_at-now/1000<workspaceInfo.idle_seconds-60)void workspaceRenew();
+  if(workspaceInfo&&workspaceInfo.idle_expires_at-workspaceNow()<workspaceInfo.idle_seconds-60)void workspaceRenew();
 }
 for(const name of ['pointerdown','keydown','input','wheel'])document.addEventListener(name,workspaceActivity,{capture:true,passive:true});
 setInterval(workspaceWarning,10000);
@@ -97,7 +99,7 @@ function workspaceMount(profile){
     const home=document.createElement('button');home.type='button';home.textContent='내 업무 홈';home.dataset.workspaceRoute='home';home.addEventListener('click',()=>perform(()=>workspaceNavigate('home')));extra.append(home);
     side.append(extra);}
     const headerSelector={customer:'#chat .workspace-header',store_owner:'.owner-header',system_admin:'.system-header'}[role];
-    const profileButton=role==='super_admin'?byId('super-profile'):[...document.querySelectorAll(headerSelector+' button')].find(b=>b.textContent==='내 정보 수정');
+    const profileButton=role==='super_admin'?byId('super-profile'):[...document.querySelectorAll(headerSelector+' button')].find(b=>b.textContent==='내 정보 수정')||[...workspaceMovedProfiles].find(([button,home])=>home.matches(headerSelector))?.[0];
     if(profileButton){if(!workspaceMovedProfiles.has(profileButton))workspaceMovedProfiles.set(profileButton,profileButton.parentNode);extra.append(profileButton);}
   }
 }
@@ -123,12 +125,15 @@ async function workspaceNavigate(route){
   if(route==='api-catalog'&&apiAllowed(p)){await openApiCatalog();workspaceNoteRoute(route);return;}
   if(route==='members'&&p.membership_enabled&&p.membership_status==='approved'&&role!=='customer'){await openMemberManagement();return;}
   if(route==='profile'&&p.membership_enabled){await openMemberProfile();return;}
+  if(route.startsWith('customer/')&&['customer','store_owner','system_admin'].includes(role)&&(!p.membership_enabled||p.membership_status==='approved')){
+    if(byId('chat').hidden){hideMemberWorkspaces();await openCustomerView();}
+    return await showView(route.slice(9));
+  }
   if(p.membership_enabled)await openMemberHome(p);
   else if(role==='system_admin')await openSystemView(p);else if(role==='store_owner')await openOwnerView(p);else await openCustomerView();
   if(!p.membership_enabled||p.membership_status==='approved'){
     if(route.startsWith('owner/')&&role==='store_owner')await selectOwnerPanel(route.slice(6));
     else if(route.startsWith('system/')&&role==='system_admin')await selectSystemPanel(route.slice(7));
-    else if(route.startsWith('customer/')&&['customer','store_owner','system_admin'].includes(role)){await openCustomerView();await showView(route.slice(9));}
     else if(route!=='home')status('이 화면을 이용할 권한이 없어 내 업무 홈으로 이동했습니다.');
   }
   }finally{workspaceRestoring=previous;if(!previous)workspaceNoteRoute(workspacePendingRoute);}

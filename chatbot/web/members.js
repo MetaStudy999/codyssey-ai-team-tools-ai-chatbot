@@ -110,7 +110,7 @@ async function loadMemberList(after=0){
       const name=memberField(form,'표시 이름 (#'+m.user_id+')','member-name-'+m.user_id);name.value=m.display_name;name.required=true;name.maxLength=64;
       const state=memberField(form,'이용 상태 (#'+m.user_id+')','member-state-'+m.user_id,'select');state.append(new Option('승인 완료','approved'),new Option('이용 정지','suspended'));state.value=m.status;
       const save=memberElement('button','회원 정보 저장');save.type='submit';form.append(save);
-      form.addEventListener('submit',e=>{e.preventDefault();perform(async()=>{await request('/api/members/'+m.user_id,{display_name:name.value,status:state.value,revision:m.revision,reason:reason.value},true,'PATCH');await loadMemberList();status('회원 정보를 수정했습니다.');});});li.append(form);
+      form.addEventListener('submit',e=>{e.preventDefault();perform(async()=>{status('회원 정보를 저장하는 중입니다.');await request('/api/members/'+m.user_id,{display_name:name.value,status:state.value,revision:m.revision,reason:reason.value},true,'PATCH');await loadMemberList();status('회원 정보를 수정했습니다.');});});li.append(form);
     }
     if(m.can_manage||m.user_id===currentProfile.user_id)li.append(memberAction('변경 이력',async()=>{
       const data=await request('/api/members/'+m.user_id+'/audit',undefined,true);const events=memberElement('ul');
