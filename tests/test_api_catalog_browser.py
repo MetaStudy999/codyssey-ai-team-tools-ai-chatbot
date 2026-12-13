@@ -83,6 +83,7 @@ class ApiCatalogBrowserTests(unittest.TestCase):
         expect(p.locator('#super-dashboard')).to_be_visible()
         self.assertNotIn('#api-catalog', p.url)
         p.locator('#super-logout').click()
+        expect(p.locator('#auth')).to_be_visible()
         for name, dashboard in [('고객','#chat'), ('점주','#owner-dashboard')]:
             p.goto(self.url+'/#api-catalog')
             p.locator('#name').fill(name)
@@ -93,6 +94,7 @@ class ApiCatalogBrowserTests(unittest.TestCase):
             expect(p.locator('#api-catalog-panel')).to_be_hidden()
             self.assertEqual(p.get_by_role('button',name='API 목록',exact=True).count(),0)
             p.locator('#logout' if name=='고객' else '#owner-logout').click()
+            expect(p.locator('#auth')).to_be_visible()
 
     def test_document_load_failure_retry_and_revocation_clear_cached_content(self):
         p = self.page

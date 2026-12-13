@@ -137,6 +137,7 @@ class WorkspaceBrowserTests(unittest.TestCase):
         key=Auth._token_hash(cookie)
         with connect(self.path) as db:db.execute('UPDATE sessions SET expires_at=? WHERE token_hash=?',(time.time()+240,key))
         p.goto(self.url+'/#profile')
+        p.reload()  # hash-only navigation retains the document; reload the simulated server clock state
         expect(p.locator('#member-profile-panel')).to_be_visible()
         expect(p.locator('#workspace-session-warning')).to_be_visible()
         q=self.enterContext(p.context.new_page());q.goto(self.url+'/#profile')
