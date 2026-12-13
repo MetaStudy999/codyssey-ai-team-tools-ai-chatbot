@@ -62,3 +62,7 @@ ChatGPT가 직접 설계·코드 작성·자체 검증·PR을 수행한다. Code
 ## Docker 기본 이미지 고정 및 배포 설정 확인 (2026-12-13 KST)
 
 기존 성공 CI에서 확인한 Python 3.12-slim digest를 Dockerfile에 고정. 후보 `9a85f930b42c21c1b1f68a7346a4bbdf3338aea5`, Dockerfile만 변경, 초안 PR #26 유지. CI 49059260909 조회 시 container/harness/dependencies 3/4 success, regression in_progress. 실제 고정 이미지 빌드·비루트·HTTP·인증·모의 AI·재시작 데이터 보존 PASS. Railway 연결 브랜치·기존 배포/볼륨 유지. 환경변수 값은 OAuth 권한상 숨김, AI 모드 및 비용 설정값 미확인. 최신 후보 회귀 완료, mock 모드 확인, 독립 검토와 최종 디자인 수락 및 별도 배포 승인 관문 유지. [상세 기록](harness/records/B71-release-readiness.md).
+
+## 고정 이미지 최종 CI 확인 및 기존 AI 모드 확인 (2026-12-13 KST)
+
+후보 9a85f930b42c21c1b1f68a7346a4bbdf3338aea5 CI 49059260909 최종 4/4 success, 실제 회귀 로그 70/70 PASS. Docker 기본 이미지 고정 및 자체 검증 완료. 사용자가 Railway AI_MODE=live 확인을 보고했다. 추가 유료 생성 금지, 기존 운영 설정 유지, 최초 후보 배포 검증은 mock 모드 권고. 독립 검토·최종 디자인 인수 및 별도 환경 변경/배포 승인 관문 유지. [상세 기록](harness/records/B71-release-readiness.md).
