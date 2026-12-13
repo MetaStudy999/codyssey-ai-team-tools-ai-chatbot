@@ -139,8 +139,11 @@ class WorkspaceBrowserTests(unittest.TestCase):
         p.goto(self.url+'/#profile')
         expect(p.locator('#member-profile-panel')).to_be_visible()
         expect(p.locator('#workspace-session-warning')).to_be_visible()
+        q=self.enterContext(p.context.new_page());q.goto(self.url+'/#profile')
+        expect(q.locator('#workspace-session-warning')).to_be_visible()
         p.locator('#workspace-extend').click()
         expect(p.locator('#workspace-session-warning')).to_be_hidden()
+        expect(q.locator('#workspace-session-warning')).to_be_hidden()
         with connect(self.path) as db:
             self.assertGreater(db.execute('SELECT expires_at FROM sessions WHERE token_hash=?',(key,)).fetchone()[0],time.time()+1700)
             db.execute('UPDATE sessions SET expires_at=0 WHERE token_hash=?',(key,))

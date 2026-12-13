@@ -1,6 +1,6 @@
 'use strict';
 // No password or session credential is stored in browser storage. Cookie is HttpOnly.
-let workspaceInfo=null,workspaceUserActivity=0,workspaceRenewing=false,workspaceAccessRefreshing=false,workspaceClockOffset=0;
+let workspaceInfo=null,workspaceUserActivity=0,workspaceRenewing=false,workspaceAccessRefreshing=false,workspaceClockOffset=0,workspaceValidating=false,workspaceValidationFailed=false;
 let workspaceRestoring=false,workspaceCurrentRoute='',workspaceRouteGeneration=0,workspacePendingRoute='home';
 const workspaceSidebarHomes=new Map(),workspaceMovedProfiles=new Map();
 const workspaceRoleNames={customer:'고객',store_owner:'점주',system_admin:'시스템 관리자',super_admin:'최고관리자'};
@@ -20,7 +20,7 @@ const workspaceSizeObserver=new ResizeObserver(()=>{
 for(const id of ['workspace-header','workspace-session-warning','status'])workspaceSizeObserver.observe(byId(id));
 
 function workspaceNow(){return Date.now()/1000-workspaceClockOffset;}
-function workspaceSession(info){workspaceInfo=info;if(Number.isFinite(info.server_now))workspaceClockOffset=Date.now()/1000-info.server_now;workspaceUserActivity=0;workspaceWarning();}
+function workspaceSession(info){workspaceInfo=info;workspaceValidationFailed=false;if(Number.isFinite(info.server_now))workspaceClockOffset=Date.now()/1000-info.server_now;workspaceUserActivity=0;workspaceWarning();}
 function workspaceRequestHeaders(authenticated,method){
   const headers={};
   if(token==='cookie'&&workspaceInfo){
@@ -33,7 +33,9 @@ function workspaceResponse(response,path){
   if(workspaceInfo&&response.ok){
     const server=response.headers.get('X-B71-Server-Time');if(server)workspaceClockOffset=Date.now()/1000-Number(server);
     const idle=response.headers.get('X-B71-Idle-Expires'),absolute=response.headers.get('X-B71-Absolute-Expires');
-    if(idle)workspaceInfo.idle_expires_at=Number(idle);if(absolute)workspaceInfo.absolute_expires_at=Number(absolute);
+    const previous=workspaceInfo.idle_expires_at;
+    if(idle&&Number(absolute)===workspaceInfo.absolute_expires_at)workspaceInfo.idle_expires_at=Math.max(previous,Number(idle));
+    if(workspaceInfo.idle_expires_at!==previous){workspaceValidationFailed=false;workspaceChannel?.postMessage({type:'renewed',idle:workspaceInfo.idle_expires_at,absolute:workspaceInfo.absolute_expires_at});}
     workspaceWarning();
   }
   if(path==='/api/auth/logout'&&response.ok){workspaceInfo=null;history.replaceState(null,'',location.pathname+location.search);workspaceChannel?.postMessage('logout');}
@@ -41,7 +43,11 @@ function workspaceResponse(response,path){
 function workspaceWarning(){
   if(!workspaceInfo||token!=='cookie'){byId('workspace-session-warning').hidden=true;return;}
   const seconds=Math.min(workspaceInfo.idle_expires_at,workspaceInfo.absolute_expires_at)-workspaceNow();
-  if(seconds<=0){reset();status('로그인 유지 시간이 만료됐습니다. 다시 로그인하면 이전 화면으로 돌아갑니다.');return;}
+  if(seconds<=0){
+    byId('workspace-session-warning').hidden=false;byId('workspace-extend').hidden=true;
+    byId('workspace-session-message').textContent='서버에서 로그인 유지 상태를 확인합니다.';
+    if(!workspaceValidationFailed)void workspaceValidate();return;
+  }
   byId('workspace-session-warning').hidden=seconds>300;
   const absolute=workspaceInfo.absolute_expires_at-workspaceNow();
   byId('workspace-session-message').textContent='약 '+Math.max(1,Math.ceil(seconds/60))+'분 후 로그인이 만료됩니다.'+(absolute<=300?' 최대 유지 시간에 도달하면 다시 로그인해야 합니다.':' 계속 사용하려면 로그인 유지를 선택하세요.');
@@ -54,6 +60,13 @@ async function workspaceRenew(){
   catch(e){if(e.message==='AUTH_REQUIRED')showError(e);else status('로그인 유지 확인에 실패했습니다. 연결 후 다시 시도하세요.');}
   finally{workspaceRenewing=false;}
 }
+async function workspaceValidate(){
+  if(workspaceValidating||busy||token!=='cookie')return;workspaceValidating=true;
+  try{const info=await request('/api/auth/session');if(token==='cookie'){if(workspaceInfo?.absolute_expires_at===info.absolute_expires_at)info.idle_expires_at=Math.max(info.idle_expires_at,workspaceInfo.idle_expires_at);workspaceSession(info);}}
+  catch(error){if(error.message==='AUTH_REQUIRED'){reset();status('로그인 유지 시간이 만료됐거나 종료됐습니다. 다시 로그인하면 이전 화면으로 돌아갑니다.');}else{workspaceValidationFailed=true;status('연결 상태 때문에 로그인 유지 여부를 확인하지 못했습니다. 연결 후 다시 확인하세요.');}}
+  finally{workspaceValidating=false;}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token==='cookie'){workspaceValidationFailed=false;void workspaceValidate();}});
 function workspaceActivity(event){
   if(!event.isTrusted||token!=='cookie')return;
   const now=Date.now();workspaceUserActivity=now;
@@ -66,6 +79,7 @@ byId('workspace-logout').addEventListener('click',()=>perform(async()=>{await re
 workspaceChannel?.addEventListener('message',event=>{
   if(event.data==='logout'&&token==='cookie'){history.replaceState(null,'',location.pathname+location.search);reset();status('다른 탭에서 로그아웃했습니다.');}
   if(event.data==='login'){reset();void workspaceRestore();}
+  if(event.data?.type==='renewed'&&workspaceInfo&&token==='cookie'&&event.data.absolute===workspaceInfo.absolute_expires_at&&event.data.idle>workspaceInfo.idle_expires_at){workspaceInfo.idle_expires_at=event.data.idle;workspaceValidationFailed=false;workspaceWarning();}
 });
 window.addEventListener('pageshow',event=>{if(event.persisted)void workspaceRestore(true);});
 
@@ -80,7 +94,7 @@ byId('workspace-pending-home').addEventListener('click',()=>perform(()=>workspac
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&byId('workspace-toggle').getAttribute('aria-expanded')==='true'){workspaceSetNavigation(false);byId('workspace-toggle').focus();}});
 
 function workspaceReset(){
-  workspaceInfo=null;workspaceUserActivity=0;workspaceCurrentRoute='';workspaceRouteGeneration++;
+  workspaceInfo=null;workspaceUserActivity=0;workspaceValidationFailed=false;workspaceCurrentRoute='';workspaceRouteGeneration++;
   for(const [side,home] of workspaceSidebarHomes){if(side.parentNode!==home)home.prepend(side);side.classList.remove('mobile-open');}
   for(const [button,home] of workspaceMovedProfiles){home.append(button);}
   document.querySelectorAll('[data-workspace-extra]').forEach(e=>e.remove());
