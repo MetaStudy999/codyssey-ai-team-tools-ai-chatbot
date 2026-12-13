@@ -1,0 +1,60 @@
+{
+  "recorded_at": "2026-12-13T14:07:23+09:00",
+  "purpose": "B7-1 final product merge automatic deployment block",
+  "candidate_sha": "9a85f930b42c21c1b1f68a7346a4bbdf3338aea5",
+  "candidate_tree_sha": "58cded518dd2c8e0cde30370c337545e41ae2cc5",
+  "project_id": "c18789b4-7e45-434a-9c65-904676872877",
+  "environment": {
+    "id": "6ce2352e-6a13-41dd-a00d-1f065f9d8507",
+    "name": "staging"
+  },
+  "service": {
+    "id": "af40c27f-3ac7-4075-8e75-f6418814a3ea",
+    "name": "b7-1-chatbot"
+  },
+  "authorization": "User explicitly approved independent evidence final acceptance, acknowledged missing platform task ID, authorized autodeploy blocking and conditional product merge. Railway deployment not authorized.",
+  "block": {
+    "mechanism": "Railway live build.watchPatterns: include all paths, then exclude all paths",
+    "before": null,
+    "after": [
+      "**",
+      "!**"
+    ],
+    "staged": null,
+    "settings_readback": "CONFIRMED",
+    "native_autodeploy_disable_flag": "NOT_OBSERVED",
+    "native_trigger_query": "CLI deploymentTriggers returned Not Authorized; no bypass, deletion or token changes attempted",
+    "documentation": "https://docs.railway.com/builds/build-configuration#configure-watch-paths",
+    "note": "Negations require a preceding include rule; ['**','!**'] excludes all paths. Matching no paths skips creation of automatic GitHub deployments. Existing source.commitSha is not used as blocking evidence. No deployment was initiated to test the filter."
+  },
+  "preservation": {
+    "source_unchanged": true,
+    "deploy_settings_unchanged": true,
+    "volume_mounts_unchanged": true,
+    "networking_unchanged": true
+  },
+  "source": {
+    "repo": "MetaStudy999/codyssey-ai-team-tools-ai-chatbot",
+    "branch": "mission/b7-1-dev-20261212-01",
+    "commitSha": "0a6aff1a8429418e085ea33abed00d454ba401f1"
+  },
+  "latest_deployment": {
+    "id": "3d7f014c-fb81-446c-ab44-dab467c43258",
+    "status": "SLEEPING",
+    "createdAt": "2026-12-13T03:04:30.088Z",
+    "url": null,
+    "failure": null
+  },
+  "pending_work": [],
+  "repository_checks": {
+    "config_as_code_files": [],
+    "automatic_railway_deploy_commands_in_github_workflows": "NONE_FOUND",
+    "diff_check": "PASS",
+    "changed_files": 38,
+    "ahead": 17,
+    "behind": 0
+  },
+  "platform_task_id": null,
+  "platform_task_id_limitation": "Explicitly accepted by user; custom verification record ID is not a platform task ID; harness ID contract unchanged.",
+  "deployment_authorization": "NOT_AUTHORIZED"
+}
