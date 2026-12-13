@@ -102,7 +102,8 @@ async function loadSystemStores(after=0) {
   byId('system-stores-more').hidden=nextSystemStore===null;
   byId('system-store-empty').hidden=byId('system-store-list').children.length>0;
 }
-async function selectSystemPanel(view,focus=true) {
+async function selectSystemPanel(view,focus=true,aiApproval=false) {
+  if(view==='users' && currentProfile?.membership_enabled && !aiApproval){await openMemberManagement();return;}
   if(!systemOverview||byId('system-dashboard').hidden||!Object.hasOwn(systemPanels,view))return;
   if(view==='users')await loadMembers();
   if(view==='stores')await loadSystemStores();
@@ -120,6 +121,7 @@ async function selectSystemPanel(view,focus=true) {
   }
 }
 async function openSystemView(profile) {
+  applyRoleTheme('system_admin');
   if(!token||profile?.role!=='system_admin'||!profile.is_admin)throw new RequestError('ADMIN_FORBIDDEN');
   await refreshSystemOverview();
   clearOwnerView();byId('chat').hidden=true;byId('system-dashboard').hidden=false;

@@ -22,6 +22,8 @@ from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
 from .shops import register_shop_routes, shop_for_owner
 from .store import ChatStore, chat_record, connect, initialize, reserve_live_call, is_admin, effective_cap, ai_allowed
+from .membership import (Signup, apply_signup, account, initialize_members,
+                         register_membership_routes, ensure_store_access)
 
 WEB = Path(__file__).with_name("web")
 LOG = logging.getLogger("uvicorn.error.chatbot")
@@ -92,6 +94,11 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     @asynccontextmanager
     async def lifespan(app):
         await run_in_threadpool(initialize, path)
+        app.state.membership_enabled, seeded_demo = await run_in_threadpool(
+            initialize_members, path, settings.membership_enabled, settings.demo_mode)
+        if app.state.membership_enabled and not settings.admin_managed:
+            raise ValueError('Membership requires CHAT_ADMIN_MANAGED=YES')
+        app.state.demo_mode = settings.demo_mode or seeded_demo
         async with httpx.AsyncClient(transport=transport, trust_env=False) as client:
             if settings.mode == "mock":
                 endpoint, model, key = "https://chat.example.invalid/chat", "mock", "offline-fixture"
@@ -101,6 +108,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             yield
 
     app = FastAPI(title="B7-1 AI Chatbot", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.state.membership_enabled = settings.membership_enabled
+    app.state.demo_mode = settings.demo_mode
 
     @app.middleware("http")
     async def record_request(request: Request, call_next):
@@ -109,7 +118,10 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         event(request, "request_received", method=request.method)
         status = 500
         try:
-            response = await call_next(request)
+            if app.state.demo_mode and (not request.client or request.client.host not in {'127.0.0.1','::1','testclient'}):
+                response = error(request, 'DEMO_LOCAL_ONLY', 403)
+            else:
+                response = await call_next(request)
             status = response.status_code
             response.headers["X-Request-ID"] = request.state.request_id
             response.headers["Cache-Control"] = "no-store"
@@ -177,6 +189,14 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     def health():
         return {"status": "ok"}
 
+    @app.get('/members.js', include_in_schema=False)
+    def members_script():
+        return FileResponse(WEB / 'members.js', media_type='text/javascript')
+
+    @app.get('/members.css', include_in_schema=False)
+    def members_style():
+        return FileResponse(WEB / 'members.css', media_type='text/css')
+
     @app.get("/readyz")
     def ready():
         with connect(path) as db:
@@ -184,9 +204,11 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         return {"status": "ready"}
 
     @app.post("/api/auth/register", status_code=201)
-    def register(body: Credentials, request: Request):
+    def register(body: Signup, request: Request):
         try:
             with connect(path) as db:
+                if app.state.membership_enabled:
+                    return apply_signup(db, body)
                 uid = Auth(db).register(body.name, body.password)
         except ValueError:
             return error(request, "INVALID_INPUT", 422)
@@ -210,19 +232,27 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     @app.get("/api/me")
     def profile(authorization: str | None = Header(default=None)):
         with connect(path) as db:
-            uid = Auth(db).require_user(session_token(authorization))
+            uid = Auth(db).require_user(session_token(authorization), allow_pending=True)
             name = db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()[0]
             owner = settings.admin_managed and is_admin(db, uid)
             claimed = db.execute("SELECT 1 FROM admin_owner").fetchone() is not None
             shop = shop_for_owner(db, uid) if settings.admin_managed and not owner else None
             role = "system_admin" if owner else "store_owner" if shop else "customer"
-            return {"user_id": uid, "name": name, "is_admin": owner,
+            result = {"user_id": uid, "name": name, "is_admin": owner,
                     "role": role, "store_id": shop[0] if shop else None,
                     "ai_mode": settings.mode, "live_allowed": ai_allowed(db, uid, settings),
                     "setup_available": settings.admin_managed and bool(settings.admin_setup_token) and not claimed}
+            if app.state.membership_enabled:
+                member = account(db, uid)
+                result.update(role=member['role'], membership_status=member['status'],
+                              store_id=member['store_id'], display_name=member['display_name'],
+                              membership_enabled=True, setup_available=False)
+            return result
 
     @app.post("/api/admin/claim")
     def claim(body: AdminClaim, request: Request, authorization: str | None = Header(default=None)):
+        if app.state.membership_enabled:
+            return error(request, 'MEMBER_BOOTSTRAP_REQUIRED', 403)
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if (not settings.admin_managed or not settings.admin_setup_token
@@ -250,6 +280,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 (uid, after),
             ).fetchall()
             used = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
+            if app.state.membership_enabled:
+                rows = [(i,n,a,account(db,i)['role']) for i,n,a,_role in rows]
             cap = effective_cap(db, settings.live_max_calls)
             return {"users": [{"user_id": i, "name": n, "live_allowed": bool(a), "role": role} for i,n,a,role in rows[:100]],
                     "next_after": rows[99][0] if len(rows)>100 else None, "mode":settings.mode,
@@ -289,6 +321,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             uid = Auth(db).require_user(session_token(authorization))
             if store_id is not None and (not 0 < store_id <= 9223372036854775807 or not store_exists(db, store_id)):
                 return error(request, 'STORE_NOT_FOUND', 404)
+            if store_id is not None:
+                ensure_store_access(db, uid, store_id)
             return [chat_record(row) for row in ChatStore(db).list_for_user(uid, store_id=store_id)]
 
     def authenticate(token):
@@ -298,6 +332,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     def load_chat(uid, submission_id, sid):
         with connect(path) as db:
             db.execute("BEGIN")
+            if sid is not None:
+                ensure_store_access(db, uid, sid)
             store = ChatStore(db)
             context = prompt_context(db, sid) if sid is not None else None
             if sid is not None and context is None:
@@ -312,6 +348,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             db.execute("BEGIN IMMEDIATE")
             if Auth(db).require_user(token) != uid:
                 raise PermissionError("authentication required")
+            if sid is not None:
+                ensure_store_access(db, uid, sid)
             return ChatStore(db).save(uid, question, answer, submission_id, store_id=sid)
 
     @app.post("/api/chat")
@@ -375,5 +413,6 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     register_shop_routes(app, path, settings, session_token, error, event)
     register_admin_overview(app, path, settings, session_token, error)
+    register_membership_routes(app, path, settings, session_token, error)
     register_business_routes(app, path, settings, session_token, error, event)
     return app

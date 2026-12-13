@@ -5,7 +5,7 @@ from fastapi import Header, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
 from .auth import Auth
-from .store import connect, is_admin
+from .store import connect, is_admin, is_store_owner
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
@@ -39,7 +39,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
         return settings.admin_managed and is_admin(db, uid)
 
     def owner_store(db, uid):
-        if not settings.admin_managed or admin(db, uid):
+        if not settings.admin_managed or admin(db, uid) or not is_store_owner(db, uid):
             return None
         return shop_for_owner(db, uid)
 
@@ -73,10 +73,16 @@ def register_shop_routes(app, path, settings, session_token, error, event):
                 return error(request, "STORE_OWNER_ROLE_CONFLICT", 409)
             if shop_for_owner(db, target) is not None:
                 return error(request, "STORE_OWNER_ALREADY_ASSIGNED", 409)
+            if app.state.membership_enabled:
+                member = db.execute('SELECT role,status FROM member_accounts WHERE user_id=?', (target,)).fetchone()
+                if member != ('store_owner', 'approved'):
+                    return error(request, 'MEMBER_APPROVAL_REQUIRED', 409)
             sid = db.execute(
                 "INSERT INTO stores(owner_user_id,name,description) VALUES (?,?,?)",
                 (target, body.name, body.description),
             ).lastrowid
+            if app.state.membership_enabled:
+                db.execute('UPDATE member_accounts SET store_id=?,revision=revision+1 WHERE user_id=?', (sid, target))
         event(request, "store_created", user_id=uid, store_id=sid, owner_user_id=target)
         return {"store_id": sid, "owner_user_id": target, "name": body.name,
                 "description": body.description}
@@ -109,8 +115,12 @@ def register_shop_routes(app, path, settings, session_token, error, event):
     def list_public_stores(after: Annotated[int, Query(ge=0, le=9223372036854775807)] = 0,
                            authorization: str | None = Header(default=None)):
         with connect(path) as db:
-            user(db, authorization)
-            rows = db.execute("SELECT id,name,description FROM stores WHERE id>? ORDER BY id LIMIT 101",
-                              (after,)).fetchall()
+            uid = user(db, authorization)
+            member = db.execute('SELECT role,store_id,legacy FROM member_accounts WHERE user_id=?', (uid,)).fetchone()
+            if member and member[0] == 'customer' and not member[2]:
+                rows = db.execute('SELECT id,name,description FROM stores WHERE id>? AND id=?', (after, member[1])).fetchall()
+            else:
+                rows = db.execute("SELECT id,name,description FROM stores WHERE id>? ORDER BY id LIMIT 101",
+                                  (after,)).fetchall()
             return {"stores": [public_store(r) for r in rows[:100]],
                     "next_after": rows[99][0] if len(rows) > 100 else None}

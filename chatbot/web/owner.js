@@ -61,6 +61,7 @@ function clearOwnerView() {
   setOwnerNavigation(false);
 }
 async function openOwnerView(profile) {
+  applyRoleTheme('store_owner');
   if (!token || profile?.role !== 'store_owner') throw new RequestError('OWNER_FORBIDDEN');
   // The server determines the store from the bearer session. No store ID is sent.
   const shop = await request('/api/owner/store', undefined, true);
@@ -73,6 +74,7 @@ async function openOwnerView(profile) {
   byId('owner-title').focus();
 }
 async function openCustomerView() {
+  applyRoleTheme('customer');
   clearCustomerBusiness();
   await loadStores();
   await loadHistory();

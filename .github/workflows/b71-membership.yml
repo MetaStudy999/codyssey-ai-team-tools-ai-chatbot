@@ -1,0 +1,40 @@
+name: B7-1 membership approval and four role UI
+on:
+  pull_request:
+    branches: [mission/b7-1-dev-20261212-01]
+    paths:
+      - 'chatbot/**'
+      - 'tests/**'
+      - '.github/workflows/b71-membership.yml'
+permissions:
+  contents: read
+jobs:
+  membership:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AI_MODE: mock
+      B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-membership-evidence
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install pinned isolated dependencies
+        run: |
+          python3 -m venv /tmp/b71-membership
+          /tmp/b71-membership/bin/pip install -r requirements.txt playwright==1.58.0
+          /tmp/b71-membership/bin/pip check
+          /tmp/b71-membership/bin/python -m playwright install --with-deps chromium
+      - name: API authorization, additive migration and operator safeguards
+        run: /tmp/b71-membership/bin/python -m unittest discover -s tests -p test_membership.py -v
+      - name: Actual Chromium signup, management, role colors and mobile workflows
+        run: /tmp/b71-membership/bin/python -m unittest discover -s tests -p test_membership_browser.py -v
+      - name: Upload isolated mock screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: b71-membership-browser-evidence
+          path: ${{ env.B71_EVIDENCE_DIR }}/*.png
+          if-no-files-found: warn
+          retention-days: 14

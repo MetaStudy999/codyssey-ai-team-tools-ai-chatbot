@@ -39,6 +39,7 @@ async function request(path, body, authenticated = false, method = body === unde
 }
 
 function reset() {
+  clearMemberViews();
   token = '';
   pending = null;
   currentProfile = null;
@@ -73,6 +74,17 @@ function reset() {
 function showError(error) {
   const messages = {
     ADMIN_FORBIDDEN: '관리자 권한 또는 설정 코드를 확인하세요.',
+    ACCOUNT_NOT_APPROVED: '가입 승인 또는 이용 상태가 변경됐습니다. 다시 로그인해 상태를 확인하세요.',
+    MEMBER_FORBIDDEN: '이 회원 또는 가입 신청을 관리할 권한이 없습니다.',
+    MEMBER_CONFLICT: '회원 상태가 변경됐습니다. 목록을 새로고침하세요.',
+    SIGNUP_STORE_REQUIRED: '가입할 매장을 선택하세요. 등록된 매장이 없으면 점주 승인을 먼저 완료해야 합니다.',
+    SIGNUP_STORE_NAME_REQUIRED: '매장 이름을 입력하세요.',
+    SIGNUP_REASON_REQUIRED: '시스템 관리자 가입 신청 사유를 입력하세요.',
+    DECISION_REASON_REQUIRED: '반려 사유를 입력하세요.',
+    APPLICATION_PENDING: '이미 승인 대기 중인 유형 변경 신청이 있습니다.',
+    STORE_REASSIGN_REQUIRED: '매장이 배정된 점주는 유형을 바로 변경할 수 없습니다. 운영자에게 매장 소유권 정리를 요청하세요.',
+    ROLE_CHANGE_INVALID: '현재 유형으로는 이 변경 신청을 할 수 없습니다.',
+    STORE_MEMBERSHIP_REQUIRED: '가입 승인을 받은 매장에서만 상담·예약·주문을 이용할 수 있습니다.',
     OWNER_FORBIDDEN: '점주 권한을 확인할 수 없습니다. 다시 로그인하세요.',
     STORE_OWNER_ROLE_CONFLICT: '관리자 계정은 점주로 배정할 수 없습니다.',
     STORE_OWNER_ALREADY_ASSIGNED: '이미 매장이 배정된 회원입니다.',
@@ -93,7 +105,7 @@ function showError(error) {
     CHAT_IN_PROGRESS: '이 계정에서 이전 질문을 처리 중입니다. 잠시 후 다시 보내세요.',
     SUBMISSION_CONFLICT: '질문을 변경한 후 다시 보내세요.',
   };
-  if (error.message === 'AUTH_REQUIRED' || error.message === 'OWNER_FORBIDDEN' || (error.message === 'ADMIN_FORBIDDEN' && currentProfile?.role === 'system_admin')) reset();
+  if (error.message === 'AUTH_REQUIRED' || error.message === 'ACCOUNT_NOT_APPROVED' || error.message === 'OWNER_FORBIDDEN' || (error.message === 'ADMIN_FORBIDDEN' && currentProfile?.role === 'system_admin')) reset();
   let message = Object.hasOwn(messages, error.message)
     ? messages[error.message]
     : '응답을 확인하지 못했습니다. 연결을 확인한 후 같은 질문을 다시 보내세요.';
@@ -106,6 +118,7 @@ function setBusy(value) {
   busy = value;
   for (const button of document.querySelectorAll('button')) button.disabled = value;
   byId('store-select').disabled = value;
+  for (const el of document.querySelectorAll('#member-management-panel input,#member-management-panel select,#member-management-panel textarea,#member-profile-panel input,#member-profile-panel select,#member-profile-panel textarea')) el.disabled = value;
   for (const el of document.querySelectorAll('#customer-business-panel input,#customer-business-panel textarea,#customer-business-panel select,#share-store,#owner-notice input,#owner-notice textarea,#owner-notice select,#owner-contact-form input')) el.disabled = value;
   byId('question').readOnly = value;
   byId('owner-name').readOnly = value;
@@ -255,7 +268,7 @@ async function loadMembers(after = 0) {
   for (const u of data.users) {
     const li = document.createElement('li');
     const label = document.createElement('span');
-    const roles = {customer:'고객', store_owner:'점주', system_admin:'시스템 관리자'};
+    const roles = {customer:'고객', store_owner:'점주', system_admin:'시스템 관리자',super_admin:'최고관리자'};
     label.textContent = u.name + ' (#' + u.user_id + ') · ' + (roles[u.role] || '역할 미확인') + ' — ' + (u.live_allowed ? '승인' : '미승인');
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -289,7 +302,8 @@ function authenticate(register) {
       byId('auth').hidden = true;
       document.body.classList.add('signed-in');
       const profile = await loadProfile();
-      if (profile.role === 'system_admin') await openSystemView(profile);
+      if (profile.membership_enabled) await openMemberHome(profile);
+      else if (profile.role === 'system_admin') await openSystemView(profile);
       else if (profile.role === 'store_owner') await openOwnerView(profile);
       else await openCustomerView();
       status('로그인했습니다.');
@@ -309,6 +323,7 @@ byId('auth').addEventListener('submit', (event) => {
   authenticate(false);
 });
 byId('register').addEventListener('click', () => {
+  if (!configureMembershipSignup()) return;
   byId('signup-name').value = byId('name').value;
   byId('password').value = '';
   byId('auth').hidden = true;
@@ -328,13 +343,13 @@ byId('signup').addEventListener('submit', (e) => {
   if (password !== byId('signup-confirm').value) { status('비밀번호가 일치하지 않습니다.'); return; }
   perform(async () => {
     try {
-      const r = await request('/api/auth/register', {name, password});
+      const r = await request('/api/auth/register', {name, password, ...membershipSignupPayload()});
       byId('signup').reset();
       byId('signup').hidden = true;
       byId('auth').hidden = false;
       byId('name').value = name;
       byId('password').focus();
-      status('가입 완료! 사용자 ID: ' + r.user_id + ' — 로그인하세요.');
+      status(r.membership_status ? '가입 신청 완료! 사용자 ID: '+r.user_id+' — 로그인하여 승인 상태를 확인하세요.' : '가입 완료! 사용자 ID: ' + r.user_id + ' — 로그인하세요.');
     } finally {
       byId('signup-password').value = '';
       byId('signup-confirm').value = '';
