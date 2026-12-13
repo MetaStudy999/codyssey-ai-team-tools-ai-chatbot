@@ -120,3 +120,9 @@ B71-V05 BLOCKED 유지. 제품 67/67 자체 시험과 승인 원본 육안 비�
 - 새 후보 CI [49059260909](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49059260909): 조회 시점 container/harness/dependencies 3/4 success; regression in_progress. container 실제 로그에서 고정 후보 checkout과 고정 베이스 해시, 이미지 빌드, nonroot UID 10001, HTTP/static, 미인증 거부, 회원가입/로그인/mock chat, 재시작 후 데이터 보존 PASS 확인. dependencies 실제 로그 No known vulnerabilities found(검사 범위 Python 선언 의존성); 전체 OS 보안 검증 아님. 기존 70/70은 0b6eb13 결과이며 새 후보 회귀는 별도 상태로 관리한다.
 - Railway 읽기 전용 점검: 기존 배포 0742aa00-1fed-4082-87ba-aafc116aba8f SLEEPING, 기존 볼륨 500MB /app/data 유지, 연결 소스 mission/b7-1-dev-20261212-01, healthcheck /readyz, 단일 워커 및 복제본, staged 변경 없음. list_variables 응답 valuesRedacted=true. AI_MODE, AI_LIVE_APPROVED, AI_LIVE_MAX_CALLS, AI_LIVE_USER_IDS, AI_API_KEY 등 이름 존재만 확인했으며 값/실제 비용 한도는 미확인. 비밀값 조회·출력이나 설정 변경, 최신 제품 배포, 서비스 깨우기, 추가 유료 API 호출 없음.
 - Docker 기본 이미지 고정 및 해당 컨테이너 자체 시험 완료. 배포 전 mock 모드 확인과 별도 독립 검토/최종 디자인 수락, 실제 API 청구 대조 및 별도 배포 승인 관문 유지. 공식 평가 상태 불변. 새로운 후보 회귀 완료 확인 전 전체 CI 성공으로 표시하지 않는다.
+
+## 고정 이미지 최종 CI 통과 및 AI 모드 확인 (2026-12-13 KST)
+
+- 고정 후보 9a85f930b42c21c1b1f68a7346a4bbdf3338aea5의 CI 49059260909 최종 4/4 success. regression job 150906706481 실제 로그에서 기존 53개 및 추가 17개 시험 모두 OK, 총 70/70 PASS 확인. Docker 기본 이미지 고정과 자체 회귀 검증 완료로 고정한다.
+- 사용자가 Railway Variables 화면에서 AI_MODE=live라고 보고했다. OAuth 도구가 값 자체를 읽은 것은 아니며 다른 비용 제한 설정값은 미확인이다. 이전 승인된 실제 생성 2회는 소진됐다. 기존 서비스의 모드를 변경하거나 깨우지 않고 최신 후보도 배포하지 않았다. 최초 배포 검증은 mock 모드로 제한하도록 권고하며 환경 설정 변경과 배포는 승인된 실행 계획에서만 진행한다.
+- 독립 검토, 최종 디자인 수락, 실제 청구 원장 대조, 최신 제품 배포 및 공식 평가 관문 유지. 기존 백업·복원·DB 전환과 실제 AI 시험은 재수행하지 않는다.
