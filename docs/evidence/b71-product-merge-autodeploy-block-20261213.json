@@ -56,5 +56,42 @@
   },
   "platform_task_id": null,
   "platform_task_id_limitation": "Explicitly accepted by user; custom verification record ID is not a platform task ID; harness ID contract unchanged.",
-  "deployment_authorization": "NOT_AUTHORIZED"
+  "deployment_authorization": "NOT_AUTHORIZED",
+  "product_merge": {
+    "status": "DONE",
+    "frozen_at": "2026-12-13T14:08:39+09:00",
+    "pr_url": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26",
+    "base_branch": "mission/b7-1-dev-20261212-01",
+    "merge_sha": "5593b6b7e19bcf8038d2bbf4a728dffe478d15d2",
+    "merged_at": "2026-12-13T05:08:08Z",
+    "head_sha": "9a85f930b42c21c1b1f68a7346a4bbdf3338aea5",
+    "branch_head_readback": "5593b6b7e19bcf8038d2bbf4a728dffe478d15d2",
+    "candidate_to_merged_comparison": {
+      "ahead_by": 1,
+      "behind_by": 0,
+      "changed_files": 0,
+      "merge_base": "9a85f930b42c21c1b1f68a7346a4bbdf3338aea5",
+      "conclusion": "Identical complete file tree; one merge commit added, no candidate content changes."
+    }
+  },
+  "post_merge": {
+    "recorded_at": "2026-12-13T14:08:39+09:00",
+    "watch_patterns": [
+      "**",
+      "!**"
+    ],
+    "staged": null,
+    "pending_work": [],
+    "latest_deployment": {
+      "id": "3d7f014c-fb81-446c-ab44-dab467c43258",
+      "status": "SLEEPING",
+      "createdAt": "2026-12-13T03:04:30.088Z",
+      "url": null,
+      "failure": null
+    },
+    "latest_deployment_source_sha": "1ff9be11dd838aa0f478f6f99396f953290065bb",
+    "deployment_history": "Latest 5 deployments read after product merge; no new deployment, previous deployment preserved.",
+    "railway_deployment": "NOT_EXECUTED",
+    "railway_deployment_authorization": "NOT_AUTHORIZED"
+  }
 }
