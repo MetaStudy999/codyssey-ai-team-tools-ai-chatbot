@@ -8,7 +8,8 @@ from fastapi import Header, Path as ApiPath, Query, Request
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, StrictInt, StringConstraints, model_validator
 
 from .auth import Auth
-from .store import connect, is_admin
+from .store import connect, is_admin, is_store_owner
+from .membership import ensure_store_access
 from .shops import shop_for_owner
 
 PositiveId = Annotated[StrictInt, Field(gt=0, le=9223372036854775807)]
@@ -139,7 +140,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
         return Auth(db).require_user(session_token(authorization))
 
     def owner(db, uid):
-        if not settings.admin_managed or is_admin(db, uid):
+        if not settings.admin_managed or is_admin(db, uid) or not is_store_owner(db, uid):
             return None
         return shop_for_owner(db, uid)
 
@@ -188,6 +189,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             uid = user(db, authorization)
             if not store_exists(db, sid):
                 return error(request, "STORE_NOT_FOUND", 404)
+            ensure_store_access(db, uid, sid)
             key = str(body.request_key)
             raw = json.dumps(body.model_dump(mode="json"), ensure_ascii=False, sort_keys=True)
             existing = db.execute("SELECT " + REQUEST_COLUMNS + ",payload FROM store_requests "

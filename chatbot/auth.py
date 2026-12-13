@@ -2,6 +2,11 @@ import hashlib
 import hmac
 import secrets
 import time
+from contextlib import nullcontext
+
+
+class AccountStateError(PermissionError):
+    pass
 
 
 class Auth:
@@ -19,7 +24,7 @@ class Auth:
     def _token_hash(token):
         return hashlib.sha256(token.encode('utf-8')).hexdigest()
 
-    def register(self, name, password):
+    def register(self, name, password, *, manage_transaction=True):
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 64:
             raise ValueError('invalid name')
         if not isinstance(password, str) or not 12 <= len(password) <= 128:
@@ -27,7 +32,7 @@ class Auth:
         salt = secrets.token_bytes(16)
         rounds = 600000
         digest = self._derive(password, salt, rounds)
-        with self.db:
+        with self.db if manage_transaction else nullcontext():
             uid = self.db.execute('INSERT INTO users(name) VALUES (?)', (name.strip(),)).lastrowid
             self.db.execute('INSERT INTO credentials VALUES (?, ?, ?, ?)',
                             (uid, salt, digest, rounds))
@@ -50,7 +55,7 @@ class Auth:
                             (self._token_hash(token), uid, self.clock() + self.ttl))
         return token
 
-    def require_user(self, token):
+    def require_user(self, token, *, allow_pending=False):
         if not isinstance(token, str) or not 1 <= len(token) <= 128:
             raise PermissionError('authentication required')
         if not token.isascii():
@@ -59,9 +64,12 @@ class Auth:
                               (self._token_hash(token),)).fetchone()
         if row is None or self.clock() >= row[1]:
             raise PermissionError('authentication required')
+        member = self.db.execute('SELECT status FROM member_accounts WHERE user_id=?', (row[0],)).fetchone()
+        if member and member != ('approved',) and not allow_pending:
+            raise AccountStateError('ACCOUNT_NOT_APPROVED')
         return row[0]
 
     def logout(self, token):
-        self.require_user(token)
+        self.require_user(token, allow_pending=True)
         with self.db:
             self.db.execute('DELETE FROM sessions WHERE token_hash=?', (self._token_hash(token),))

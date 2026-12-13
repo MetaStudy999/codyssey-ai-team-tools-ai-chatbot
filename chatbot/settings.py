@@ -21,8 +21,14 @@ class Settings:
     live_user_ids: tuple[int, ...] = ()
     admin_managed: bool = False
     admin_setup_token: str = field(default="", repr=False)
+    membership_enabled: bool = False
+    demo_mode: bool = False
 
     def __post_init__(self):
+        if self.membership_enabled and not self.admin_managed:
+            raise ValueError('Membership requires CHAT_ADMIN_MANAGED=YES')
+        if self.demo_mode and self.mode != 'mock':
+            raise ValueError('Demo accounts require AI_MODE=mock')
         if self.mode not in {"mock", "live"}:
             raise ValueError("AI_MODE must be mock or live")
         if not math.isfinite(self.deadline) or not 0 < self.deadline <= 30:
@@ -81,6 +87,8 @@ class Settings:
             live_user_ids=user_ids,
             admin_managed=managed,
             admin_setup_token=config.get("CHAT_ADMIN_SETUP_TOKEN") or "",
+            membership_enabled=config.get('MEMBERSHIP_ENABLED') == 'YES',
+            demo_mode=config.get('APP_ENV') in {'demo', 'test'},
             deadline=deadline,
             endpoint=config.get("AI_API_URL") or "",
             model=config.get("AI_MODEL") or "",

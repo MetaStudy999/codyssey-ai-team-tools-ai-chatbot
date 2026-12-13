@@ -16,6 +16,8 @@
   <script src="/system-admin.js" defer></script>
   <link rel="stylesheet" href="/business.css">
   <script src="/business.js" defer></script>
+  <link rel="stylesheet" href="/members.css">
+  <script src="/members.js" defer></script>
 </head>
 <body>
   <main id="app-shell">
@@ -32,7 +34,14 @@
       <button type="button" id="register">회원가입</button>
     </form>
     <form id="signup" hidden>
-      <h2>회원가입</h2>
+      <h2 id="signup-title">회원가입</h2>
+      <fieldset id="signup-types" hidden><legend>가입 유형</legend>
+        <label for="signup-role">회원 유형</label><select id="signup-role"><option value="customer">고객 가입</option><option value="store_owner">점주 가입</option><option value="system_admin">시스템 관리자 가입 신청</option></select>
+        <p id="signup-approver"></p>
+        <div id="signup-store-fields"><label for="signup-store">가입할 매장</label><select id="signup-store"><option value="">매장을 선택하세요</option></select><button id="signup-stores-more" type="button" hidden>매장 더 보기</button></div>
+        <div id="signup-owner-fields" hidden><label for="signup-store-name">매장 이름</label><input id="signup-store-name" maxlength="100"><label for="signup-store-description">매장 소개</label><textarea id="signup-store-description" maxlength="1000"></textarea></div>
+        <div id="signup-system-fields" hidden><label for="signup-reason">신청 사유</label><textarea id="signup-reason" maxlength="500"></textarea></div>
+      </fieldset>
       <label for="signup-name">사용자 이름</label>
       <input id="signup-name" autocomplete="username" required maxlength="64">
       <label for="signup-password">비밀번호 (12자 이상)</label>

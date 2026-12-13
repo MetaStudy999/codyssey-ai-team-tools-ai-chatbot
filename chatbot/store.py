@@ -78,6 +78,31 @@ CREATE TABLE IF NOT EXISTS chat_submissions (
     chat_id INTEGER NOT NULL REFERENCES chats(id),
     PRIMARY KEY (user_id, submission_id)
 );
+CREATE TABLE IF NOT EXISTS member_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS member_accounts (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    role TEXT NOT NULL CHECK(role IN ('customer','store_owner','system_admin','super_admin')),
+    status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected','suspended')),
+    store_id INTEGER REFERENCES stores(id), display_name TEXT NOT NULL DEFAULT '',
+    legacy INTEGER NOT NULL DEFAULT 0 CHECK(legacy IN (0,1)),
+    revision INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS member_requests (
+    id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+    requested_role TEXT NOT NULL CHECK(requested_role IN ('customer','store_owner','system_admin')),
+    store_id INTEGER REFERENCES stores(id), store_name TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL CHECK(state IN ('pending','approved','rejected')),
+    created_at TEXT NOT NULL, decided_at TEXT, decided_by INTEGER REFERENCES users(id),
+    decision_reason TEXT NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS member_one_pending ON member_requests(user_id) WHERE state='pending';
+CREATE TABLE IF NOT EXISTS member_audit (
+    id INTEGER PRIMARY KEY, actor_id INTEGER NOT NULL REFERENCES users(id),
+    target_id INTEGER NOT NULL REFERENCES users(id), action TEXT NOT NULL,
+    previous TEXT NOT NULL, current TEXT NOT NULL, reason TEXT NOT NULL,
+    request_id TEXT NOT NULL, created_at TEXT NOT NULL
+);
 """
 
 
@@ -160,7 +185,15 @@ def reserve_live_call(path, user_id, limit, managed=False):
 
 
 def is_admin(db, uid):
+    member = db.execute("SELECT role,status FROM member_accounts WHERE user_id=?", (uid,)).fetchone()
+    if member:
+        return member[1] == 'approved' and member[0] in ('system_admin', 'super_admin')
     return db.execute("SELECT user_id FROM admin_owner WHERE singleton=1").fetchone() == (uid,)
+
+
+def is_store_owner(db, uid):
+    member = db.execute("SELECT role,status FROM member_accounts WHERE user_id=?", (uid,)).fetchone()
+    return member is None or member == ('store_owner', 'approved')
 
 
 def effective_cap(db, hard_cap):
