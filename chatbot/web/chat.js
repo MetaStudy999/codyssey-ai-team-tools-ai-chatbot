@@ -39,6 +39,7 @@ async function request(path, body, authenticated = false, method = body === unde
 }
 
 function reset() {
+  if (typeof clearApiCatalog === 'function') clearApiCatalog();
   clearMemberViews();
   token = '';
   pending = null;
@@ -105,7 +106,7 @@ function showError(error) {
     CHAT_IN_PROGRESS: '이 계정에서 이전 질문을 처리 중입니다. 잠시 후 다시 보내세요.',
     SUBMISSION_CONFLICT: '질문을 변경한 후 다시 보내세요.',
   };
-  if (error.message === 'AUTH_REQUIRED' || error.message === 'ACCOUNT_NOT_APPROVED' || error.message === 'OWNER_FORBIDDEN' || (error.message === 'ADMIN_FORBIDDEN' && currentProfile?.role === 'system_admin')) reset();
+  if (error.message === 'AUTH_REQUIRED' || error.message === 'ACCOUNT_NOT_APPROVED' || error.message === 'OWNER_FORBIDDEN' || (error.message === 'ADMIN_FORBIDDEN' && ['system_admin','super_admin'].includes(currentProfile?.role))) reset();
   let message = Object.hasOwn(messages, error.message)
     ? messages[error.message]
     : '응답을 확인하지 못했습니다. 연결을 확인한 후 같은 질문을 다시 보내세요.';
@@ -118,6 +119,7 @@ function setBusy(value) {
   busy = value;
   for (const button of document.querySelectorAll('button')) button.disabled = value;
   byId('store-select').disabled = value;
+  for (const el of document.querySelectorAll('#api-catalog-panel input,#api-catalog-panel select')) el.disabled = value;
   for (const el of document.querySelectorAll('#member-management-panel input,#member-management-panel select,#member-management-panel textarea,#member-profile-panel input,#member-profile-panel select,#member-profile-panel textarea')) el.disabled = value;
   for (const el of document.querySelectorAll('#customer-business-panel input,#customer-business-panel textarea,#customer-business-panel select,#share-store,#owner-notice input,#owner-notice textarea,#owner-notice select,#owner-contact-form input')) el.disabled = value;
   byId('question').readOnly = value;
@@ -306,7 +308,8 @@ function authenticate(register) {
       else if (profile.role === 'system_admin') await openSystemView(profile);
       else if (profile.role === 'store_owner') await openOwnerView(profile);
       else await openCustomerView();
-      status('로그인했습니다.');
+      const destinationMessage = typeof openRequestedApiCatalog === 'function' ? await openRequestedApiCatalog(profile) : '';
+      status('로그인했습니다.' + (destinationMessage ? ' '+destinationMessage : ''));
     } catch (error) {
       // Loading a role view can fail after authentication succeeded. Keep a
       // usable sign-in form instead of leaving an empty or partial workspace.

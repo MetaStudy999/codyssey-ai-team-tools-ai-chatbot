@@ -18,6 +18,7 @@ document.querySelector('#app-shell').insertAdjacentHTML('beforeend',`
 <section id="member-profile-panel" class="member-main" hidden aria-labelledby="member-profile-title"><h2 id="member-profile-title" tabindex="-1">내 회원정보 수정</h2><div id="member-profile-forms"></div><button id="member-profile-back" type="button">내 업무 화면으로</button></section>`);
 
 function hideMemberWorkspaces(){
+  if(typeof hideApiCatalog==='function')hideApiCatalog();
   for(const id of ['chat','owner-dashboard','system-dashboard','super-dashboard','membership-pending','member-management-panel','member-profile-panel'])byId(id).hidden=true;
 }
 function clearMemberViews(){
@@ -42,7 +43,7 @@ async function openMemberHome(profile){
   else if(profile.role==='store_owner')await openOwnerView(profile);
   else await openCustomerView();
 }
-async function memberGoHome(){const p=await loadProfile();await openMemberHome(p);}
+async function memberGoHome(){const p=await loadProfile();await openMemberHome(p);if(typeof openRequestedApiCatalog==='function')await openRequestedApiCatalog(p);}
 async function memberLogout(){await request('/api/auth/logout',{},true);reset();status('로그아웃했습니다.');}
 for(const id of ['member-pending-logout','super-logout'])byId(id).addEventListener('click',()=>perform(memberLogout));
 for(const id of ['member-back','member-profile-back'])byId(id).addEventListener('click',()=>perform(memberGoHome));
