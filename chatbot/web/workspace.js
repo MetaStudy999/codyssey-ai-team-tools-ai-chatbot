@@ -104,6 +104,7 @@ function workspaceReset(){
 function workspaceMount(profile){
   if(!profile)return;
   const role=profile.role;
+  if(profile.membership_enabled)applyRoleTheme(role);
   document.body.classList.add('workspace-ready');byId('workspace-header').hidden=false;byId('workspace-error').hidden=true;
   byId('workspace-account').textContent=(profile.display_name||profile.name)+' · '+(workspaceRoleNames[role]||'회원');
   let side=profile.membership_enabled&&profile.membership_status!=='approved'?byId('workspace-pending-sidebar'):
