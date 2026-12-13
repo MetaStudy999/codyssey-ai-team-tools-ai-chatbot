@@ -78,3 +78,7 @@ ChatGPT가 직접 설계·코드 작성·자체 검증·PR을 수행한다. Code
 ## 평가 답변·근거 및 발표 원고 최신화 (2026-12-13 KST)
 
 최신 후보 9a85f93 기준 평가 답변·근거·현장 안내 각 47개 및 발표 원고를 갱신하고 GitHub readback 확인. 공식 평가 원문, 후보 추적 상태 29/47 로컬·모의 PASS / 18 NOT_VERIFIED 및 사용자 구술 판정은 변경하지 않았다. [평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [발표 원고](docs/presentation/B71-MCP-DEMO-20261213.md). 독립 검증 경로 미확보, WSL 실행기 목록 FRESH_TEAM_PROJECT_NOT_CONFIGURED. 최신 독립 검토는 PROMPTS.md 지시문대로 별도 환경에서 수행해야 한다. 사용자 요청에 따라 승인된 범위 내 연속 진행하며 별도 권한·결정이 필요한 경우에만 요청. 제품 병합·배포 승인 및 독립 검증 관문 유지.
+
+## 독립 검증 Cloud 요청 경로 및 환경 차단 확인 (2026-12-13 KST)
+
+PR #26의 고정 후보 9a85f93에 GitHub @codex 독립 읽기 전용 검증 요청 1회 등록([요청](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665130719)). [실제 Codex 봇 응답](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665132630)은 저장소용 Cloud 환경 생성을 요구했다. Cloud 작업 시작·결과 없음, V01~V05 독립 검증 미완료. 사용자가 환경을 생성한 뒤 같은 고정 후보의 요청과 결과를 확인한다. 기존 자체 검증 및 디자인 승인은 완료 고정. 기존 제품 PR 병합 기록은 확인했으나 실제 팀원별 10개 유의미한 커밋은 미검증. 최신 제품 병합·배포는 별도 승인, 신규 API 호출 금지. [상세 기록](harness/records/B71-release-readiness.md).
