@@ -1,5 +1,5 @@
-# Candidate deployment image; validate build and pin the base digest before release.
-FROM python:3.12-slim
+# Base digest observed in the successful B7-1 candidate container CI (49048885882).
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     AI_MODE=mock CHAT_DB_PATH=/app/data/chatbot.sqlite3 PORT=8000
 WORKDIR /app
