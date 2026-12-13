@@ -112,6 +112,8 @@ class WorkspaceBrowserTests(unittest.TestCase):
 
     def test_forbidden_refreshes_role_without_logging_out_valid_session(self):
         p=self.page;self.login('시스템')
+        p.locator('#workspace-navigation [data-system-view="users"]').click()
+        expect(p.locator('#membership-list .member-card').first).to_be_visible()
         p.locator('#workspace-navigation').get_by_role('button',name='API 목록',exact=True).click()
         expect(p.locator('#api-count')).to_have_text('36개')
         with connect(self.path) as db:
@@ -122,6 +124,7 @@ class WorkspaceBrowserTests(unittest.TestCase):
             expect(p.locator('#auth')).to_be_hidden()
             expect(p.locator('#api-catalog-panel')).to_be_hidden()
             self.assertEqual(p.locator('#api-groups tbody tr').count(),0)
+            self.assertEqual(p.locator('#membership-list').locator('li').count(),0)
         finally:
             with connect(self.path) as db:
                 db.execute("UPDATE member_accounts SET status='approved' WHERE user_id=?",(self.ids['system_admin'],))

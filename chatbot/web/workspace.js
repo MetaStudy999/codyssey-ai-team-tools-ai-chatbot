@@ -12,8 +12,10 @@ byId('app-shell').insertAdjacentHTML('afterbegin',`
  <section id="workspace-session-warning" role="region" aria-label="로그인 만료 안내" hidden><p id="workspace-session-message"></p><button id="workspace-extend" type="button">로그인 유지</button></section>
  <section id="workspace-error" hidden><h2>화면을 불러오지 못했습니다.</h2><p>로그인 상태는 유지 중입니다. 연결 상태를 확인하고 다시 시도하세요.</p><button id="workspace-retry" type="button">업무 화면 다시 불러오기</button></section>`);
 const workspaceSizeObserver=new ResizeObserver(()=>{
+  const messages=byId('messages'),follow=messages.scrollHeight-messages.clientHeight-messages.scrollTop<3;
   const height=byId('workspace-header').getBoundingClientRect().height+byId('workspace-session-warning').getBoundingClientRect().height+Math.max(0,byId('status').getBoundingClientRect().height-36);
   document.documentElement.style.setProperty('--workspace-extra-height',height+'px');
+  if(follow)messages.scrollTop=messages.scrollHeight;
 });
 for(const id of ['workspace-header','workspace-session-warning','status'])workspaceSizeObserver.observe(byId(id));
 
@@ -188,7 +190,7 @@ function workspaceFailure(error){
 byId('workspace-retry').addEventListener('click',()=>perform(async()=>{const p=await loadProfile();workspaceMount(p);await workspaceNavigate(location.hash.slice(1)||'home');}));
 async function workspaceRefreshAccess(){
   if(workspaceAccessRefreshing)return;workspaceAccessRefreshing=true;
-  clearApiCatalog();hideMemberWorkspaces();clearOwnerView();clearSystemView();
+  clearApiCatalog();hideMemberWorkspaces();clearOwnerView();clearSystemView();clearMemberViews();clearCustomerBusiness();byId('history').replaceChildren();
   try{const p=await loadProfile();workspaceMount(p);await workspaceNavigate('home');status('현재 회원 상태와 권한에 맞는 화면으로 이동했습니다.');}
   catch(e){if(e.message==='AUTH_REQUIRED')showError(e);else workspaceFailure(e);}
   finally{workspaceAccessRefreshing=false;}
