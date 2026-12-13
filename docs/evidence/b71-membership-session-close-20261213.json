@@ -1,0 +1,9 @@
+{
+  "api_test_sessions_logged_out": {
+    "super_admin": 204,
+    "system_admin": 204,
+    "store_owner": 204,
+    "customer": 204
+  },
+  "browser_highest_operator_session": "retained for user review"
+}
