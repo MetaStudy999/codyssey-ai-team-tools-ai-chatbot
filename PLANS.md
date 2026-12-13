@@ -82,3 +82,7 @@ ChatGPT가 직접 설계·코드 작성·자체 검증·PR을 수행한다. Code
 ## 독립 검증 Cloud 요청 경로 및 환경 차단 확인 (2026-12-13 KST)
 
 PR #26의 고정 후보 9a85f93에 GitHub @codex 독립 읽기 전용 검증 요청 1회 등록([요청](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665130719)). [실제 Codex 봇 응답](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26#issuecomment-7665132630)은 저장소용 Cloud 환경 생성을 요구했다. Cloud 작업 시작·결과 없음, V01~V05 독립 검증 미완료. 사용자가 환경을 생성한 뒤 같은 고정 후보의 요청과 결과를 확인한다. 기존 자체 검증 및 디자인 승인은 완료 고정. 기존 제품 PR 병합 기록은 확인했으나 실제 팀원별 10개 유의미한 커밋은 미검증. 최신 제품 병합·배포는 별도 승인, 신규 API 호출 금지. [상세 기록](harness/records/B71-release-readiness.md).
+
+## Cloud 환경 생성 후 독립 검증 재요청 결과 (2026-12-13 KST)
+
+사용자 환경 생성 완료 보고 후 PR #26 독립 검증 재요청 7665949467, Codex 봇 7665951049가 환경 필요 오류를 다시 반환. 최신 공식 안내상 기존 GitHub 연동은 Legacy Cloud를 이용한다. 새로 게시한 환경에서 직접 작업을 시작하는 방법을 권고하되 실제 환경 유형/연결은 미확인. 독립 검증 BLOCKED, 동일 댓글 재요청 반복 금지, 기존 승인 및 배포 관문 유지. [상세 기록](harness/records/B71-release-readiness.md).
