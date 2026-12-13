@@ -97,3 +97,12 @@ L01~L02가 기존 2회 probe의 범위다. L03~L08은 추가 승인 전 호출�
 
 ## 결론 및 다음 작업
 B71-V05 BLOCKED 유지. 제품 67/67 자체 시험과 승인 원본 육안 비교 완료, 독립 실행/실 AI/백업·복원/배포/공식 인수 미완료. 배포 브랜치와 제품 PR을 병합하지 않는다. 다음 작업은 Codex Cloud 실제 작업 ID 확보 및 기존 승인 조건 대조, 안전한 시험 배포를 위한 승인된 백업·복원 증거 확보이다. 제품과 교안/공식 평가 원문 및 승인 디자인은 변경하지 않았다.
+
+## 최신 후보 배포 전 재점검 (2026-12-13 KST)
+
+- PR #26 head 0b6eb1386966d4b38b6bf002c22b10dee7314a81, base d27dd4c3b42ca25d4e1794ce3858c1cb173c3dca, open/draft/unmerged, mergeable 표시, 제출된 리뷰 0건. 변경 파일 6개. 해당 head의 PR CI 49048885882 completed/success, dependencies/container/regression/harness 4/4 success. 제품·접근성 70/70은 기존 실제 로그 확인 결과다. 자체 CI를 독립 검토로 환산하지 않는다.
+- Railway 읽기 전용 확인: 기존 배포 0742aa00-1fed-4082-87ba-aafc116aba8f, ee944ca71a5f29be5340b05b28f61bcf3eace336, 11:27 SUCCESS 이후 다시 SLEEPING, 롤백 가능 표시. 연결 브랜치 mission/b7-1-dev-20261212-01. 기존 볼륨 dd8343dc-145a-4871-bfbf-4361908b0ea0, /app/data, 500MB, iad. 단일 복제본·워커, /readyz, CPU 0.5, 메모리 500000000 bytes, 기존 권한 초기화 후 uid 10001 기동 명령 유지. 보류 설정 없음. 변수 이름만 조회, 실제 AI_MODE·비밀값·비용 상한의 설정값 미확인. 최신 후보 배포 및 설정 변경 없음.
+- 기존 배포와 후보 chatbot/store.py blob 각각 2cd02712f431e96035c59876dbcbe90e17a52c0c 및 6306fbddc58bfd54aa5cf1fec484d4050daa19d1. 기존 9개 테이블에 stores, store_catalogs, store_chat_context, store_requests를 IF NOT EXISTS로 추가한다. 기존 테이블 삭제/변경 구문 없음. 격리 MCP에서 실제 기존 스키마와 합성 데이터(9개 테이블 각 1행)를 사용하여 최신 store.initialize를 두 차례 실행했다. 후보 store.py Git blob 해시 일치, 기존 행/열 정의 보존, 신규 4개 테이블, 외래키·무결성 모두 PASS. 시험 스크립트 scripts/b71_legacy_upgrade_check.py SHA-256 73301f42b5220bc1248b9b42263d4c3bba97e8e4f66b2b221e1b8ed80303a009; 실행 uc1_c87547b614fa43ee9da608c6b6229cd5 종료 0. 첫 명령은 개별 인자 길이 제한으로 접수되지 않았으며 정상 파일 등록 방식으로 별도 실행했다. 실제 백업을 최신 스키마로 전환하는 시험은 아직 수행하지 않았다.
+- 사용자 실행 보고: 실제 AI 생성 2/2, 135 tokens, 예상 비용 USD 0.0000231, 제3회 차단; SQLite 논리 백업 및 별도 복원 7/7 PASS, 9개 테이블. 실제 청구 원장 미대조. [상세 증거](B71-ACCESSIBILITY-PRESENTATION-20261213.md). 추가 유료 생성 금지.
+- 남은 출시 조건: 독립 리뷰/V01~V05, 최종 디자인 수락, 실제 백업 복사본 후보 스키마 전환(운영 DB 미변경), 후보 Dockerfile의 가변 베이스 태그 python:3.12-slim에 대한 릴리스용 digest 고정 검토(기존 Dockerfile 자체 주석 요구), 배포 시 실제 AI 모드를 mock으로 안전하게 유지할 설정 확인 및 별도 승인. 현재 후보의 코드·설정값·공식 평가 상태·승인 디자인은 변경하지 않았다. 모의 환경과 실제 공개 환경 시험을 구분한다.
+- 결론: 배포 전 자체 기술 확인 일부 완료. V05 BLOCKED 및 최신 제품 병합/배포 금지 유지. 공개 서비스에서의 최신 후보 시험, 전체 AI 품질, 실제 과금 대조, 사용자 최종 인수는 미완료.
