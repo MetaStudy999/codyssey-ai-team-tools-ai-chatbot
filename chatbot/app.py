@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from .auth import Auth
 from .business import register_business_routes, prompt_context, store_exists
 from .admin_overview import register_admin_overview
+from .api_catalog import register_api_catalog
 from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
 from .shops import register_shop_routes, shop_for_owner
@@ -199,6 +200,14 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     @app.get('/members.css', include_in_schema=False)
     def members_style():
         return FileResponse(WEB / 'members.css', media_type='text/css')
+
+    @app.get('/api-catalog.js', include_in_schema=False)
+    def api_catalog_script():
+        return FileResponse(WEB / 'api-catalog.js', media_type='text/javascript')
+
+    @app.get('/api-catalog.css', include_in_schema=False)
+    def api_catalog_style():
+        return FileResponse(WEB / 'api-catalog.css', media_type='text/css')
 
     @app.get("/readyz")
     def ready():
@@ -418,4 +427,5 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     register_admin_overview(app, path, settings, session_token, error)
     register_membership_routes(app, path, settings, session_token, error)
     register_business_routes(app, path, settings, session_token, error, event)
+    register_api_catalog(app, path, settings, session_token, error)
     return app

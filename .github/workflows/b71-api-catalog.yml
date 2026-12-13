@@ -1,0 +1,40 @@
+name: B7-1 API catalogue documentation and UI
+on:
+  pull_request:
+    branches: [mission/b7-1-dev-20261212-01]
+    paths:
+      - 'chatbot/**'
+      - 'tests/**'
+      - '.github/workflows/b71-api-catalog.yml'
+permissions:
+  contents: read
+jobs:
+  api-catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AI_MODE: mock
+      B71_EVIDENCE_DIR: /tmp/b71-api-catalog-evidence
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install pinned isolated dependencies
+        run: |
+          python3 -m venv /tmp/b71-api-catalog
+          /tmp/b71-api-catalog/bin/pip install -r requirements.txt playwright==1.58.0
+          /tmp/b71-api-catalog/bin/pip check
+          /tmp/b71-api-catalog/bin/python -m playwright install --with-deps chromium
+      - name: Documentation coverage, access and no business side effects
+        run: /tmp/b71-api-catalog/bin/python -m unittest discover -s tests -p test_api_catalog.py -v
+      - name: Actual Chromium catalogue workflows and mobile keyboard checks
+        run: /tmp/b71-api-catalog/bin/python -m unittest discover -s tests -p test_api_catalog_browser.py -v
+      - name: Upload synthetic documentation screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: b71-api-catalog-evidence
+          path: /tmp/b71-api-catalog-evidence/*.png
+          if-no-files-found: warn
+          retention-days: 14
