@@ -1,0 +1,41 @@
+name: B7-1 customer screen verification
+on:
+  pull_request:
+    branches:
+      - feat/b71-store-access-foundation-20261213
+      - mission/b7-1-dev-20261212-01
+    paths:
+      - 'chatbot/**'
+      - 'tests/**'
+      - '.github/workflows/b71-customer-screen.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned app and browser dependencies
+        run: |
+          python3 -m venv /tmp/b71-customer
+          /tmp/b71-customer/bin/pip install -r requirements.txt playwright==1.58.0
+          /tmp/b71-customer/bin/python -m playwright install --with-deps chromium
+      - name: API and Chromium regression with temporary SQLite and mock AI
+        env:
+          B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-customer-evidence
+          AI_MODE: mock
+        run: |
+          for pattern in test_store_access.py test_account_admin.py test_app.py test_live_guard.py test_live_transport.py test_browser.py; do
+            /tmp/b71-customer/bin/python -m unittest discover -s tests -p "$pattern" -v || exit 1
+          done
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: b71-customer-browser-evidence
+          path: ${{ runner.temp }}/b71-customer-evidence/*.png
+          if-no-files-found: warn
+          retention-days: 14

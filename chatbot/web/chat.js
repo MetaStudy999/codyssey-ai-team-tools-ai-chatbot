@@ -7,6 +7,9 @@ let token = '';
 let busy = false;
 let pending = null;
 let nextMember = null;
+let stores = [];
+let nextStore = null;
+let currentProfile = null;
 
 class RequestError extends Error {
   constructor(code, requestId, retryAfter) {
@@ -16,12 +19,12 @@ class RequestError extends Error {
   }
 }
 
-async function request(path, body, authenticated = false) {
+async function request(path, body, authenticated = false, method = body === undefined ? 'GET' : 'POST') {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (authenticated) headers.Authorization = 'Bearer ' + token;
   const response = await fetch(path, {
-    method: body === undefined ? 'GET' : 'POST',
+    method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store',
@@ -38,6 +41,12 @@ async function request(path, body, authenticated = false) {
 function reset() {
   token = '';
   pending = null;
+  currentProfile = null;
+  clearCustomerBusiness();
+  clearOwnerView();
+  clearSystemView();
+  byId('system-return').hidden = true;
+  byId('owner-return').hidden = true;
   byId('chat').hidden = true;
   byId('signup').hidden = true;
   byId('admin').hidden = true;
@@ -46,6 +55,14 @@ function reset() {
   byId('members').replaceChildren();
   byId('setup-token').value = '';
   nextMember = null;
+  stores = [];
+  nextStore = null;
+  renderStores();
+  document.body.classList.remove('signed-in');
+  document.querySelector('.account-card').open = false;
+  setNavigation(false);
+  byId('service-notice').hidden = true;
+  byId('mode-label').textContent = '연결 확인 중';
   byId('auth').hidden = false;
   byId('history').replaceChildren();
   byId('question').value = '';
@@ -56,6 +73,10 @@ function reset() {
 function showError(error) {
   const messages = {
     ADMIN_FORBIDDEN: '관리자 권한 또는 설정 코드를 확인하세요.',
+    OWNER_FORBIDDEN: '점주 권한을 확인할 수 없습니다. 다시 로그인하세요.',
+    STORE_OWNER_ROLE_CONFLICT: '관리자 계정은 점주로 배정할 수 없습니다.',
+    STORE_OWNER_ALREADY_ASSIGNED: '이미 매장이 배정된 회원입니다.',
+    STORE_NOT_FOUND:'매장을 확인하세요.', STORE_SHARE_REQUIRED:'매장 상담 공유에 동의해야 합니다.', CATALOG_CONFLICT:'다른 변경이 있습니다. 메뉴를 다시 열어 최신 정보를 확인하세요.', REQUEST_CONFLICT:'동일 요청 번호에 다른 정보가 있습니다.', RESERVATION_TIME_INVALID:'현재부터 90일 이내의 미래 시간을 선택하세요.', MENU_UNAVAILABLE:'현재 주문할 수 없는 메뉴입니다.', PRICE_CHANGED:'가격이 변경되었습니다. 주문 화면을 다시 열어 확인하세요.', REQUEST_NOT_FOUND:'신청 내역을 찾을 수 없습니다.', REQUEST_STATE_CONFLICT:'이미 처리된 신청입니다. 목록을 다시 확인하세요.',
     ADMIN_ALREADY_CLAIMED: '최초 관리자가 이미 등록되어 있습니다.',
     ADMIN_CAP_EXCEEDED: '서버에서 승인한 최대 호출 수를 넘을 수 없습니다.',
     USER_NOT_FOUND: '회원이 존재하지 않습니다.',
@@ -72,7 +93,7 @@ function showError(error) {
     CHAT_IN_PROGRESS: '이 계정에서 이전 질문을 처리 중입니다. 잠시 후 다시 보내세요.',
     SUBMISSION_CONFLICT: '질문을 변경한 후 다시 보내세요.',
   };
-  if (error.message === 'AUTH_REQUIRED') reset();
+  if (error.message === 'AUTH_REQUIRED' || error.message === 'OWNER_FORBIDDEN' || (error.message === 'ADMIN_FORBIDDEN' && currentProfile?.role === 'system_admin')) reset();
   let message = Object.hasOwn(messages, error.message)
     ? messages[error.message]
     : '응답을 확인하지 못했습니다. 연결을 확인한 후 같은 질문을 다시 보내세요.';
@@ -84,7 +105,12 @@ function showError(error) {
 function setBusy(value) {
   busy = value;
   for (const button of document.querySelectorAll('button')) button.disabled = value;
+  byId('store-select').disabled = value;
+  for (const el of document.querySelectorAll('#customer-business-panel input,#customer-business-panel textarea,#customer-business-panel select,#share-store,#owner-notice input,#owner-notice textarea,#owner-notice select,#owner-contact-form input')) el.disabled = value;
   byId('question').readOnly = value;
+  byId('owner-name').readOnly = value;
+  byId('owner-description').readOnly = value;
+  for (const el of document.querySelectorAll('#system-store-form input, #system-store-form textarea, #limit')) el.readOnly = value;
 }
 
 async function perform(action, nextFocus) {
@@ -96,7 +122,7 @@ async function perform(action, nextFocus) {
     showError(error);
   } finally {
     setBusy(false);
-    if (nextFocus && token) byId(nextFocus).focus();
+    if (nextFocus && token && !byId('chat').hidden) byId(nextFocus).focus();
   }
 }
 
@@ -107,17 +133,99 @@ function showChat(row) {
   const time = document.createElement('time');
   time.dateTime = row.created_at;
   time.textContent = dateFormat.format(new Date(row.created_at));
-  const question = document.createElement('p');
-  question.textContent = '질문: ' + row.question;
-  const answer = document.createElement('p');
-  answer.textContent = '응답: ' + row.answer;
-  item.append(time, question, answer);
+  const bubble = (text, kind, label) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'message-row ' + kind;
+    const avatar = document.createElement('span');
+    avatar.className = 'message-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = kind === 'user' ? '나' : 'AI';
+    const content = document.createElement('p');
+    content.className = 'message-bubble';
+    content.setAttribute('aria-label', label);
+    content.textContent = text;
+    wrap.append(avatar, content);
+    return wrap;
+  };
+  item.append(bubble(row.question, 'user', '질문'), bubble(row.answer, 'assistant', '응답'), time);
   byId('history').append(item);
   byId('empty').hidden = true;
+  byId('messages').scrollTop = byId('messages').scrollHeight;
 }
 
+function setNavigation(open) {
+  byId('sidebar').classList.toggle('mobile-open', open);
+  byId('nav-toggle').setAttribute('aria-expanded', String(open));
+  byId('nav-toggle').setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+}
+function updateStore() {
+  const selected = stores.find(s => String(s.store_id) === byId('store-select').value);
+  byId('store-name').textContent = selected?.name || '등록 매장을 선택하세요';
+  byId('side-store-name').textContent = selected?.name || '매장 선택';
+  byId('header-store-name').textContent = selected?.name || 'Codyssey AI';
+  byId('store-description').textContent = selected ? (selected.description || '등록된 매장 설명이 없습니다.') : '매장 정보가 등록되면 여기에서 확인할 수 있습니다.';
+}
+function renderStores(selected = '') {
+  byId('store-select').replaceChildren(new Option('매장을 선택하세요', ''));
+  for (const shop of stores) byId('store-select').append(new Option(shop.name, String(shop.store_id)));
+  byId('store-select').value = selected;
+  byId('store-more').hidden = nextStore === null;
+  updateStore();
+}
+async function loadStores(after = 0) {
+  const previous = byId('store-select').value;
+  const result = await request('/api/stores?after=' + after, undefined, true);
+  stores = after ? [...stores, ...result.stores] : result.stores;
+  nextStore = result.next_after;
+  renderStores(stores.some(s => String(s.store_id) === previous) ? previous : String(stores[0]?.store_id || ''));
+  await syncCustomerCatalog();
+}
+async function showView(view) {
+  if (!token) return;
+  setNavigation(false);
+  for (const btn of document.querySelectorAll('nav [data-view]')) {
+    if (btn.dataset.view === view) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  }
+  byId('service-notice').hidden = true;
+  byId('customer-business-panel').hidden = true;
+  const notices = {
+    menu: ['메뉴 안내', '매장을 선택하면 등록된 메뉴와 가격을 확인할 수 있습니다.'],
+    calendar: ['예약 안내', '매장을 선택하지 않으면 실제 예약이 생성되지 않습니다.'],
+    bag: ['주문 안내', '매장을 선택하지 않으면 실제 주문이 생성되지 않습니다.'],
+    faq: ['자주 묻는 질문', '매장을 선택하면 등록된 FAQ를 확인할 수 있습니다.'],
+  };
+  if (notices[view]) {
+    byId('service-title').textContent = notices[view][0];
+    byId('service-message').textContent = notices[view][1];
+    byId('service-notice').hidden = false;
+    if (selectedStoreId()) await showCustomerBusiness(view);
+    byId('notice-close').focus();
+  } else if (view === 'store') {
+    byId('store-select').focus();
+    byId('store-info').scrollIntoView({block: 'nearest'});
+  } else byId('question').focus();
+}
+byId('nav-toggle').addEventListener('click', () => setNavigation(!byId('sidebar').classList.contains('mobile-open')));
+byId('store-select').addEventListener('change', () => perform(async () => { updateStore(); await syncCustomerCatalog(); await loadHistory(); }));
+byId('store-more').addEventListener('click', () => perform(() => loadStores(nextStore)));
+byId('notice-close').addEventListener('click', () => perform(() => showView('bot'), 'question'));
+for (const btn of document.querySelectorAll('[data-view]')) btn.addEventListener('click', () => perform(() => showView(btn.dataset.view)));
+for (const btn of document.querySelectorAll('[data-question]')) btn.addEventListener('click', () => {
+  if (!token || busy) return;
+  byId('question').value = btn.dataset.question;
+  byId('question').focus();
+});
+byId('question').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+    event.preventDefault();
+    if (!busy) byId('ask').requestSubmit();
+  }
+});
+
 async function loadHistory() {
-  const rows = await request('/api/me/chats', undefined, true);
+  const scope = chatScope();
+  const rows = await request('/api/me/chats' + (scope ? '?store_id='+scope : ''), undefined, true);
   byId('history').replaceChildren();
   byId('empty').hidden = rows.length > 0;
   for (const row of rows) showChat(row);
@@ -125,13 +233,17 @@ async function loadHistory() {
 
 async function loadProfile() {
   const p = await request('/api/me', undefined, true);
+  currentProfile = p;
+  byId('owner-return').hidden = p.role !== 'store_owner';
+  byId('system-return').hidden = p.role !== 'system_admin';
   byId('profile').textContent = p.name + ' | 사용자 ID: ' + p.user_id + ' | ' +
-    (p.is_admin ? '관리자' : '일반 회원') + ' | ' +
+    (p.is_admin ? '관리자' : p.role === 'store_owner' ? '점주' : '일반 회원') + ' | ' +
     (p.ai_mode === 'live' ? '실제 AI 모드' : '모의 AI 모드') + ' | ' + (p.live_allowed ? '실제 AI 승인됨' : '실제 AI 미승인');
+  byId('mode-label').textContent = p.ai_mode === 'live' ? (p.live_allowed ? '실제 AI 승인' : '실제 AI 미승인') : '모의 AI';
+  if (p.is_admin || p.setup_available) document.querySelector('.account-card').open = true;
   byId('claim').hidden = !p.setup_available;
-  byId('admin').hidden = !p.is_admin;
-  if (p.is_admin) await loadMembers();
-  else byId('members').replaceChildren();
+  if (!p.is_admin) { byId('admin').hidden = true; byId('members').replaceChildren(); }
+  return p;
 }
 async function loadMembers(after = 0) {
   const data = await request('/api/admin/users?after=' + after, undefined, true);
@@ -142,13 +254,16 @@ async function loadMembers(after = 0) {
   for (const u of data.users) {
     const li = document.createElement('li');
     const label = document.createElement('span');
-    label.textContent = u.name + ' (#' + u.user_id + ') — ' + (u.live_allowed ? '승인' : '미승인');
+    const roles = {customer:'고객', store_owner:'점주', system_admin:'시스템 관리자'};
+    label.textContent = u.name + ' (#' + u.user_id + ') · ' + (roles[u.role] || '역할 미확인') + ' — ' + (u.live_allowed ? '승인' : '미승인');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = u.live_allowed ? '승인 해제' : '실제 AI 승인';
     btn.addEventListener('click', () => perform(async () => {
       await request('/api/admin/users/' + u.user_id + '/approval', {allowed: !u.live_allowed}, true);
       await loadProfile();
+      await loadMembers();
+      await refreshSystemOverview();
       status('권한을 변경했습니다.');
     }));
     li.append(label, btn);
@@ -171,9 +286,11 @@ function authenticate(register) {
       const result = await request('/api/auth/login', data);
       token = result.access_token;
       byId('auth').hidden = true;
-      byId('chat').hidden = false;
-      await loadProfile();
-      await loadHistory();
+      document.body.classList.add('signed-in');
+      const profile = await loadProfile();
+      if (profile.role === 'system_admin') await openSystemView(profile);
+      else if (profile.role === 'store_owner') await openOwnerView(profile);
+      else await openCustomerView();
       status('로그인했습니다.');
     } finally {
       byId('password').value = '';
@@ -224,7 +341,8 @@ byId('claim').addEventListener('submit', e => {
   perform(async () => {
     try {
       await request('/api/admin/claim', {setup_token:byId('setup-token').value}, true);
-      await loadProfile();
+      const profile = await loadProfile();
+      await openSystemView(profile);
       status('최초 관리자로 등록되었습니다.');
     } finally { byId('setup-token').value = ''; }
   });
@@ -236,6 +354,7 @@ byId('limit-form').addEventListener('submit', e => {
   perform(async () => {
     await request('/api/admin/limit', {cap:Number(byId('limit').value)}, true);
     await loadMembers();
+    await refreshSystemOverview();
     status('호출 한도를 변경했습니다.');
   });
 });
@@ -257,8 +376,9 @@ byId('ask').addEventListener('submit', (event) => {
     return;
   }
   perform(async () => {
-    if (pending?.question !== question) {
-      pending = { question, submission_id: crypto.randomUUID() };
+    const scope = chatScope();
+    if (pending?.question !== question || (pending?.store_id || null) !== scope) {
+      pending = { question, submission_id: crypto.randomUUID(), ...(scope ? {store_id:scope, share_with_store:true} : {}) };
     }
     status('답변을 기다리는 중입니다.');
     const result = await request('/api/chat', pending, true);

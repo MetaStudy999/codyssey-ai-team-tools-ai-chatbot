@@ -41,6 +41,37 @@ CREATE TABLE IF NOT EXISTS live_call_reservations (
     user_id INTEGER NOT NULL REFERENCES users(id),
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS stores (
+    id INTEGER PRIMARY KEY,
+    owner_user_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+    name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 100),
+    description TEXT NOT NULL DEFAULT '' CHECK(length(description) <= 1000)
+);
+CREATE TABLE IF NOT EXISTS store_catalogs (
+    store_id INTEGER PRIMARY KEY REFERENCES stores(id),
+    revision INTEGER NOT NULL CHECK(revision>0),
+    content TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS store_chat_context (
+    chat_id INTEGER PRIMARY KEY REFERENCES chats(id),
+    store_id INTEGER NOT NULL REFERENCES stores(id)
+);
+CREATE INDEX IF NOT EXISTS store_chat_scope ON store_chat_context(store_id,chat_id);
+CREATE TABLE IF NOT EXISTS store_requests (
+    id INTEGER PRIMARY KEY,
+    store_id INTEGER NOT NULL REFERENCES stores(id),
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    request_key TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('reservation','order')),
+    state TEXT NOT NULL CHECK(state IN ('pending','accepted','rejected','completed','cancelled')),
+    payload TEXT NOT NULL,
+    snapshot TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(user_id,request_key)
+);
+CREATE INDEX IF NOT EXISTS store_requests_shop ON store_requests(store_id,id);
+CREATE INDEX IF NOT EXISTS store_requests_user ON store_requests(user_id,id);
 CREATE TABLE IF NOT EXISTS chat_submissions (
     user_id INTEGER NOT NULL REFERENCES users(id),
     submission_id TEXT NOT NULL,
@@ -72,17 +103,21 @@ class ChatStore:
     def __init__(self, db):
         self.db = db
 
-    def list_for_user(self, user_id, recent=None):
+    def list_for_user(self, user_id, recent=None, store_id=None):
+        args = [user_id, store_id]
+        query = ("SELECT c.id,c.created_at,c.question,c.answer FROM chats c "
+                 "LEFT JOIN store_chat_context sc ON sc.chat_id=c.id "
+                 "WHERE c.user_id=? AND sc.store_id IS ? ")
         if recent is None:
-            return self.db.execute(
-                "SELECT id, created_at, question, answer FROM chats "
-                "WHERE user_id = ? ORDER BY created_at, id", (user_id,),
-            ).fetchall()
-        newest = self.db.execute(
-            "SELECT id, created_at, question, answer FROM chats "
-            "WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?", (user_id, recent),
-        ).fetchall()
+            return self.db.execute(query + "ORDER BY c.created_at,c.id", args).fetchall()
+        newest = self.db.execute(query + "ORDER BY c.created_at DESC,c.id DESC LIMIT ?",
+                                 [*args, recent]).fetchall()
         return list(reversed(newest))
+
+    def scope_for_chat(self, chat_id):
+        row = self.db.execute("SELECT store_id FROM store_chat_context WHERE chat_id=?",
+                              (chat_id,)).fetchone()
+        return row[0] if row else None
 
     def find_submission(self, user_id, submission_id):
         return self.db.execute(
@@ -91,12 +126,14 @@ class ChatStore:
             "WHERE s.user_id = ? AND s.submission_id = ?", (user_id, submission_id),
         ).fetchone()
 
-    def save(self, user_id, question, answer, submission_id=None):
+    def save(self, user_id, question, answer, submission_id=None, store_id=None):
         stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         chat_id = self.db.execute(
             "INSERT INTO chats(user_id, created_at, question, answer) VALUES (?, ?, ?, ?)",
             (user_id, stamp, question, answer),
         ).lastrowid
+        if store_id is not None:
+            self.db.execute('INSERT INTO store_chat_context(chat_id,store_id) VALUES (?,?)', (chat_id,store_id))
         if submission_id is not None:
             self.db.execute(
                 "INSERT INTO chat_submissions(user_id, submission_id, chat_id) VALUES (?, ?, ?)",

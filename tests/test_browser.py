@@ -32,7 +32,8 @@ class BrowserTests(unittest.TestCase):
                 raise httpx.ReadTimeout("fixture", request=request)
             return mock_response(request)
 
-        settings = Settings(Path(directory) / "chat.sqlite3", deadline=2)
+        cls.db_path = Path(directory) / "chat.sqlite3"
+        settings = Settings(cls.db_path, deadline=2)
         app = create_app(settings, transport=httpx.MockTransport(provider))
         listener = cls.enterClassContext(socket.socket())
         listener.bind(("127.0.0.1", 0))
@@ -66,16 +67,19 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def account(self, name):
-        self.page.get_by_label("사용자 이름").fill(name)
-        self.page.get_by_label("비밀번호").fill("browser-fixture-password")
+        self.page.locator("#auth").get_by_label("사용자 이름", exact=True).fill(name)
+        self.page.locator("#password").fill("browser-fixture-password")
         self.page.get_by_role("button", name="회원가입").click()
-        expect(self.page.get_by_role("status")).to_contain_text("가입했습니다")
-        self.page.get_by_label("비밀번호").fill("browser-fixture-password")
+        self.page.locator("#signup-password").fill("browser-fixture-password")
+        self.page.locator("#signup-confirm").fill("browser-fixture-password")
+        self.page.get_by_role("button", name="가입 완료").click()
+        expect(self.page.get_by_role("status")).to_contain_text("가입 완료")
+        self.page.locator("#password").fill("browser-fixture-password")
         self.page.get_by_role("button", name="로그인", exact=True).click()
         expect(self.page.get_by_role("status")).to_have_text("로그인했습니다.")
 
     def send(self, question):
-        self.page.get_by_label("질문", exact=True).fill(question)
+        self.page.locator("#ask").get_by_label("질문", exact=True).fill(question)
         self.page.get_by_role("button", name="보내기").click()
 
     def test_keyboard_mobile_and_logout(self):
@@ -89,11 +93,14 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#question")).to_be_focused()
         page.keyboard.press("Tab")
         expect(page.locator("#send")).to_be_focused()
-        page.keyboard.press("Tab")
-        expect(page.locator("#refresh")).to_be_focused()
-        page.locator("#question").focus()
-        page.keyboard.press("Shift+Tab")
-        expect(page.locator("#logout")).to_be_focused()
+        page.locator("#nav-toggle").focus()
+        page.keyboard.press("Enter")
+        expect(page.locator("#sidebar")).to_be_visible()
+        expect(page.locator("#nav-toggle")).to_have_attribute("aria-expanded", "true")
+        page.keyboard.press("Enter")
+        expect(page.locator("#sidebar")).to_be_hidden()
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        page.locator("#logout").focus()
         with page.expect_response("**/api/auth/logout") as logout:
             page.keyboard.press("Enter")
         self.assertEqual(logout.value.status, 204)
@@ -115,7 +122,7 @@ class BrowserTests(unittest.TestCase):
         if evidence_dir:
             destination = Path(evidence_dir) / "mission-next-20261212-02-browser.png"
             destination.parent.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=destination, full_page=True)
+            page.screenshot(path=str(destination), full_page=True)
         before_refresh = len(self.calls)
         page.get_by_role("button", name="기록 새로고침").click()
         expect(page.locator("#history li")).to_have_count(2)
@@ -164,3 +171,70 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(len(seen), 2)
         self.assertEqual(seen[0], seen[1])
         self.assertEqual(len(self.calls), before + 1)
+
+    def test_customer_desktop_mobile_and_unconnected_actions(self):
+        page = self.page
+        self.account("customer-layout")
+        page.set_viewport_size({"width": 1672, "height": 941})
+        expect(page.locator("#sidebar")).to_be_visible()
+        expect(page.locator(".top-nav")).to_be_visible()
+        expect(page.locator("#store-info")).to_be_visible()
+        expect(page.locator("#mode-label")).to_have_text("모의 AI")
+        expect(page.locator("#store-name")).to_have_text("등록 매장을 선택하세요")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.assertTrue(page.evaluate("document.querySelector('.conversation').getBoundingClientRect().right < document.querySelector('.details').getBoundingClientRect().left"))
+        before = len(self.calls)
+        page.get_by_role("button", name="예약하기", exact=True).click()
+        expect(page.locator("#service-message")).to_contain_text("실제 예약이 생성되지 않습니다")
+        page.get_by_role("button", name="주문하기", exact=True).click()
+        expect(page.locator("#service-message")).to_contain_text("실제 주문이 생성되지 않습니다")
+        self.assertEqual(len(self.calls), before)
+        page.locator("#notice-close").click()
+        page.get_by_role("button", name="주차가 가능한가요?").click()
+        expect(page.locator("#question")).to_have_value("주차 안내를 확인하려면 어떻게 하나요?")
+        self.assertEqual(len(self.calls), before)
+        page.locator("#question").fill("화면 시험")
+        page.locator("#question").press("Shift+Enter")
+        expect(page.locator("#question")).to_have_value("화면 시험\n")
+        page.locator("#question").press("Enter")
+        expect(page.locator("#history")).to_contain_text("[모의 AI]")
+        self.assertEqual(len(self.calls), before + 1)
+        evidence_dir = os.environ.get("B71_EVIDENCE_DIR")
+        if evidence_dir:
+            target = Path(evidence_dir)
+            target.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(target / "customer-desktop.png"), full_page=True)
+        page.set_viewport_size({"width": 375, "height": 800})
+        expect(page.locator("#nav-toggle")).to_be_visible()
+        expect(page.locator("#sidebar")).to_be_hidden()
+        page.locator("#nav-toggle").click()
+        expect(page.locator("#sidebar")).to_be_visible()
+        page.locator(".side-nav").get_by_role("button", name="FAQ", exact=True).click()
+        expect(page.locator("#sidebar")).to_be_hidden()
+        expect(page.locator("#service-title")).to_have_text("자주 묻는 질문")
+        page.locator("#notice-close").click()
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        if evidence_dir:
+            page.screenshot(path=str(target / "customer-mobile.png"), full_page=True)
+
+    def test_store_list_uses_server_data_and_renders_text(self):
+        from chatbot.store import connect
+        self.account("public-store-browser")
+        with connect(self.db_path) as db:
+            uid = db.execute("SELECT id FROM users WHERE name=?", ("public-store-browser",)).fetchone()[0]
+            sid = db.execute("INSERT INTO stores(owner_user_id,name,description) VALUES (?,?,?)",
+                             (uid, "브라우저 시험 매장", "<b>공개 매장 설명</b>")).lastrowid
+        try:
+            self.page.locator("#logout").click()
+            expect(self.page.get_by_role("status")).to_have_text("로그아웃했습니다.")
+            self.page.locator("#name").fill("public-store-browser")
+            self.page.locator("#password").fill("browser-fixture-password")
+            self.page.locator("#login").click()
+            expect(self.page.locator("#store-select")).to_have_value(str(sid))
+            expect(self.page.locator("#store-name")).to_have_text("브라우저 시험 매장")
+            expect(self.page.locator("#store-description")).to_have_text("<b>공개 매장 설명</b>")
+            expect(self.page.locator("#store-description b")).to_have_count(0)
+            expect(self.page.locator("#header-store-name")).to_have_text("브라우저 시험 매장")
+        finally:
+            with connect(self.db_path) as db:
+                db.execute("DELETE FROM stores WHERE id=?", (sid,))
