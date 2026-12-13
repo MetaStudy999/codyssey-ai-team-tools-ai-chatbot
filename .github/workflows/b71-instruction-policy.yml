@@ -1,0 +1,30 @@
+name: B7-1 instruction policy
+on:
+  pull_request:
+    paths:
+      - '**/AGENTS.md'
+      - '**/AGENTS.override.md'
+      - 'docs/ai-team/**'
+      - 'harness/**'
+      - 'GOALS.md'
+      - 'PLANS.md'
+      - 'PROMPTS.md'
+      - 'scripts/check_instruction_policy.py'
+      - '.github/workflows/b71-instruction-policy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  instruction-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check instruction policy and original preservation
+        run: python3 scripts/check_instruction_policy.py
+      - name: Verify failure on insufficient budget
+        run: |
+          if python3 scripts/check_instruction_policy.py --budget 1; then
+            echo "Expected budget failure did not occur"
+            exit 1
+          fi
