@@ -83,6 +83,11 @@ class WorkspaceBrowserTests(unittest.TestCase):
         expect(p.locator('#system-stores-panel')).to_be_visible()
         p.reload()
         expect(p.locator('#system-stores-panel')).to_be_visible()
+        nav.get_by_role('button',name='실제 AI 사용 승인',exact=True).click()
+        expect(p.locator('#admin')).to_be_visible()
+        p.reload()
+        expect(p.locator('#admin')).to_be_visible()
+        expect(p.locator('#member-management-panel')).to_be_hidden()
 
     def test_logout_in_one_tab_clears_other_tab_and_reload_stays_signed_out(self):
         p=self.page;self.login('최고관리자')
@@ -108,6 +113,7 @@ class WorkspaceBrowserTests(unittest.TestCase):
     def test_forbidden_refreshes_role_without_logging_out_valid_session(self):
         p=self.page;self.login('시스템')
         p.locator('#workspace-navigation').get_by_role('button',name='API 목록',exact=True).click()
+        expect(p.locator('#api-count')).to_have_text('36개')
         with connect(self.path) as db:
             db.execute("UPDATE member_accounts SET status='suspended' WHERE user_id=?",(self.ids['system_admin'],))
         try:

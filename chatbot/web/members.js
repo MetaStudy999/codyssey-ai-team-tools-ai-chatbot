@@ -156,7 +156,7 @@ async function initializeMembershipUI(){
   byId('register').hidden=true;byId('auth').append(entries);
   for(const selector of ['#owner-sidebar .side-nav','.owner-bottom-nav']){const nav=document.querySelector(selector);nav.append(memberAction('회원 관리',openMemberManagement));}
   for(const selector of ['#chat .workspace-header','.owner-header','.system-header'])document.querySelector(selector).append(memberAction('내 정보 수정',openMemberProfile));
-  const ai=memberAction('실제 AI 사용 승인',()=>selectSystemPanel('users',true,true));document.querySelector('#system-sidebar .side-nav').append(ai);
+  const ai=memberAction('실제 AI 사용 승인',()=>selectSystemPanel('users',true,true));ai.dataset.workspaceRoute='system/ai-access';document.querySelector('#system-sidebar .side-nav').append(ai);
   document.querySelector('#admin h3').textContent='실제 AI 사용 승인';
   if(currentProfile&&typeof workspaceMount==='function')workspaceMount(currentProfile);
 }

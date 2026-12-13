@@ -189,6 +189,8 @@ class OwnerBrowserTests(unittest.TestCase):
     def test_server_revocation_clears_stale_owner_ui(self):
         self.login("owner-two")
         self.view("매장 정보")
+        expect(self.page.locator('#owner-profile-panel')).to_be_visible()
+        expect(self.page.locator('#owner-reload')).to_be_enabled()
         with connect(self.path) as db:
             db.execute("DELETE FROM stores WHERE id=?", (self.stores["owner-two"],))
         try:

@@ -11,6 +11,11 @@ byId('app-shell').insertAdjacentHTML('afterbegin',`
  <div id="workspace-menu-parking" hidden><aside id="workspace-pending-sidebar" class="sidebar"><strong>가입 상태 메뉴</strong><nav class="side-nav"><button id="workspace-pending-home" type="button">가입 승인 상태</button></nav></aside></div>
  <section id="workspace-session-warning" role="region" aria-label="로그인 만료 안내" hidden><p id="workspace-session-message"></p><button id="workspace-extend" type="button">로그인 유지</button></section>
  <section id="workspace-error" hidden><h2>화면을 불러오지 못했습니다.</h2><p>로그인 상태는 유지 중입니다. 연결 상태를 확인하고 다시 시도하세요.</p><button id="workspace-retry" type="button">업무 화면 다시 불러오기</button></section>`);
+const workspaceSizeObserver=new ResizeObserver(()=>{
+  const height=byId('workspace-header').getBoundingClientRect().height+byId('workspace-session-warning').getBoundingClientRect().height+Math.max(0,byId('status').getBoundingClientRect().height-36);
+  document.documentElement.style.setProperty('--workspace-extra-height',height+'px');
+});
+for(const id of ['workspace-header','workspace-session-warning','status'])workspaceSizeObserver.observe(byId(id));
 
 function workspaceNow(){return Date.now()/1000-workspaceClockOffset;}
 function workspaceSession(info){workspaceInfo=info;if(Number.isFinite(info.server_now))workspaceClockOffset=Date.now()/1000-info.server_now;workspaceUserActivity=0;workspaceWarning();}
@@ -109,7 +114,7 @@ function workspaceNoteRoute(route){
   if(location.hash!=='#'+route)history.pushState(null,'',location.pathname+location.search+'#'+route);
   workspaceSetNavigation(false);
   document.querySelectorAll('#workspace-navigation button').forEach(b=>b.removeAttribute('aria-current'));
-  const selector=route==='api-catalog'?'[data-api-menu]':route==='members'?'#super-members':route==='profile'?'#super-profile':
+  const selector=route==='api-catalog'?'[data-api-menu]':route==='members'?'#super-members':route==='profile'?'#super-profile':route==='system/ai-access'?'[data-workspace-route="system/ai-access"]':
     route.startsWith('owner/')?'[data-owner-view="'+route.slice(6)+'"]':route.startsWith('system/')?'[data-system-view="'+route.slice(7)+'"]':
     route.startsWith('customer/')?'[data-view="'+route.slice(9)+'"]':'[data-workspace-route="home"]';
   const selected=byId('workspace-navigation').querySelector(selector)||[...byId('workspace-navigation').querySelectorAll('button')].find(b=>route==='profile'?b.textContent==='내 정보 수정':route==='members'?(b.textContent==='회원 관리'||b.dataset.systemView==='users'):false);
@@ -120,11 +125,20 @@ async function workspaceNavigate(route){
   const previous=workspaceRestoring;workspaceRestoring=true;workspacePendingRoute='home';
   try{
   const p=currentProfile,role=p.role;
-  const allowed=new Set(['home','members','profile','api-catalog',...Object.keys(ownerNotices).concat(['home','store']).map(x=>'owner/'+x),...Object.keys(systemPanels).map(x=>'system/'+x),...['bot','menu','calendar','bag','faq','store','account'].map(x=>'customer/'+x)]);
+  const allowed=new Set(['home','members','profile','api-catalog','system/ai-access',...Object.keys(ownerNotices).concat(['home','store']).map(x=>'owner/'+x),...Object.keys(systemPanels).map(x=>'system/'+x),...['home','bot','menu','calendar','bag','faq','store','account'].map(x=>'customer/'+x)]);
   if(!allowed.has(route))route='home';
+  if(location.hash!=='#'+route)history.pushState(null,'',location.pathname+location.search+'#'+route);
   if(route==='api-catalog'&&apiAllowed(p)){await openApiCatalog();workspaceNoteRoute(route);return;}
   if(route==='members'&&p.membership_enabled&&p.membership_status==='approved'&&role!=='customer'){await openMemberManagement();return;}
   if(route==='profile'&&p.membership_enabled){await openMemberProfile();return;}
+  if(route.startsWith('owner/')&&role==='store_owner'&&(!p.membership_enabled||p.membership_status==='approved')){
+    if(byId('owner-dashboard').hidden||!ownerStore){hideMemberWorkspaces();await openOwnerView(p);}
+    return await selectOwnerPanel(route.slice(6));
+  }
+  if(route.startsWith('system/')&&role==='system_admin'&&(!p.membership_enabled||p.membership_status==='approved')){
+    if(byId('system-dashboard').hidden||!systemOverview){hideMemberWorkspaces();await openSystemView(p);}
+    return route==='system/ai-access'?await selectSystemPanel('users',true,true):await selectSystemPanel(route.slice(7));
+  }
   if(route.startsWith('customer/')&&['customer','store_owner','system_admin'].includes(role)&&(!p.membership_enabled||p.membership_status==='approved')){
     if(byId('chat').hidden){hideMemberWorkspaces();await openCustomerView();}
     return await showView(route.slice(9));
@@ -132,9 +146,7 @@ async function workspaceNavigate(route){
   if(p.membership_enabled)await openMemberHome(p);
   else if(role==='system_admin')await openSystemView(p);else if(role==='store_owner')await openOwnerView(p);else await openCustomerView();
   if(!p.membership_enabled||p.membership_status==='approved'){
-    if(route.startsWith('owner/')&&role==='store_owner')await selectOwnerPanel(route.slice(6));
-    else if(route.startsWith('system/')&&role==='system_admin')await selectSystemPanel(route.slice(7));
-    else if(route!=='home')status('이 화면을 이용할 권한이 없어 내 업무 홈으로 이동했습니다.');
+    if(route!=='home')status('이 화면을 이용할 권한이 없어 내 업무 홈으로 이동했습니다.');
   }
   }finally{workspaceRestoring=previous;if(!previous)workspaceNoteRoute(workspacePendingRoute);}
 }
@@ -146,14 +158,14 @@ async function workspaceOpenRequestedRoute(route){
 const workspaceOriginalMemberHome=openMemberHome;
 openMemberHome=async function(profile){await workspaceOriginalMemberHome(profile);workspaceMount(profile);workspaceNoteRoute('home');};
 for(const [name,route] of [['openMemberManagement','members'],['openMemberProfile','profile']]){
-  const original=window[name];window[name]=async function(...args){await original(...args);workspaceMount(currentProfile);workspaceNoteRoute(route);};
+  const original=window[name];window[name]=async function(...args){workspaceNoteRoute(route);await original(...args);workspaceMount(currentProfile);workspaceNoteRoute(route);};
 }
 for(const [name,role] of [['openCustomerView','customer'],['openOwnerView','store_owner'],['openSystemView','system_admin']]){
-  const original=window[name];window[name]=async function(...args){await original(...args);workspaceMount(currentProfile);workspaceNoteRoute('home');};
+  const original=window[name];window[name]=async function(...args){await original(...args);workspaceMount(currentProfile);workspaceNoteRoute(name==='openCustomerView'&&currentProfile?.role!=='customer'?'customer/bot':'home');};
 }
 const workspaceOwnerPanel=selectOwnerPanel,workspaceSystemPanel=selectSystemPanel,workspaceCustomerView=showView;
 selectOwnerPanel=async function(view,...args){await workspaceOwnerPanel(view,...args);workspaceNoteRoute('owner/'+view);};
-selectSystemPanel=async function(view,...args){await workspaceSystemPanel(view,...args);if(view!=='users'||!currentProfile?.membership_enabled||args[1])workspaceNoteRoute('system/'+view);};
+selectSystemPanel=async function(view,...args){await workspaceSystemPanel(view,...args);if(view!=='users'||!currentProfile?.membership_enabled||args[1])workspaceNoteRoute(args[1]?'system/ai-access':'system/'+view);};
 showView=async function(view){const result=await workspaceCustomerView(view);workspaceNoteRoute('customer/'+view);return result;};
 for(const [name,id] of [['setNavigation','sidebar'],['setOwnerNavigation','owner-sidebar'],['setSystemNavigation','system-sidebar']]){
   const original=window[name];window[name]=function(open){original(open);if(byId(id).parentNode===byId('workspace-navigation'))workspaceSetNavigation(open);};
