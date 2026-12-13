@@ -112,6 +112,9 @@ class OwnerBrowserTests(unittest.TestCase):
         page.set_viewport_size({"width": 375, "height": 800})
         expect(page.locator("#owner-sidebar")).to_be_hidden()
         expect(page.locator(".owner-bottom-nav")).to_be_visible()
+        # Returning home loads activity asynchronously and temporarily disables
+        # navigation. Exercise the keyboard after that visible state is ready.
+        expect(page.locator("#owner-nav-toggle")).to_be_enabled()
         page.locator("#owner-nav-toggle").focus()
         page.keyboard.press("Enter")
         expect(page.locator("#owner-sidebar")).to_be_visible()
