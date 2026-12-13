@@ -106,3 +106,10 @@ B71-V05 BLOCKED 유지. 제품 67/67 자체 시험과 승인 원본 육안 비�
 - 사용자 실행 보고: 실제 AI 생성 2/2, 135 tokens, 예상 비용 USD 0.0000231, 제3회 차단; SQLite 논리 백업 및 별도 복원 7/7 PASS, 9개 테이블. 실제 청구 원장 미대조. [상세 증거](B71-ACCESSIBILITY-PRESENTATION-20261213.md). 추가 유료 생성 금지.
 - 남은 출시 조건: 독립 리뷰/V01~V05, 최종 디자인 수락, 실제 백업 복사본 후보 스키마 전환(운영 DB 미변경), 후보 Dockerfile의 가변 베이스 태그 python:3.12-slim에 대한 릴리스용 digest 고정 검토(기존 Dockerfile 자체 주석 요구), 배포 시 실제 AI 모드를 mock으로 안전하게 유지할 설정 확인 및 별도 승인. 현재 후보의 코드·설정값·공식 평가 상태·승인 디자인은 변경하지 않았다. 모의 환경과 실제 공개 환경 시험을 구분한다.
 - 결론: 배포 전 자체 기술 확인 일부 완료. V05 BLOCKED 및 최신 제품 병합/배포 금지 유지. 공개 서비스에서의 최신 후보 시험, 전체 AI 품질, 실제 과금 대조, 사용자 최종 인수는 미완료.
+
+## 실제 백업 복사본의 최신 DB 구조 전환 완료 (2026-12-13 KST)
+
+- `scripts/b71_backup_upgrade_check.py` SHA-256 a8d640be4123256c8723ee18a368b096ad1455882f0c9810ed873f07bf0183b2. MCP 자체 시험 uc1_a6e0bf334c884b3e8dc66ed2117be52c 종료 코드 0, SYNTHETIC_ONLY PASS.
+- 사용자가 WSL2에서 기존 61440 bytes 백업을 대상으로 같은 프로그램을 실행하여 UPGRADE_COPY=PASS; SOURCE_SHA256=PASS; CANDIDATE_STORE=PASS; OLD_TABLES=9; NEW_TABLES=4; TOTAL_TABLES=13; EXISTING_DATA=PASS; EXISTING_SCHEMA=PASS; REPEAT_INIT=PASS; INTEGRITY=PASS; FOREIGN_KEYS=PASS; SOURCE_UNCHANGED=PASS; TEMP_COPY_REMOVED=PASS를 보고했다.
+- 실제 백업 복사본에 대한 고정 후보 store.py 구조 전환 검증 완료. 기존 9개 테이블의 열 구조와 행 내용 보존, 신규 4개 빈 테이블 생성, 초기화 2회, 참조 무결성 및 원본 해시 확인. MCP는 사용자 홈 디렉터리의 실제 파일을 직접 열지 않았으므로 사용자 실행 보고와 MCP 자체 시험을 구분한다. 이 결과는 해당 백업 시점에 한정되며 전체 서비스 전환·현재 운영 데이터·운영 롤백을 검증한 것은 아니다. 원본 DB 및 백업을 변경하지 않았다.
+- 백업·로컬 복원·후보 스키마 전환 시험 완료로 고정한다. 동일 백업과 후보 코드에 대해 불필요한 재시험을 하지 않는다. 남은 관문: 릴리스 베이스 이미지 digest 고정 검토, Railway 실제 AI 모드 및 비용 통제 확인, 독립 검토 및 디자인 수락, 실제 API 청구 대조와 별도 배포 승인. 최신 제품 병합·배포 및 공식 평가 상태 변경 없음.
