@@ -66,3 +66,7 @@ ChatGPT가 직접 설계·코드 작성·자체 검증·PR을 수행한다. Code
 ## 고정 이미지 최종 CI 확인 및 기존 AI 모드 확인 (2026-12-13 KST)
 
 후보 9a85f930b42c21c1b1f68a7346a4bbdf3338aea5 CI 49059260909 최종 4/4 success, 실제 회귀 로그 70/70 PASS. Docker 기본 이미지 고정 및 자체 검증 완료. 사용자가 Railway AI_MODE=live 확인을 보고했다. 추가 유료 생성 금지, 기존 운영 설정 유지, 최초 후보 배포 검증은 mock 모드 권고. 독립 검토·최종 디자인 인수 및 별도 환경 변경/배포 승인 관문 유지. [상세 기록](harness/records/B71-release-readiness.md).
+
+## 사용자 mock 설정 전환 및 기존 서비스 정상 확인 (2026-12-13 KST)
+
+사용자가 AI_MODE=mock 변경 보고. Railway 새 배포 3d7f014c-fb81-446c-ab44-dab467c43258 SUCCESS, 1/1 실행, 기존 볼륨 유지. 기존 제품 대비 문서만 변경된 1ff9be1 배포, 최신 후보 9a85f93 미배포. OAuth 값 숨김으로 실제 모드 독립 확인 불가. 독립 검토·디자인 수락·별도 배포 승인 유지. [상세 기록](harness/records/B71-release-readiness.md).
