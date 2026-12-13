@@ -79,6 +79,8 @@ async function openCustomerView() {
   clearOwnerView();
   clearSystemView();
   byId('chat').hidden = false;
+  // Hidden containers have no scrollable height while history is rendered.
+  byId('messages').scrollTop = byId('messages').scrollHeight;
   byId('owner-return').hidden = currentProfile?.role !== 'store_owner';
   byId('system-return').hidden = currentProfile?.role !== 'system_admin';
 }
