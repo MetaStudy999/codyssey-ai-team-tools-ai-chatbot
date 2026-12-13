@@ -7,11 +7,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import httpx
 from fastapi.testclient import TestClient
 
 from chatbot.app import create_app
 from chatbot.auth import Auth
 from chatbot.membership_admin import bootstrap, seed_demo
+from chatbot.provider import mock_response
 from chatbot.settings import Settings
 from chatbot.store import connect, initialize
 
@@ -110,6 +112,16 @@ class MembershipTests(unittest.TestCase):
             json={'kind': 'reservation', 'request_key': '00000000-0000-4000-8000-000000000001',
                   'requested_at': '2030-01-01T01:00:00+09:00', 'guests': 2}).status_code, 403)
         self.assertEqual(self.c.get('/api/me/chats?store_id='+str(sid2), headers=ch).status_code, 200)
+        self.assertEqual([s['store_id'] for s in self.c.get('/api/stores', headers=ch).json()['stores']], [sid2])
+        move = self.c.post('/api/me/role-request', headers=ch, json={'role': 'customer', 'store_id': self.sid})
+        self.assertEqual(move.status_code, 201, move.text)
+        visible = self.c.get('/api/members?q=other-customer&status=pending', headers=self.h['store_owner']).json()['members']
+        self.assertEqual([m['user_id'] for m in visible], [app['user_id']])
+        self.assertTrue(visible[0]['can_decide'])
+        self.assertFalse(visible[0]['can_manage'])
+        self.assertEqual(self.c.get('/api/me', headers=ch).json()['store_id'], sid2)
+        self.assertEqual(self.decide(move.json(), 'store_owner').status_code, 200)
+        self.assertEqual(self.c.get('/api/me', headers=ch).json()['store_id'], self.sid)
 
     def test_reject_requires_reason_and_does_not_enable_service(self):
         app, h = self.signup('rejected')
@@ -120,6 +132,26 @@ class MembershipTests(unittest.TestCase):
         self.assertEqual(result['requests'][0]['decision_reason'], '매장 확인 필요')
         self.assertEqual(self.c.get('/api/me/chats', headers=h).status_code, 403)
         self.assertEqual(self.c.post('/api/auth/logout', headers=h).status_code, 204)
+
+    def test_store_scope_is_rechecked_after_provider_before_saving(self):
+        owner, oh = self.signup('race-owner', 'store_owner')
+        self.assertEqual(self.decide(owner, 'system_admin').status_code, 200)
+        second = self.c.get('/api/me', headers=oh).json()['store_id']
+        called = []
+        def provider(req):
+            called.append(req)
+            with connect(self.path) as db:
+                db.execute('UPDATE member_accounts SET store_id=? WHERE user_id=?', (second, self.ids['customer']))
+            return mock_response(req)
+        app = create_app(Settings(self.path, admin_managed=True, membership_enabled=True, demo_mode=True),
+                         transport=httpx.MockTransport(provider))
+        with TestClient(app) as c:
+            r = c.post('/api/chat', headers=self.h['customer'], json={'question':'검증용 모의 질문',
+                'store_id':self.sid, 'share_with_store':True})
+            self.assertEqual(r.status_code, 403, r.text)
+        self.assertEqual(len(called), 1)
+        with connect(self.path) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM chats').fetchone()[0], 0)
 
     def test_membership_approval_is_independent_of_ai_approval(self):
         app, h = self.signup('ai-independent')
@@ -266,6 +298,8 @@ class MembershipOperatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             with TestClient(create_app(Settings(self.path, admin_managed=True))): pass
         with TestClient(create_app(Settings(self.path, admin_managed=True, demo_mode=True)), client=('203.0.113.10', 1000)) as c:
+            self.assertEqual(c.get('/').status_code, 403)
+        with TestClient(create_app(Settings(self.path, admin_managed=True, demo_mode=True)), client=('127.0.0.1', 1000), base_url='https://public.example') as c:
             self.assertEqual(c.get('/').status_code, 403)
 
     def test_seed_refuses_real_accounts_and_invalid_config_before_mutation(self):

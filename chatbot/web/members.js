@@ -133,7 +133,7 @@ async function openMemberProfile(){
   form.addEventListener('submit',e=>{e.preventDefault();perform(async()=>{await request('/api/me/member-profile',{display_name:name.value},true,'PUT');await loadProfile();status('내 정보를 저장했습니다.');});});container.append(form);
   if(info.role!=='super_admin'){
     const change=memberElement('form',undefined,'member-card');change.append(memberElement('h3','회원 유형 변경 신청'),memberElement('p','상위 승인자가 승인하기 전까지 현재 유형을 유지합니다. 매장이 배정된 점주는 소유권 정리가 먼저 필요합니다.'));
-    const role=memberField(change,'신청 유형','member-new-role','select');for(const key of ['customer','store_owner','system_admin'])if(key!==info.role)role.append(new Option(memberRoles[key],key));
+    const role=memberField(change,'신청 유형','member-new-role','select');for(const key of ['customer','store_owner','system_admin'])if(key!==info.role||key==='customer')role.append(new Option(key===info.role?'고객 · 가입 매장 변경':memberRoles[key],key));
     const sid=memberField(change,'고객으로 변경할 경우 가입 매장 ID','member-new-store');sid.type='number';sid.min='1';sid.max='9223372036854775807';
     const storeName=memberField(change,'점주로 변경할 경우 새 매장 이름','member-new-store-name');storeName.maxLength=100;
     const reason=memberField(change,'유형 변경 신청 사유','member-new-reason','textarea');reason.maxLength=500;reason.required=true;
@@ -145,7 +145,9 @@ async function openMemberProfile(){
 }
 
 async function initializeMembershipUI(){
-  byId('register').disabled=true;await loadSignupOptions();byId('register').disabled=false;
+  // Keep the existing keyboard tab order while options load; the click handler
+  // already prevents opening an incomplete form until memberOptions is ready.
+  await loadSignupOptions();
   if(!memberOptions.enabled)return;
   const entries=memberElement('div',undefined,'signup-entries');
   // Entry buttons open a form synchronously; do not hold the global busy lock.

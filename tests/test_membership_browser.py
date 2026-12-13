@@ -206,6 +206,7 @@ class MembershipBrowserTests(unittest.TestCase):
         p.locator('#member-self-name').fill('시연 고객 수정')
         p.get_by_role('button', name='내 정보 저장', exact=True).click()
         expect(p.get_by_role('status')).to_have_text('내 정보를 저장했습니다.')
+        expect(p.locator('#member-new-role option[value=customer]')).to_have_text('고객 · 가입 매장 변경')
         p.locator('#member-new-role').select_option('system_admin')
         p.locator('#member-new-reason').fill('시연 운영자 변경 신청')
         p.get_by_role('button', name='유형 변경 신청', exact=True).click()

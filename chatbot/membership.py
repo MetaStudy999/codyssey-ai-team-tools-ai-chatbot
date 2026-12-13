@@ -210,7 +210,8 @@ def register_membership_routes(app, path, settings, session_token, error):
         with connect(path) as db:
             db.execute('BEGIN IMMEDIATE')
             me = actor(db, authorization)
-            if body.role == me['role'] or me['role'] == 'super_admin':
+            same_customer_new_store = body.role == me['role'] == 'customer' and (body.store_id != me['store_id'] or me['legacy'])
+            if (body.role == me['role'] and not same_customer_new_store) or me['role'] == 'super_admin':
                 raise MemberError('ROLE_CHANGE_INVALID', 409)
             if db.execute('SELECT 1 FROM stores WHERE owner_user_id=?', (me['user_id'],)).fetchone():
                 raise MemberError('STORE_REASSIGN_REQUIRED', 409)
@@ -228,8 +229,8 @@ def register_membership_routes(app, path, settings, session_token, error):
             me = actor(db, authorization)
             conditions, args = ['m.user_id>?'], [after]
             if me['role'] == 'store_owner':
-                conditions += ["m.role='customer' AND m.store_id=?"]
-                args.append(me['store_id'])
+                conditions += ["((m.role='customer' AND m.store_id=?) OR EXISTS(SELECT 1 FROM member_requests r WHERE r.user_id=m.user_id AND r.state='pending' AND r.requested_role='customer' AND r.store_id=?))"]
+                args.extend([me['store_id'], me['store_id']])
             elif me['role'] == 'system_admin':
                 conditions += ["(m.role='store_owner' OR EXISTS(SELECT 1 FROM member_requests r WHERE r.user_id=m.user_id AND r.state='pending' AND r.requested_role='store_owner'))"]
             elif me['role'] != 'super_admin':

@@ -118,7 +118,10 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         event(request, "request_received", method=request.method)
         status = 500
         try:
-            if app.state.demo_mode and (not request.client or request.client.host not in {'127.0.0.1','::1','testclient'}):
+            local_demo = bool(request.client and request.client.host in {'127.0.0.1','::1','testclient'}
+                              and (request.url.hostname in {'127.0.0.1','::1','localhost'}
+                                   or (request.client.host == 'testclient' and request.url.hostname == 'testserver')))
+            if app.state.demo_mode and not local_demo:
                 response = error(request, 'DEMO_LOCAL_ONLY', 403)
             else:
                 response = await call_next(request)
