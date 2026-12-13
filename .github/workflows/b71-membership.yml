@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 15
     env:
       AI_MODE: mock
-      B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-membership-evidence
+      B71_EVIDENCE_DIR: /tmp/b71-membership-evidence
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
