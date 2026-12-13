@@ -22,7 +22,9 @@ class RequestError extends Error {
 async function request(path, body, authenticated = false, method = body === undefined ? 'GET' : 'POST') {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (authenticated) headers.Authorization = 'Bearer ' + token;
+  if (authenticated && token !== 'cookie') headers.Authorization = 'Bearer ' + token;
+  if (path === '/api/auth/login') headers['X-B71-Session'] = 'cookie';
+  if (typeof workspaceRequestHeaders === 'function') Object.assign(headers, workspaceRequestHeaders(authenticated, method));
   const response = await fetch(path, {
     method,
     headers,
@@ -31,14 +33,18 @@ async function request(path, body, authenticated = false, method = body === unde
     credentials: 'same-origin',
     signal: AbortSignal.timeout(60000),
   });
+  if (typeof workspaceResponse === 'function') workspaceResponse(response, path);
   if (!response.ok) {
     const error = await response.json();
     throw new RequestError(error.detail, error.request_id, response.headers.get('Retry-After'));
   }
-  return response.status === 204 ? null : response.json();
+  const result = response.status === 204 ? null : await response.json();
+  if (path === '/api/auth/login' && result?.token_type === 'cookie') {workspaceSession(result);workspaceChannel?.postMessage('login');}
+  return result;
 }
 
 function reset() {
+  if (typeof workspaceReset === 'function') workspaceReset();
   if (typeof clearApiCatalog === 'function') clearApiCatalog();
   clearMemberViews();
   token = '';
@@ -106,7 +112,10 @@ function showError(error) {
     CHAT_IN_PROGRESS: '이 계정에서 이전 질문을 처리 중입니다. 잠시 후 다시 보내세요.',
     SUBMISSION_CONFLICT: '질문을 변경한 후 다시 보내세요.',
   };
-  if (error.message === 'AUTH_REQUIRED' || error.message === 'ACCOUNT_NOT_APPROVED' || error.message === 'OWNER_FORBIDDEN' || (error.message === 'ADMIN_FORBIDDEN' && ['system_admin','super_admin'].includes(currentProfile?.role))) reset();
+  if (error.message === 'AUTH_REQUIRED') reset();
+  else if (['ACCOUNT_NOT_APPROVED','OWNER_FORBIDDEN','ADMIN_FORBIDDEN'].includes(error.message) && token && typeof workspaceRefreshAccess === 'function') void workspaceRefreshAccess();
+  messages.CSRF_FORBIDDEN = '요청의 보안 확인이 만료됐습니다. 새로고침 후 다시 확인하세요.';
+  messages.BROWSER_SESSION_REQUIRED = '브라우저 로그인 상태를 다시 확인하세요.';
   let message = Object.hasOwn(messages, error.message)
     ? messages[error.message]
     : '응답을 확인하지 못했습니다. 연결을 확인한 후 같은 질문을 다시 보내세요.';
@@ -299,8 +308,9 @@ function authenticate(register) {
         byId('password').focus();
         return;
       }
+      const destination = location.hash.slice(1) || 'home';
       const result = await request('/api/auth/login', data);
-      token = result.access_token;
+      token = result.token_type === 'cookie' ? 'cookie' : result.access_token;
       byId('auth').hidden = true;
       document.body.classList.add('signed-in');
       const profile = await loadProfile();
@@ -308,12 +318,13 @@ function authenticate(register) {
       else if (profile.role === 'system_admin') await openSystemView(profile);
       else if (profile.role === 'store_owner') await openOwnerView(profile);
       else await openCustomerView();
-      const destinationMessage = typeof openRequestedApiCatalog === 'function' ? await openRequestedApiCatalog(profile) : '';
+      const destinationMessage = await workspaceOpenRequestedRoute(destination);
       status('로그인했습니다.' + (destinationMessage ? ' '+destinationMessage : ''));
     } catch (error) {
       // Loading a role view can fail after authentication succeeded. Keep a
       // usable sign-in form instead of leaving an empty or partial workspace.
-      reset();
+      if (token && error.message !== 'AUTH_REQUIRED') workspaceFailure(error);
+      else reset();
       throw error;
     } finally {
       byId('password').value = '';

@@ -44,6 +44,8 @@ def register_admin_overview(app, path, settings, session_token, error):
                 "system": {"web": "RESPONDING", "database": "READ_OK",
                            "ai_connection": "MOCK_MODE" if settings.mode == "mock" else "NOT_CHECKED",
                            "ai_mode": settings.mode, "session_seconds": settings.session_seconds,
+                           "browser_idle_seconds": settings.browser_idle_seconds,
+                           "browser_absolute_seconds": settings.browser_absolute_seconds,
                            "ai_timeout_seconds": settings.deadline},
                 "usage": {"attempts": attempts, "cap": cap, "hard_cap": settings.live_max_calls,
                           "approved_users": approved, "cost": None},

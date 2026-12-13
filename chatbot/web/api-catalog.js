@@ -5,7 +5,7 @@ const apiMethods={GET:'조회',POST:'등록·처리',PUT:'교체',PATCH:'부분 
 const apiStates={documented:'명세 등록됨',unused:'현재 정책에서 미사용',incomplete:'설명 보완 필요'};
 const apiOriginalTitle=document.title;
 let apiCatalog=null,apiGroupsOpen=new Set(),apiSelected=null,apiReturnFocus=null,apiScroll=0;
-const apiMobile=window.matchMedia('(max-width:900px)');
+const apiMobile=window.matchMedia('(max-width:1180px)');
 const apiAllowed=p=>Boolean(p?.is_admin&&['system_admin','super_admin'].includes(p.role)&&(!p.membership_enabled||p.membership_status==='approved'));
 const apiNode=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const apiButton=(label,action,cls)=>{const e=apiNode('button',label,cls);e.type='button';e.addEventListener('click',()=>{if(!busy)action(e);});return e;};
@@ -128,7 +128,9 @@ function apiCurl(e){
   const required=e.request.parameters.filter(p=>p.location==='query'&&p.required);
   const query=new URLSearchParams(required.map(p=>[p.name,String(p.schema.default??(p.schema.type==='integer'?10:'<'+p.name+'>'))])).toString();
   const lines=['curl --request '+e.method+' '+apiQuote(location.origin+e.path+(query?'?'+query:''))];
-  if(e.authentication==='session')lines.push('  --header '+apiQuote('Authorization: Bearer <로그인_토큰>'));
+  if(e.path==='/api/auth/session'&&e.method==='POST'){
+    for(const header of ['Cookie: __Host-b71_session=<브라우저_세션>','Origin: '+location.origin,'X-B71-CSRF: <위조_요청_방어값>','X-B71-Activity: 1'])lines.push('  --header '+apiQuote(header));
+  }else if(e.authentication==='session')lines.push('  --header '+apiQuote('Authorization: Bearer <로그인_토큰>'));
   if(e.request.example!==null){lines.push('  --header '+apiQuote('Content-Type: application/json'));lines.push('  --data '+apiQuote(JSON.stringify(e.request.example,null,2)));}
   return lines.join(' \\\n');
 }

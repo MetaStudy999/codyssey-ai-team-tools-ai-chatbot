@@ -110,7 +110,7 @@ async function loadMemberList(after=0){
       const name=memberField(form,'표시 이름 (#'+m.user_id+')','member-name-'+m.user_id);name.value=m.display_name;name.required=true;name.maxLength=64;
       const state=memberField(form,'이용 상태 (#'+m.user_id+')','member-state-'+m.user_id,'select');state.append(new Option('승인 완료','approved'),new Option('이용 정지','suspended'));state.value=m.status;
       const save=memberElement('button','회원 정보 저장');save.type='submit';form.append(save);
-      form.addEventListener('submit',e=>{e.preventDefault();perform(async()=>{await request('/api/members/'+m.user_id,{display_name:name.value,status:state.value,revision:m.revision,reason:reason.value},true,'PATCH');await loadMemberList();status('회원 정보를 수정했습니다.');});});li.append(form);
+      form.addEventListener('submit',e=>{e.preventDefault();perform(async()=>{status('회원 정보를 저장하는 중입니다.');await request('/api/members/'+m.user_id,{display_name:name.value,status:state.value,revision:m.revision,reason:reason.value},true,'PATCH');await loadMemberList();status('회원 정보를 수정했습니다.');});});li.append(form);
     }
     if(m.can_manage||m.user_id===currentProfile.user_id)li.append(memberAction('변경 이력',async()=>{
       const data=await request('/api/members/'+m.user_id+'/audit',undefined,true);const events=memberElement('ul');
@@ -156,7 +156,8 @@ async function initializeMembershipUI(){
   byId('register').hidden=true;byId('auth').append(entries);
   for(const selector of ['#owner-sidebar .side-nav','.owner-bottom-nav']){const nav=document.querySelector(selector);nav.append(memberAction('회원 관리',openMemberManagement));}
   for(const selector of ['#chat .workspace-header','.owner-header','.system-header'])document.querySelector(selector).append(memberAction('내 정보 수정',openMemberProfile));
-  const ai=memberAction('실제 AI 사용 승인',()=>selectSystemPanel('users',true,true));document.querySelector('#system-sidebar .side-nav').append(ai);
+  const ai=memberAction('실제 AI 사용 승인',()=>selectSystemPanel('users',true,true));ai.dataset.workspaceRoute='system/ai-access';document.querySelector('#system-sidebar .side-nav').append(ai);
   document.querySelector('#admin h3').textContent='실제 AI 사용 승인';
+  if(currentProfile&&typeof workspaceMount==='function')workspaceMount(currentProfile);
 }
 initializeMembershipUI().catch(()=>{const retry=memberAction('가입 정보 다시 불러오기',async()=>{await initializeMembershipUI();retry.remove();});byId('auth').append(retry);status('가입 정보를 불러오지 못했습니다. 로그인은 계속 이용할 수 있습니다.');});

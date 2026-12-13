@@ -127,13 +127,15 @@ class MembershipBrowserTests(unittest.TestCase):
                 expect(p.locator('#membership-pending')).to_be_hidden()
                 expect(p.locator({'customer':'#chat','store_owner':'#owner-dashboard','system_admin':'#system-dashboard'}[role])).to_be_visible()
                 actor.close()
+                p.locator('#workspace-logout').click()
+                expect(p.locator('#auth')).to_be_visible()
 
     def test_four_role_colors_and_small_screen_navigation(self):
         for name, role, color, dashboard, logout in [
-                ('고객','customer','#2563eb','#chat','#logout'),
-                ('점주','store_owner','#15803d','#owner-dashboard','#owner-logout'),
-                ('시스템','system_admin','#7c3aed','#system-dashboard','#system-logout'),
-                ('최고관리자','super_admin','#c2410c','#super-dashboard','#super-logout')]:
+                ('고객','customer','#2563eb','#chat','#workspace-logout'),
+                ('점주','store_owner','#15803d','#owner-dashboard','#workspace-logout'),
+                ('시스템','system_admin','#7c3aed','#system-dashboard','#workspace-logout'),
+                ('최고관리자','super_admin','#c2410c','#super-dashboard','#workspace-logout')]:
             p = self.page
             p.goto(self.url)
             self.login(name)
@@ -155,6 +157,7 @@ class MembershipBrowserTests(unittest.TestCase):
                 p.locator('#member-back').click()
                 expect(p.locator('#owner-dashboard')).to_be_visible()
             p.set_viewport_size({'width': 1440, 'height': 900})
+            p.locator(logout).click()
 
     def test_owner_edit_suspend_restore_and_audit_render_safe_text(self):
         r = self.http.post('/api/auth/register', json={'name':'ui-edit-customer','password':PASSWORD,'role':'customer','store_id':self.sid})
@@ -202,7 +205,7 @@ class MembershipBrowserTests(unittest.TestCase):
     def test_profile_edit_and_role_application_wait_for_upper_approval(self):
         p = self.page
         self.login('고객')
-        p.locator('#chat .workspace-header').get_by_role('button', name='내 정보 수정', exact=True).click()
+        p.locator('#workspace-navigation').get_by_role('button', name='내 정보 수정', exact=True).click()
         p.locator('#member-self-name').fill('시연 고객 수정')
         p.get_by_role('button', name='내 정보 저장', exact=True).click()
         expect(p.get_by_role('status')).to_have_text('내 정보를 저장했습니다.')

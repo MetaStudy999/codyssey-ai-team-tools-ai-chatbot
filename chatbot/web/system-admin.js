@@ -59,7 +59,7 @@ function renderSystemOverview(data) {
   byId('system-ai-status').textContent=ai;
   byId('system-ai-mode').textContent=s.ai_mode==='mock'?'모의 AI':'실제 AI 설정';
   byId('system-timeout').textContent=systemNumber(s.ai_timeout_seconds,'초');
-  byId('system-session-seconds').textContent=systemNumber(s.session_seconds,'초');
+  byId('system-session-seconds').textContent=s.browser_idle_seconds?'브라우저 미사용 '+systemNumber(s.browser_idle_seconds/60,'분')+' / 최대 '+systemNumber(s.browser_absolute_seconds/3600,'시간')+' · 기존 API '+systemNumber(s.session_seconds,'초'):systemNumber(s.session_seconds,'초');
   byId('system-attempts').textContent=systemNumber(u.attempts,'회')+' / '+systemNumber(u.cap,'회');
   byId('system-approved-count').textContent='AI 사용 승인 회원 '+systemNumber(u.approved_users,'명');
   byId('system-business-count').textContent='오늘 내부 접수 · 예약 '+systemNumber(data.business.reservations_today,'건')+' / 주문 '+systemNumber(data.business.orders_today,'건')+' (KST)';
@@ -111,7 +111,7 @@ async function selectSystemPanel(view,focus=true,aiApproval=false) {
   setSystemNavigation(false);
   for(const [key,id] of Object.entries(systemPanels))byId(id).hidden=key!==view;
   byId('admin').hidden=view!=='users';
-  for(const b of document.querySelectorAll('#system-dashboard nav [data-system-view]')){
+  for(const b of document.querySelectorAll('nav [data-system-view]')){
     if(b.dataset.systemView===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   }
   if(focus){

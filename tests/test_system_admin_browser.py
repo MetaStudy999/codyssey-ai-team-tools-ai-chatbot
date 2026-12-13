@@ -196,7 +196,7 @@ class SystemAdminBrowserTests(unittest.TestCase):
         for label,panel in (("AI 시스템","system-ai-panel"),("보안 및 로그","system-security-panel"),("시스템 설정","system-settings-panel")):
             self.view(label)
             expect(self.page.locator("#"+panel)).to_be_visible()
-        expect(self.page.locator("#system-session-seconds")).to_have_text("900초")
+        expect(self.page.locator("#system-session-seconds")).to_have_text("브라우저 미사용 30분 / 최대 8시간 · 기존 API 900초")
         self.page.locator("#system-customer").click()
         expect(self.page.locator("#chat")).to_be_visible()
         expect(self.page.locator("#system-dashboard")).to_be_hidden()

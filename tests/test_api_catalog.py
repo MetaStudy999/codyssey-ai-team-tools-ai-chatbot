@@ -27,8 +27,8 @@ class ApiCatalogTests(unittest.TestCase):
         entries = {(e['method'], e['path']): e for e in data['entries']}
         self.assertEqual(set(entries), actual)
         self.assertEqual(set(DOCS), actual)
-        self.assertEqual(data['summary'], {'operations': 34, 'paths': 31, 'categories': 6})
-        self.assertEqual(sum(c['count'] for c in data['categories']), 34)
+        self.assertEqual(data['summary'], {'operations': 36, 'paths': 32, 'categories': 6})
+        self.assertEqual(sum(c['count'] for c in data['categories']), 36)
         self.assertTrue(all(e['metadata_complete'] for e in entries.values()))
         self.assertEqual(entries['POST', '/api/admin/claim']['status'], 'unused')
         self.assertEqual([e['code'] for e in entries['POST', '/api/admin/claim']['errors']], ['MEMBER_BOOTSTRAP_REQUIRED'])
@@ -84,7 +84,7 @@ class ApiCatalogTests(unittest.TestCase):
         self.c.app.openapi_schema = None
         data = self.get_catalog()
         future = next(e for e in data['entries'] if e['path']=='/api/future-feature')
-        self.assertEqual(data['summary']['operations'], 35)
+        self.assertEqual(data['summary']['operations'], 37)
         self.assertEqual(future['status'], 'incomplete')
         self.assertFalse(future['metadata_complete'])
 

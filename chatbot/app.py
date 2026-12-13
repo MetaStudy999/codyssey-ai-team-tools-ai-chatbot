@@ -6,7 +6,7 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, time
 
 import httpx
 from fastapi import FastAPI, Header, Query, Request, Path as ApiPath
@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from .auth import Auth
+from .browser_sessions import browser_session, cookie_options, csrf_value, login_browser, same_origin
 from .business import register_business_routes, prompt_context, store_exists
 from .admin_overview import register_admin_overview
 from .api_catalog import register_api_catalog
@@ -119,11 +120,31 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         event(request, "request_received", method=request.method)
         status = 500
         try:
+            request.state.browser_session = None
+            cookie_name, cookie_secure = cookie_options(request)
+            cookie = request.cookies.get(cookie_name)
+            cookie_error = None
+            if cookie and not request.headers.get('authorization') and request.url.path.startswith('/api/'):
+                info = await run_in_threadpool(browser_session, path, cookie, settings)
+                if info:
+                    unsafe = request.method not in {'GET', 'HEAD', 'OPTIONS'}
+                    csrf = request.headers.get('x-b71-csrf', '')
+                    if unsafe and (not same_origin(request) or not csrf.isascii() or not hmac.compare_digest(csrf, csrf_value(cookie))):
+                        cookie_error = error(request, 'CSRF_FORBIDDEN', 403)
+                    else:
+                        # A background read never renews the idle window. Explicit user
+                        # activity is carried separately, bounded by the absolute expiry.
+                        if request.headers.get('x-b71-activity') == '1':
+                            info = await run_in_threadpool(browser_session, path, cookie, settings, touch=True)
+                        request.state.browser_session = info
+                        request.scope['headers'] = [*request.scope['headers'], (b'authorization', ('Bearer '+cookie).encode('ascii'))]
             local_demo = bool(request.client and request.client.host in {'127.0.0.1','::1','testclient'}
                               and (request.url.hostname in {'127.0.0.1','::1','localhost'}
                                    or (request.client.host == 'testclient' and request.url.hostname == 'testserver')))
             if app.state.demo_mode and not local_demo:
                 response = error(request, 'DEMO_LOCAL_ONLY', 403)
+            elif cookie_error is not None:
+                response = cookie_error
             else:
                 response = await call_next(request)
             status = response.status_code
@@ -132,6 +153,12 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             response.headers["X-Content-Type-Options"] = "nosniff"
             response.headers["Content-Security-Policy"] = CSP
             response.headers["Referrer-Policy"] = "no-referrer"
+            if request.state.browser_session and response.status_code < 400:
+                response.headers['X-B71-Server-Time'] = str(time())
+                response.headers['X-B71-Idle-Expires'] = str(request.state.browser_session['idle_expires_at'])
+                response.headers['X-B71-Absolute-Expires'] = str(request.state.browser_session['absolute_expires_at'])
+            if cookie and (response.status_code == 401 or request.url.path == '/api/auth/logout' and response.status_code == 204):
+                response.delete_cookie(cookie_name, path='/', secure=cookie_secure, httponly=True, samesite='lax')
             return response
         finally:
             route = request.scope.get("route")
@@ -209,6 +236,14 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     def api_catalog_style():
         return FileResponse(WEB / 'api-catalog.css', media_type='text/css')
 
+    @app.get('/workspace.js', include_in_schema=False)
+    def workspace_script():
+        return FileResponse(WEB / 'workspace.js', media_type='text/javascript')
+
+    @app.get('/workspace.css', include_in_schema=False)
+    def workspace_style():
+        return FileResponse(WEB / 'workspace.css', media_type='text/css')
+
     @app.get("/readyz")
     def ready():
         with connect(path) as db:
@@ -231,10 +266,39 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         return {"user_id": uid}
 
     @app.post("/api/auth/login")
-    def login(body: Credentials):
+    def login(body: Credentials, request: Request):
+        if request.headers.get('x-b71-session') == 'cookie':
+            if not same_origin(request):
+                return error(request, 'CSRF_FORBIDDEN', 403)
+            with connect(path) as db:
+                token = login_browser(db, body, settings)
+            response = JSONResponse(browser_session(path, token, settings))
+            name, secure = cookie_options(request)
+            response.set_cookie(name, token, max_age=settings.browser_absolute_seconds,
+                                path='/', secure=secure, httponly=True, samesite='lax')
+            return response
         with connect(path) as db:
             token = Auth(db, ttl=settings.session_seconds).login(body.name, body.password)
         return {"access_token": token, "token_type": "bearer"}
+
+    @app.get('/api/auth/session', summary='로그인 유지 상태 확인')
+    def session_status(request: Request, authorization: str | None = Header(default=None)):
+        with connect(path) as db:
+            Auth(db).require_user(session_token(authorization), allow_pending=True)
+            if request.state.browser_session:
+                return request.state.browser_session
+            expires = db.execute('SELECT expires_at FROM sessions WHERE token_hash=?',
+                                 (Auth._token_hash(session_token(authorization)),)).fetchone()[0]
+            return {'authenticated': True, 'token_type': 'bearer', 'idle_expires_at': expires,
+                    'absolute_expires_at': expires, 'csrf_token': None}
+
+    @app.post('/api/auth/session', summary='사용자 활동으로 로그인 유지 갱신')
+    def renew_session(request: Request, authorization: str | None = Header(default=None)):
+        with connect(path) as db:
+            Auth(db).require_user(session_token(authorization), allow_pending=True)
+        if not request.state.browser_session:
+            return error(request, 'BROWSER_SESSION_REQUIRED', 403)
+        return request.state.browser_session
 
     @app.post("/api/auth/logout", status_code=204)
     def logout(authorization: str | None = Header(default=None)):
