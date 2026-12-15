@@ -66,4 +66,25 @@ JSON 요청에는 `Content-Type: application/json`을 사용한다. 보호된 �
 | `AI_API_KEY` | `live` 모드에서 서버가 사용하는 인증 키 |
 | `AI_TIMEOUT_SECONDS` | `10`. AI 응답의 전체 대기 시간(초), 최댓값 30 |
 
+### Railway 스테이징 실제 AI 연동 (2026-12-15 설정 기준)
+
+대상은 `codyssey-ai-chatbot` 프로젝트의 `staging` 환경, `b7-1-chatbot` 서비스다. 기존 개발·자동 회귀시험의 기본 `AI_MODE=mock`은 유지하고, 사용자가 승인한 실제 AI 연동 설정은 Railway 서비스 변수에만 지정한다. 아래 값은 `chatbot/settings.py`의 현재 제한에 맞춘다. 실제 배포 승인 및 호출 결과는 별도로 확인한다.
+
+```dotenv
+AI_MODE=live
+AI_LIVE_APPROVED=YES
+AI_LIVE_MAX_CALLS=100
+AI_API_URL=https://api.openai.com/v1/chat/completions
+AI_MODEL=gpt-6-luna
+AI_TIMEOUT_SECONDS=10
+CHAT_ADMIN_MANAGED=YES
+```
+
+- `AI_API_KEY`는 Railway에 이미 저장한 유효한 키를 유지한다. 실제 키는 이 문서, `.env.example`, GitHub, 로그에 저장하지 않는다.
+- 관리자 관리 모드에서는 기존 관리자·사용자별 AI 사용 승인을 유지한다. 이 모드가 아닌 경우에는 `AI_LIVE_USER_IDS`에 확인된 숫자 계정 ID가 필요하다.
+- `AI_LIVE_MAX_CALLS=100`은 DB에 누적되는 전체 호출 예약 한도이며 하루 한도나 금액 한도가 아니다. 이미 사용한 횟수와 관리자 설정 한도에 따라 남은 호출 가능 횟수가 달라진다.
+- 현재 코드에서 실제 호출은 위 HTTPS 주소 및 모델 이름만 허용한다. API 키의 유효성, 모델 사용 권한, 실제 응답과 비용은 별도 승인 후 확인한다.
+- Railway 대시보드에서 Variables를 설정하고 대기 변경을 검토한 후 승인된 수동 배포로 반영한다. 자동 배포 차단, 기존 영구 볼륨, 인증 및 데이터 격리는 유지한다. 배포 후 `/readyz`와 승인 계정의 실제 응답을 구분해 확인한다.
+- 문제가 있거나 비용을 중단해야 하면 `AI_MODE=mock`으로 되돌려 승인된 수동 배포를 수행한다. DB 삭제나 초기화는 하지 않는다; 누적 호출 기록도 보존한다.
+
 승인된 배포 환경에서는 같은 Uvicorn 진입점을 단일 워커로 실행하고 HTTPS 역방향 프록시 뒤에 연결한다. SQLite 위치는 서비스 재시작 후에도 유지되는 저장소로 지정한다. `/readyz`는 DB 읽기를 검사하며 외부 제공자 호출이나 DB 쓰기 검사를 수행하지 않는다. 배포 환경에서는 외부 네트워크 접속, HTTPS, 저장 지속성, 실제 AI 응답을 별도로 확인해야 한다. 실제 팀 역할, 개인별 기여 및 PR 병합은 [진행 기록](progress.md#mission-dev-20261212-01)을 참조한다.
