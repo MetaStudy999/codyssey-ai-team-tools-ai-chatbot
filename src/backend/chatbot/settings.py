@@ -1,3 +1,4 @@
+"""환경 설정: 모의/실제 AI 조건, 타임아웃·권한 및 세션 만료 정책 검증."""
 import math
 import os
 from dataclasses import dataclass, field
@@ -27,6 +28,7 @@ class Settings:
     browser_absolute_seconds: int = 28800
 
     def __post_init__(self):
+        """모의/실제 AI 설정과 허용 호출·세션 시간 등의 경계 조건을 검증한다."""
         if self.membership_enabled and not self.admin_managed:
             raise ValueError('Membership requires CHAT_ADMIN_MANAGED=YES')
         if self.demo_mode and self.mode != 'mock':
@@ -64,6 +66,7 @@ class Settings:
 
     @classmethod
     def from_env(cls):
+        """환경 변수에서 서비스 설정을 읽고 기존 기본값/검증 정책을 적용한다."""
         config = {**dotenv_values(".env", interpolate=False), **os.environ}
         try:
             session_seconds = int(config.get("CHAT_SESSION_SECONDS") or "900")

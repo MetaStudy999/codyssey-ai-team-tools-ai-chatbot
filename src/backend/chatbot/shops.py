@@ -1,4 +1,5 @@
 """Store identity and role boundaries. No live AI or external order actions."""
+# 매장 등록, 점주 소유권 확인 및 자기 매장 조회·수정.
 from typing import Annotated
 
 from fastapi import Header, Query, Request
@@ -22,23 +23,29 @@ class StoreCreate(StoreProfile):
 
 
 def shop_for_owner(db, user_id):
+    """사용자가 소유한 매장의 ID·이름·소개를 찾는다."""
     return db.execute(
         "SELECT id,name,description FROM stores WHERE owner_user_id=?", (user_id,)
     ).fetchone()
 
 
 def public_store(row):
+    """매장 DB 행을 공개 API의 출력 형식으로 변환한다."""
     return {"store_id": row[0], "name": row[1], "description": row[2]}
 
 
 def register_shop_routes(app, path, settings, session_token, error, event):
+    """관리자 등록, 점주 자기 매장 관리, 공개 매장 목록 API를 등록한다."""
     def user(db, authorization):
+        """인증된 사용자 ID를 반환한다."""
         return Auth(db).require_user(session_token(authorization))
 
     def admin(db, uid):
+        """관리 모드와 현재 관리자 역할을 함께 확인한다."""
         return settings.admin_managed and is_admin(db, uid)
 
     def owner_store(db, uid):
+        """관리자가 아닌 승인 점주가 소유한 매장만 찾는다."""
         if not settings.admin_managed or admin(db, uid) or not is_store_owner(db, uid):
             return None
         return shop_for_owner(db, uid)
@@ -47,6 +54,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
     def list_stores_admin(request: Request,
                           after: Annotated[int, Query(ge=0, le=9223372036854775807)] = 0,
                           authorization: str | None = Header(default=None)):
+        # 관리자에게 매장과 소유자 정보를 페이지 단위로 조회한다.
         with connect(path) as db:
             uid = user(db, authorization)
             if not admin(db, uid):
@@ -61,6 +69,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
     @app.post("/api/admin/stores", status_code=201)
     def create_store(body: StoreCreate, request: Request,
                      authorization: str | None = Header(default=None)):
+        # 관리자가 유효한 점주에게 매장을 할당하고 회원의 소속을 연결한다.
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             uid = user(db, authorization)
@@ -89,6 +98,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
 
     @app.get("/api/owner/store")
     def get_owner_store(request: Request, authorization: str | None = Header(default=None)):
+        # 자기 매장 정보만 반환한다.
         with connect(path) as db:
             uid = user(db, authorization)
             row = owner_store(db, uid)
@@ -99,6 +109,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
     @app.put("/api/owner/store")
     def update_owner_store(body: StoreProfile, request: Request,
                            authorization: str | None = Header(default=None)):
+        # 소유권과 매장 ID가 같은 행만 수정한다.
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             uid = user(db, authorization)
@@ -114,6 +125,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
     @app.get("/api/stores")
     def list_public_stores(after: Annotated[int, Query(ge=0, le=9223372036854775807)] = 0,
                            authorization: str | None = Header(default=None)):
+        # 회원의 소속 범위에 맞는 매장 공개 정보를 반환한다.
         with connect(path) as db:
             uid = user(db, authorization)
             member = db.execute('SELECT role,store_id,legacy FROM member_accounts WHERE user_id=?', (uid,)).fetchone()

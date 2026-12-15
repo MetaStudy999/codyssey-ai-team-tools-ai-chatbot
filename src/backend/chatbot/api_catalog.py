@@ -1,4 +1,5 @@
 """Read-only administrator API catalogue derived from the actual OpenAPI schema."""
+# API 명세 목록: 실제 OpenAPI에서 요청·응답 형식을 읽고 합성 예시를 만든다.
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from fastapi import Header, Request
@@ -173,6 +174,7 @@ SPECIFIC_ERRORS = {
 
 
 def access(path):
+    """문서에 표시할 API 역할 범위를 계산한다. 실제 권한 검사는 각 API가 수행한다."""
     if path in PUBLIC:
         return ['public']
     if path == '/api/admin/claim':
@@ -189,6 +191,7 @@ def access(path):
 
 
 def expand(schema, definitions, depth=0):
+    """OpenAPI 참조 자료형을 펼쳐 화면에서 읽기 쉬운 구조로 바꾼다."""
     if depth > 24:
         return {'description': '중첩 자료형은 원본 명세를 확인하세요.'}
     if isinstance(schema, list):
@@ -202,6 +205,7 @@ def expand(schema, definitions, depth=0):
 
 
 def sample(schema, name=''):
+    """요청 자료형에 맞는 합성 예시를 만든다. 실제 계정·운영 데이터는 읽지 않는다."""
     if 'default' in schema and schema['default'] is not None:
         return deepcopy(schema['default'])
     for union in ('anyOf', 'oneOf'):
@@ -230,6 +234,7 @@ def sample(schema, name=''):
 
 
 def build_catalog(app, settings):
+    """실제 API 계약에서 경로, 요청·응답, 역할 설명과 오류 예시를 구성한다."""
     schema = app.openapi()
     definitions = schema.get('components', {}).get('schemas', {})
     entries = []
@@ -321,8 +326,10 @@ def build_catalog(app, settings):
 
 
 def register_api_catalog(app, path, settings, session_token, error):
+    """관리자 전용 API 목록 경로를 등록한다."""
     @app.get('/api/admin/api-catalog', summary='API 목록·명세 조회')
     def catalog(request: Request, authorization: str | None = Header(default=None)):
+        # 현재 관리자 권한을 확인한 후 문서용 명세를 전달한다.
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):

@@ -1,4 +1,5 @@
 """Read-only, administrator-only aggregate operational dashboard."""
+# 관리자 전용 읽기 집계: 사용자·매장·상담·사용량을 한국시간 기준으로 표시.
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Header, Request
@@ -10,8 +11,10 @@ KST = timezone(timedelta(hours=9))
 
 
 def register_admin_overview(app, path, settings, session_token, error):
+    """관리자 전용 운영 집계 API를 등록한다."""
     @app.get("/api/admin/overview")
     def admin_overview(request: Request, authorization: str | None = Header(default=None)):
+        # 관리자 역할 확인 후 일관된 읽기 시점에서 상담·매장·호출 집계를 계산한다.
         with connect(path) as db:
             # A consistent read snapshot; no provider calls or changes to operational data.
             db.execute("BEGIN")

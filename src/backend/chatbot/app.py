@@ -1,3 +1,4 @@
+"""FastAPI 진입점: 앱 초기화, 공통 인증 경계, 로그인·AI 상담 API 등록."""
 import json
 import hmac
 import logging
@@ -64,13 +65,13 @@ class Question(BaseModel):
 
 
 def session_token(authorization):
-    """Extract the Bearer credential; cookie middleware supplies the same contract."""
+    """Bearer 로그인 토큰을 추출한다. 브라우저 쿠키 인증도 같은 경계를 사용한다."""
     scheme, _, token = (authorization or "").partition(" ")
     return token if scheme.lower() == "bearer" else ""
 
 
 def event(request, name, level=logging.INFO, **fields):
-    """Write correlation metadata; never send question text, answers or credentials."""
+    """요청 추적 정보만 기록한다. 질문·답변·비밀번호는 로그로 보내지 않는다."""
     LOG.log(level, json.dumps({
         "time": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         "request_id": request.state.request_id,
@@ -80,6 +81,7 @@ def event(request, name, level=logging.INFO, **fields):
 
 
 def error(request, code, status, headers=None):
+    """공통 오류 응답을 만들고 요청 추적 ID를 포함한다."""
     return JSONResponse(
         {"detail": code, "request_id": request.state.request_id},
         status_code=status,
@@ -88,6 +90,7 @@ def error(request, code, status, headers=None):
 
 
 def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTransport | None = None):
+    """설정과 테스트용 전송을 받아 웹 앱을 구성한다. 운영/모의 AI 경계를 바꾸지 않는다."""
     settings = Settings.from_env() if settings is None else settings
     path = settings.db_path.resolve()
     active_users = set()
@@ -99,6 +102,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     @asynccontextmanager
     async def lifespan(app):
         # The approved release snapshots the existing persistent DB before any initialization.
+        """시작 시 기존 DB 백업 후 초기화하고, 앱 종료 시 AI 통신 자원을 정리한다."""
         backup = await run_in_threadpool(prepare_release_database, path)
         if backup is not None:
             LOG.warning("B71_KP_BACKUP %s", json.dumps(backup, sort_keys=True))
@@ -123,6 +127,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     # Cookie authentication, CSRF, security headers and request correlation share one boundary.
     @app.middleware("http")
     async def record_request(request: Request, call_next):
+        # 쿠키 인증, 요청 위조 방지, 활동 만료 갱신, 보안 헤더와 요청 로그를 한 경계에서 처리한다.
         request.state.request_id = uuid.uuid4().hex
         start = perf_counter()
         event(request, "request_received", method=request.method)
@@ -175,91 +180,112 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, _exc):
+        # 잘못된 요청을 공통 입력 오류 형식으로 반환한다.
         event(request, "input_invalid")
         return error(request, "INVALID_INPUT", 422)
 
     @app.exception_handler(PermissionError)
     async def unauthorized(request: Request, _exc):
+        # 로그인되지 않았거나 인증이 만료된 요청을 거부한다.
         event(request, "auth_failure")
         return error(request, "AUTH_REQUIRED", 401, {"WWW-Authenticate": "Bearer"})
 
     @app.exception_handler(sqlite3.Error)
     async def db_error(request: Request, _exc):
+        # DB 예외를 안전한 서비스 오류로 전달한다.
         event(request, "db_failure", logging.WARNING)
         return error(request, "DB_UNAVAILABLE", 503)
 
     @app.get("/")
     def index():
+        # 사용자 화면의 HTML을 전달한다.
         return FileResponse(WEB / "chat.html", media_type="text/html")
 
     @app.get("/chat.js", include_in_schema=False)
     def script():
+        # 고객 화면 자바스크립트를 전달한다.
         return FileResponse(WEB / "chat.js", media_type="text/javascript")
 
     @app.get("/chat.css", include_in_schema=False)
     def style():
+        # 고객 화면 스타일 파일을 전달한다.
         return FileResponse(WEB / "chat.css", media_type="text/css")
 
     @app.get("/owner.js", include_in_schema=False)
     def owner_script():
+        # 점주 화면 자바스크립트를 전달한다.
         return FileResponse(WEB / "owner.js", media_type="text/javascript")
 
     @app.get("/owner.css", include_in_schema=False)
     def owner_style():
+        # 점주 화면 스타일 파일을 전달한다.
         return FileResponse(WEB / "owner.css", media_type="text/css")
 
     @app.get("/system-admin.js", include_in_schema=False)
     def system_admin_script():
+        # 관리자 화면 자바스크립트를 전달한다.
         return FileResponse(WEB / "system-admin.js", media_type="text/javascript")
 
     @app.get("/system-admin.css", include_in_schema=False)
     def system_admin_style():
+        # 관리자 화면 스타일 파일을 전달한다.
         return FileResponse(WEB / "system-admin.css", media_type="text/css")
 
     @app.get("/business.js", include_in_schema=False)
     def business_script():
+        # 매장 상담·예약·주문 화면 자바스크립트를 전달한다.
         return FileResponse(WEB / "business.js", media_type="text/javascript")
 
     @app.get("/business.css", include_in_schema=False)
     def business_style():
+        # 매장 업무 화면 스타일 파일을 전달한다.
         return FileResponse(WEB / "business.css", media_type="text/css")
 
     @app.get("/healthz")
     def health():
+        # 웹 프로세스가 응답하는지 확인한다(DB 조회 없음).
         return {"status": "ok"}
 
     @app.get('/members.js', include_in_schema=False)
     def members_script():
+        # 회원 관리 화면 자바스크립트를 전달한다.
         return FileResponse(WEB / 'members.js', media_type='text/javascript')
 
     @app.get('/members.css', include_in_schema=False)
     def members_style():
+        # 회원 관리 화면 스타일 파일을 전달한다.
         return FileResponse(WEB / 'members.css', media_type='text/css')
 
     @app.get('/api-catalog.js', include_in_schema=False)
     def api_catalog_script():
+        # API 목록 화면 자바스크립트를 전달한다.
         return FileResponse(WEB / 'api-catalog.js', media_type='text/javascript')
 
     @app.get('/api-catalog.css', include_in_schema=False)
     def api_catalog_style():
+        # API 목록 화면 스타일 파일을 전달한다.
         return FileResponse(WEB / 'api-catalog.css', media_type='text/css')
 
     @app.get('/workspace.js', include_in_schema=False)
     def workspace_script():
+        # 공통 작업 화면 자바스크립트를 전달한다.
         return FileResponse(WEB / 'workspace.js', media_type='text/javascript')
 
     @app.get('/workspace.css', include_in_schema=False)
     def workspace_style():
+        # 공통 작업 화면 스타일 파일을 전달한다.
         return FileResponse(WEB / 'workspace.css', media_type='text/css')
 
     @app.get("/readyz")
     def ready():
+        # 실제 DB를 읽을 수 있는지 확인하여 준비 상태를 응답한다.
         with connect(path) as db:
             db.execute("SELECT id FROM users LIMIT 1").fetchone()
         return {"status": "ready"}
 
     @app.post("/api/auth/register", status_code=201)
     def register(body: Signup, request: Request):
+        # 가입 신청 또는 기존 가입 방식으로 계정을 생성한다. 이름 충돌과 입력 오류를 구분한다.
         try:
             with connect(path) as db:
                 if app.state.membership_enabled:
@@ -275,6 +301,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @app.post("/api/auth/login")
     def login(body: Credentials, request: Request):
+        # 쿠키 로그인과 기존 Bearer 토큰 로그인을 구분한다. 쿠키 요청은 같은 출처인지 검사한다.
         if request.headers.get('x-b71-session') == 'cookie':
             if not same_origin(request):
                 return error(request, 'CSRF_FORBIDDEN', 403)
@@ -291,6 +318,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @app.get('/api/auth/session', summary='로그인 유지 상태 확인')
     def session_status(request: Request, authorization: str | None = Header(default=None)):
+        # 본인 세션의 유효 상태와 만료 시각을 읽는다. 아직 승인 대기 중인 회원도 확인할 수 있다.
         with connect(path) as db:
             Auth(db).require_user(session_token(authorization), allow_pending=True)
             if request.state.browser_session:
@@ -302,6 +330,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @app.post('/api/auth/session', summary='사용자 활동으로 로그인 유지 갱신')
     def renew_session(request: Request, authorization: str | None = Header(default=None)):
+        # 브라우저 활동으로 갱신된 세션 상태를 반환한다.
         with connect(path) as db:
             Auth(db).require_user(session_token(authorization), allow_pending=True)
         if not request.state.browser_session:
@@ -310,11 +339,13 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @app.post("/api/auth/logout", status_code=204)
     def logout(authorization: str | None = Header(default=None)):
+        # 현재 요청의 로그인 세션만 폐기한다.
         with connect(path) as db:
             Auth(db).logout(session_token(authorization))
 
     @app.get("/api/me")
     def profile(authorization: str | None = Header(default=None)):
+        # 본인 계정, 회원 역할, 매장 소속, AI 사용 허용 여부를 조회한다.
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization), allow_pending=True)
             name = db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()[0]
@@ -335,6 +366,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @app.post("/api/admin/claim")
     def claim(body: AdminClaim, request: Request, authorization: str | None = Header(default=None)):
+        # 회원 관리 활성화 전의 기존 단일 관리자 등록 경로를 보호한다.
         if app.state.membership_enabled:
             return error(request, 'MEMBER_BOOTSTRAP_REQUIRED', 403)
         with connect(path) as db:
@@ -352,6 +384,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     @app.get("/api/admin/users")
     def admin_users(request: Request, after: int = Query(default=0, ge=0, le=9223372036854775807),
                     authorization: str | None = Header(default=None)):
+        # 관리자에게 사용자·AI 허용 현황을 페이지 단위로 제공한다.
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):
@@ -374,6 +407,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     @app.post("/api/admin/users/{target}/approval")
     def approval(body: Approval, request: Request, target: int = ApiPath(gt=0, le=9223372036854775807),
                  authorization: str | None = Header(default=None)):
+        # 관리자가 특정 사용자 AI 사용 허용만 변경한다. 회원 승인은 별개이다.
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):
@@ -388,6 +422,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @app.post("/api/admin/limit")
     def admin_limit(body: Limit, request: Request, authorization: str | None = Header(default=None)):
+        # 서버 상한을 넘지 않는 범위에서 전체 AI 호출 한도를 저장한다.
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):
@@ -402,6 +437,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     # Every history query is scoped to the authenticated user and selected store.
     @app.get("/api/me/chats")
     def history(request: Request, store_id: int | None = None, authorization: str | None = Header(default=None)):
+        # 본인과 선택한 매장 범위의 상담 내역만 반환한다.
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if store_id is not None and (not 0 < store_id <= 9223372036854775807 or not store_exists(db, store_id)):
@@ -411,28 +447,28 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             return [chat_record(row) for row in ChatStore(db).list_for_user(uid, store_id=store_id)]
 
     def authenticate(token: str) -> int:
-        """Verify the caller before beginning a chat; the connection closes before AI I/O."""
+        """AI 호출 전에 요청자를 인증한다. 외부 통신 전에 DB 연결을 닫는다."""
         with connect(path) as db:
             return Auth(db).require_user(token)
 
     def load_chat(uid: int, submission_id: str | None, sid: int | None):
-        """Read an existing submission or recent authorized context in one snapshot."""
+        """한 읽기 시점에서 완료 제출 또는 허용된 최근 상담 문맥을 읽는다."""
         with connect(path) as db:
             db.execute("BEGIN")
             if sid is not None:
                 ensure_store_access(db, uid, sid)
             store = ChatStore(db)
-            context = prompt_context(db, sid) if sid is not None else None
-            if sid is not None and context is None:
+            store_context = prompt_context(db, sid) if sid is not None else None
+            if sid is not None and store_context is None:
                 return None, [], None, None, False
-            saved = store.find_submission(uid, submission_id) if submission_id is not None else None
-            if saved is not None:
-                return saved, [], context, store.scope_for_chat(saved[0]), True
-            return None, store.list_for_user(uid, recent=3, store_id=sid), context, None, True
+            saved_chat = store.find_submission(uid, submission_id) if submission_id is not None else None
+            if saved_chat is not None:
+                return saved_chat, [], store_context, store.scope_for_chat(saved_chat[0]), True
+            return None, store.list_for_user(uid, recent=3, store_id=sid), store_context, None, True
 
     def save_chat(token: str, uid: int, question: str, answer: str,
                   submission_id: str | None, sid: int | None):
-        """Recheck permissions after AI I/O and commit chat, sharing and submission together."""
+        """AI 호출 뒤 권한을 다시 확인하고 상담·공유·제출 연결을 함께 저장한다."""
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             if Auth(db).require_user(token) != uid:
@@ -443,8 +479,10 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @app.post("/api/chat")
     async def chat(body: Question, request: Request, authorization: str | None = Header(default=None)):
+        # 인증 → 공유 범위 → 중복 제출 → AI 한도 → 답변 → 권한 재확인 후 저장이라는 순서로 처리한다.
+        # 1. 로그인 및 회원 상태를 확인한다.
         token = session_token(authorization)
-        uid = await run_in_threadpool(authenticate, token)
+        user_id = await run_in_threadpool(authenticate, token)
         question = body.question.strip()
         if not question:
             event(request, "input_invalid")
@@ -453,53 +491,63 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             return error(request, 'STORE_SHARE_REQUIRED', 422)
         if body.store_id is None and body.share_with_store:
             return error(request, 'INVALID_INPUT', 422)
-        if uid in active_users:
+        if user_id in active_users:
             return error(request, "CHAT_IN_PROGRESS", 409)
 
         submission_id = str(body.submission_id) if body.submission_id is not None else None
         # This lock is scoped to the configured single server process, not a distributed lock.
-        active_users.add(uid)
+        active_users.add(user_id)
         try:
-            saved, rows, context, saved_scope, exists = await run_in_threadpool(load_chat, uid, submission_id, body.store_id)
-            if not exists:
+            # 2. 매장 공유 범위와 이미 저장된 제출을 확인한다.
+            (
+                saved_chat, recent_chat_rows, store_context,
+                saved_store_id, store_exists_in_scope,
+            ) = await run_in_threadpool(load_chat, user_id, submission_id, body.store_id)
+            if not store_exists_in_scope:
                 return error(request, 'STORE_NOT_FOUND', 404)
-            if saved is not None:
-                if saved[2] != question or saved_scope != body.store_id:
+            if saved_chat is not None:
+                if saved_chat[2] != question or saved_store_id != body.store_id:
                     return error(request, "SUBMISSION_CONFLICT", 409)
-                event(request, "chat_replayed", user_id=uid, chat_id=saved[0])
-                return {"answer": saved[3], "chat_id": saved[0], "chat": chat_record(saved),
+                event(request, "chat_replayed", user_id=user_id, chat_id=saved_chat[0])
+                return {"answer": saved_chat[3], "chat_id": saved_chat[0], "chat": chat_record(saved_chat),
                         "request_id": request.state.request_id}
 
+            # 3. 실제 AI 호출 전 권한과 호출 한도를 예약한다.
             if settings.live_max_calls:
-                if not settings.admin_managed and uid not in settings.live_user_ids:
+                if not settings.admin_managed and user_id not in settings.live_user_ids:
                     return error(request, "AI_LIVE_NOT_ALLOWED", 403)
-                reserved = await run_in_threadpool(reserve_live_call, path, uid, settings.live_max_calls, settings.admin_managed)
-                if reserved is None:
+                call_reserved = await run_in_threadpool(reserve_live_call, path, user_id, settings.live_max_calls, settings.admin_managed)
+                if call_reserved is None:
                     return error(request, "AI_LIVE_NOT_ALLOWED", 403)
-                if not reserved:
+                if not call_reserved:
                     return error(request, "AI_BUDGET_EXHAUSTED", 429)
-            event(request, "ai_call_start", user_id=uid)
+            # 4. DB 연결을 닫은 상태에서 외부 AI 답변을 기다린다.
+            event(request, "ai_call_start", user_id=user_id)
             start = perf_counter()
             try:
-                answer = await app.state.provider(question, rows, context=context)
+                answer = await app.state.provider(question, recent_chat_rows, context=store_context)
             except ProviderError as exc:
-                event(request, "ai_call_failure", logging.WARNING, user_id=uid, code=exc.code,
+                event(request, "ai_call_failure", logging.WARNING, user_id=user_id, code=exc.code,
                       elapsed_ms=round((perf_counter() - start) * 1000, 3))
                 headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after is not None else None
                 return error(request, exc.code, PROVIDER_STATUS[exc.code], headers)
-            event(request, "ai_call_success", user_id=uid,
+            event(request, "ai_call_success", user_id=user_id,
                   elapsed_ms=round((perf_counter() - start) * 1000, 3))
 
             try:
-                row = await run_in_threadpool(save_chat, token, uid, question, answer, submission_id, body.store_id)
+                # 5. 저장 직전 권한을 다시 확인하고 기록을 한 번만 저장한다.
+                saved_chat_row = await run_in_threadpool(
+                    save_chat, token, user_id, question, answer, submission_id, body.store_id,
+                )
             except sqlite3.Error:
-                event(request, "db_save_failure", logging.WARNING, user_id=uid)
+                event(request, "db_save_failure", logging.WARNING, user_id=user_id)
                 return error(request, "DB_UNAVAILABLE", 503)
-            event(request, "db_save_success", user_id=uid, chat_id=row[0])
-            return {"answer": answer, "chat_id": row[0], "chat": chat_record(row),
+            event(request, "db_save_success", user_id=user_id, chat_id=saved_chat_row[0])
+            return {"answer": answer, "chat_id": saved_chat_row[0], "chat": chat_record(saved_chat_row),
                     "request_id": request.state.request_id}
         finally:
-            active_users.remove(uid)
+            # 성공·실패 여부와 관계없이 요청 진행 상태를 해제한다.
+            active_users.remove(user_id)
 
     register_shop_routes(app, path, settings, session_token, error, event)
     register_admin_overview(app, path, settings, session_token, error)
