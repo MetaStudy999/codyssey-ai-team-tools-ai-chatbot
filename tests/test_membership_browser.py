@@ -222,6 +222,88 @@ class MembershipBrowserTests(unittest.TestCase):
         self.assertTrue(p.evaluate('memberApprovalTimer === null'))
         expect(p.locator('#member-approval-watch')).to_be_hidden()
 
+    def pending_test_customer(self, name):
+        p = self.page
+        p.get_by_role('button', name='고객 회원가입', exact=True).click()
+        p.locator('#signup-name').fill(name)
+        p.locator('#signup-password').fill(PASSWORD)
+        p.locator('#signup-confirm').fill(PASSWORD)
+        p.locator('#signup-store').select_option(str(self.sid))
+        p.locator('#signup button[type=submit]').click()
+        expect(p.get_by_role('status')).to_contain_text('가입 신청 완료')
+        self.login(name, PASSWORD)
+        expect(p.locator('#membership-pending')).to_be_visible()
+        return p
+
+    def decide_test_customer(self, name, decision):
+        actor = self.new_page()
+        self.login('점주', page=actor)
+        self.manage('점주', actor)
+        actor.locator('#member-query').fill(name)
+        actor.locator('#member-search button').click()
+        row = actor.locator('#membership-list .member-card').filter(has=actor.get_by_role('heading', name=name+' (#', exact=False))
+        if decision == '가입 반려':
+            row.locator('textarea').fill('Synthetic rejection')
+        row.get_by_role('button', name=decision, exact=True).click()
+        expect(actor.get_by_role('status')).to_have_text('가입 신청을 처리했습니다.')
+        actor.close()
+        self.page.bring_to_front()
+
+    def test_automatic_approval_followup_failure_offers_repeated_recovery(self):
+        p = self.pending_test_customer('ui-auto-recovery')
+        p.route('**/api/stores?after=*', lambda route: route.fulfill(
+            status=503, json={'detail': 'DB_UNAVAILABLE'}))
+        self.decide_test_customer('ui-auto-recovery', '가입 승인')
+        expect(p.locator('#workspace-error')).to_be_visible(timeout=20000)
+        expect(p.locator('#auth')).to_be_hidden()
+        expect(p.locator('#chat')).to_be_hidden()
+        p.locator('#workspace-retry').click()
+        expect(p.locator('#workspace-error')).to_be_visible()
+        p.unroute('**/api/stores?after=*')
+        p.locator('#workspace-retry').click()
+        expect(p.locator('#chat')).to_be_visible()
+        expect(p.locator('#workspace-error')).to_be_hidden()
+        p.locator('#workspace-logout').click()
+        expect(p.locator('#auth')).to_be_visible()
+
+    def test_late_followup_after_cross_tab_logout_cannot_reopen_pending_screen(self):
+        p = self.pending_test_customer('ui-auto-late-logout')
+        q = self.enterContext(p.context.new_page())
+        q.goto(self.url)
+        expect(q.locator('#membership-pending')).to_be_visible()
+        p.bring_to_front()
+        held = []
+        def intercept(route):
+            response = route.fetch()
+            data = response.json()
+            if data.get('status') == 'rejected' and not held and not route.request.headers.get('x-b71-activity'):
+                # The first rejected response is the passive polling read; allow it.
+                held.append('poll')
+                route.fulfill(response=response)
+            elif data.get('status') == 'rejected' and held == ['poll']:
+                # Keep the actual follow-up response until the other tab logs out.
+                held.append((route, response))
+            else:
+                route.fulfill(response=response)
+        p.route('**/api/me/membership', intercept)
+        self.decide_test_customer('ui-auto-late-logout', '가입 반려')
+        expect(p.locator('#membership-pending')).to_be_hidden(timeout=20000)
+        deadline = time.monotonic() + 5
+        while len(held) < 2 and time.monotonic() < deadline:
+            p.wait_for_timeout(50)
+        self.assertEqual(len(held), 2)
+        q.locator('#workspace-logout').click()
+        expect(p.locator('#auth')).to_be_visible()
+        held[1][0].fulfill(response=held[1][1])
+        p.wait_for_function('!busy')
+        expect(p.locator('#auth')).to_be_visible()
+        expect(p.locator('#membership-pending')).to_be_hidden()
+        expect(p.locator('#workspace-header')).to_be_hidden()
+        expect(p.locator('#workspace-navigation')).to_be_hidden()
+        expect(p.locator('#workspace-error')).to_be_hidden()
+        self.assertTrue(p.evaluate('memberApprovalTimer === null'))
+        self.assertEqual(p.locator('#member-pending-history li').count(), 0)
+
     def test_four_role_colors_and_small_screen_navigation(self):
         for name, role, color, dashboard, logout in [
                 ('고객','customer','#2563eb','#chat','#workspace-logout'),
