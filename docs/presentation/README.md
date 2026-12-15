@@ -108,7 +108,7 @@
 |---|---|
 | S03 기술 구성 | [소스 폴더 안내](../../src/README.md), 기존 실행 명령·Docker 유지 |
 | S04 역할·권한 | [코드 흐름](../knowledge/code-flow.md), 회원 신청의 명명된 필드, 승인 규칙 |
-| S05 업무·저장 | [18개 테이블 ERD 및 데이터 사전](../knowledge/database.md), 예약·주문 상태 전이 |
+| S05 업무·저장 | [18개 테이블 ERD 및 데이터 사전](../knowledge/database.md), [8개 읽기 전용 명칭 개선 후보](../knowledge/database-naming.md), 예약·주문 상태 전이 |
 | S06 AI 처리 | [상담 처리 흐름](../knowledge/code-flow.md), AI 시도와 성공 대화 차이, 저장 전 권한 재검증 |
 | S07 오류·확장 | [개선 실행 기록](../engineering-improvement-execution.md), 단일 워커와 중복 제출 한계 |
 | S09 시험 및 증거 | [실행 기록](../engineering-improvement-execution.md), 합성 데이터 검증·CI·독립 검증 상태 |
