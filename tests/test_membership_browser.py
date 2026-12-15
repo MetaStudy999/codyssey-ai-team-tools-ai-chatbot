@@ -130,6 +130,45 @@ class MembershipBrowserTests(unittest.TestCase):
                 p.locator('#workspace-logout').click()
                 expect(p.locator('#auth')).to_be_visible()
 
+    def test_pending_customer_automatically_observes_owner_approval(self):
+        p = self.page
+        name = 'ui-auto-approval'
+        p.get_by_role('button', name='고객 회원가입', exact=True).click()
+        p.locator('#signup-name').fill(name)
+        p.locator('#signup-password').fill(PASSWORD)
+        p.locator('#signup-confirm').fill(PASSWORD)
+        p.locator('#signup-store').select_option(str(self.sid))
+        p.locator('#signup button[type=submit]').click()
+        expect(p.get_by_role('status')).to_contain_text('가입 신청 완료')
+        self.login(name, PASSWORD)
+        expect(p.locator('#membership-pending')).to_be_visible()
+        expect(p.locator('#member-approval-watch')).to_contain_text('10초마다')
+        # Pending polls must not count as activity or change the screen.
+        with p.expect_request(lambda req: req.url.endswith('/api/me/membership'), timeout=18000) as poll:
+            pass
+        self.assertEqual(poll.value.method, 'GET')
+        self.assertNotIn('x-b71-activity', poll.value.headers)
+        expect(p.locator('#membership-pending')).to_be_visible()
+        expect(p.locator('#chat')).to_be_hidden()
+        actor = self.new_page()
+        self.login('점주', page=actor)
+        self.manage('점주', actor)
+        actor.locator('#member-query').fill(name)
+        actor.locator('#member-search button').click()
+        row = actor.locator('#membership-list .member-card').filter(has=actor.get_by_role('heading', name=name+' (#', exact=False))
+        row.get_by_role('button', name='가입 승인', exact=True).click()
+        expect(actor.get_by_role('status')).to_have_text('가입 신청을 처리했습니다.')
+        actor.close()
+        p.bring_to_front()
+        # No manual refresh, navigation or second login.
+        expect(p.locator('#membership-pending')).to_be_hidden(timeout=20000)
+        expect(p.locator('#chat')).to_be_visible()
+        expect(p.locator('#workspace-navigation #sidebar')).to_be_visible()
+        self.assertTrue(p.evaluate('memberApprovalTimer === null'))
+        p.locator('#workspace-logout').click()
+        expect(p.locator('#auth')).to_be_visible()
+        self.assertTrue(p.evaluate('memberApprovalTimer === null'))
+
     def test_four_role_colors_and_small_screen_navigation(self):
         for name, role, color, dashboard, logout in [
                 ('고객','customer','#2563eb','#chat','#workspace-logout'),
