@@ -173,12 +173,12 @@ async function workspaceOpenRequestedRoute(route){
   return '';
 }
 const workspaceOriginalMemberHome=openMemberHome;
-openMemberHome=async function(profile){await workspaceOriginalMemberHome(profile);workspaceMount(profile);workspaceNoteRoute('home');};
+openMemberHome=async function(profile){const generation=sessionGeneration;await workspaceOriginalMemberHome(profile);assertSessionGeneration(generation);workspaceMount(profile);workspaceNoteRoute('home');};
 for(const [name,route] of [['openMemberManagement','members'],['openMemberProfile','profile']]){
   const original=window[name];window[name]=async function(...args){workspaceNoteRoute(route);await original(...args);workspaceMount(currentProfile);workspaceNoteRoute(route);};
 }
 for(const [name,role] of [['openCustomerView','customer'],['openOwnerView','store_owner'],['openSystemView','system_admin']]){
-  const original=window[name];window[name]=async function(...args){await original(...args);workspaceMount(currentProfile);workspaceNoteRoute(name==='openCustomerView'&&currentProfile?.role!=='customer'?'customer/bot':'home');};
+  const original=window[name];window[name]=async function(...args){const generation=sessionGeneration;await original(...args);assertSessionGeneration(generation);workspaceMount(currentProfile);workspaceNoteRoute(name==='openCustomerView'&&currentProfile?.role!=='customer'?'customer/bot':'home');};
 }
 const workspaceOwnerPanel=selectOwnerPanel,workspaceSystemPanel=selectSystemPanel,workspaceCustomerView=showView;
 selectOwnerPanel=async function(view,...args){await workspaceOwnerPanel(view,...args);workspaceNoteRoute('owner/'+view);};
@@ -202,7 +202,7 @@ function workspaceFailure(error){
   if(currentProfile)workspaceMount(currentProfile);else{byId('workspace-header').hidden=false;document.body.classList.add('workspace-no-nav');byId('workspace-account').textContent='로그인 연결 복구 중';}
   byId('workspace-error').hidden=false;showError(error);
 }
-byId('workspace-retry').addEventListener('click',()=>perform(async()=>{const p=await loadProfile();workspaceMount(p);await workspaceNavigate(location.hash.slice(1)||'home');}));
+byId('workspace-retry').addEventListener('click',()=>perform(async()=>{const generation=sessionGeneration;try{const p=await loadProfile();assertSessionGeneration(generation);workspaceMount(p);await workspaceNavigate(location.hash.slice(1)||'home');assertSessionGeneration(generation);}catch(error){if(generation!==sessionGeneration||!token||error.message==='SESSION_CHANGED')return;if(error.message==='AUTH_REQUIRED')showError(error);else workspaceFailure(error);}}));
 async function workspaceRefreshAccess(){
   if(workspaceAccessRefreshing)return;workspaceAccessRefreshing=true;
   clearApiCatalog();hideMemberWorkspaces();clearOwnerView();clearSystemView();clearMemberViews();clearCustomerBusiness();byId('history').replaceChildren();
