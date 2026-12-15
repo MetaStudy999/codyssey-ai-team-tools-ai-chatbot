@@ -4,7 +4,7 @@
 
 [공식 평가](criteria.md) · [추적표](traceability.md) · [47개 제품 답변·재현](product-review.md). 현재 제품은 로컬 모의 AI와 임시 SQLite로 실행하고 검증했다. 아래 답변과 상태는 제품 구현 전 사전 설계 기록이다.
 
-**DB 평가 추가 설명 자료:** [ERD 평가 발표 목차 25개](../presentation/erd-evaluation-outline.md) · [상세 ERD 및 데이터 사전](../knowledge/database.md). 공식 평가 문항과 구분한다.
+**DB 평가 추가 설명 자료:** [ERD 평가 발표 목차 25개](../presentation/erd-evaluation-outline.md) · [25개 항목 상세 평가 설명서](../presentation/erd-evaluation-guide.md) · [상세 ERD 및 데이터 사전](../knowledge/database.md). 공식 평가 문항과 구분한다.
 
 ## 사전 점검
 

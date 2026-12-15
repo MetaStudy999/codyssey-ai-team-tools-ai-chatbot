@@ -3,7 +3,7 @@
 - 기준 제품: [0b4b8f21](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/0b4b8f21f913eaa47f78d937f65823e8d57fda25), 제품 브랜치 `mission/b7-1-dev-20261212-01`.
 - 목적: 평가자가 데이터베이스 개체 관계도(Entity Relationship Diagram, ERD)를 보면서 서비스의 목적, 비즈니스 로직, 데이터 관계, 설계의 타당성을 직관적으로 이해하도록 설명한다.
 - 범위: 사용자가 승인한 25개 상세 평가 설명서 목차. [공식 평가 원문](../evaluation/criteria.md) 및 기존 15장 교안을 변경하거나 공식 평가 문항을 추가하는 것이 아니다.
-- 문서 상태: 목차 작성. 상세 설명서·슬라이드 제작, 실제 발표·리허설은 별도 단계이다.
+- 문서 상태: [25개 항목 상세 평가 설명서 작성](erd-evaluation-guide.md). 슬라이드 파일 제작, 실제 발표·리허설은 별도 단계이다.
 
 ## 1. 평가 발표 목차 (25개)
 
