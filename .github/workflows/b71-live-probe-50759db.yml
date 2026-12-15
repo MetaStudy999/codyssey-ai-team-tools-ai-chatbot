@@ -1,0 +1,54 @@
+name: B7-1 deployed 50759db read-only verification
+on:
+  pull_request:
+    branches: [mission/b7-1-dev-20261212-01]
+    paths: ['.github/workflows/b71-live-probe-50759db.yml']
+permissions:
+  contents: read
+jobs:
+  public-https-and-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 50759db48b0307e3894892810c4b985e5fb79254
+          persist-credentials: false
+      - name: Exact deployed commit policy check
+        run: python3 scripts/check_instruction_policy.py
+      - name: Public HTTPS and exact deployed assets (GET only, no credentials)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, urllib.request, urllib.error
+          from pathlib import Path
+          origin = "https://b7-1-chatbot-staging.up.railway.app"
+          def get(path, expected=200):
+              req = urllib.request.Request(origin + path, headers={"Cache-Control":"no-cache","User-Agent":"B71-read-only-release-check"})
+              try:
+                  response = urllib.request.urlopen(req, timeout=30)
+              except urllib.error.HTTPError as exc:
+                  response = exc
+              with response as res:
+                  assert res.status == expected, (path, res.status, expected)
+                  assert res.geturl().startswith(origin + "/"), "unexpected redirect"
+                  data = res.read(2_000_001)
+                  assert len(data) <= 2_000_000
+              print(path, "HTTP", expected, flush=True)
+              return data
+          assert json.loads(get("/healthz"))["status"] == "ok"
+          assert json.loads(get("/readyz"))["status"] == "ready"
+          html = get("/").decode("utf-8")
+          for name in ("chat.js","members.js","workspace.js"):
+              assert name in html
+              body = get("/" + name)
+              expected = Path("chatbot/web", name).read_bytes()
+              assert body == expected, ("asset mismatch", name)
+              print(name, "EXACT_BYTES", hashlib.sha256(body).hexdigest(), flush=True)
+          options = json.loads(get("/api/auth/registration-options"))
+          assert options["enabled"] is True
+          print("MEMBERSHIP_ENABLED=PASS", flush=True)
+          get("/api/me", 401)
+          get("/api/me/membership", 401)
+          print("PUBLIC_READ_ONLY_CHECK=PASS", flush=True)
+          PY
