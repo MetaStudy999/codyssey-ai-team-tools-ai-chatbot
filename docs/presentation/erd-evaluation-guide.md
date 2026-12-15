@@ -3,6 +3,7 @@
 - 기준일: 2026-12-16 (한국시간). 제품 기준: [0b4b8f21](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/0b4b8f21f913eaa47f78d937f65823e8d57fda25), 제품 브랜치 `mission/b7-1-dev-20261212-01`.
 - 목적: 평가자가 업무 목적 → 데이터 관계 → 실제 함수 → 시험 결과를 한 흐름으로 이해하도록 설명한다. 기존 [25개 목차](erd-evaluation-outline.md), [공식 평가 원문](../evaluation/criteria.md), [15장 교안](../../README.md#13-장별-따라하기)은 그대로 유지한다.
 - 읽는 법: 각 장의 **발표 핵심**을 먼저 읽고, ERD와 코드 링크를 열어 근거를 설명한다. 그림은 실제 SQL 정의를 기준으로 한 개체 관계도(Entity Relationship Diagram, ERD)이다. 데이터 값은 가상의 예시만 사용한다. PK=기본키, FK=외래키, UK=고유키, NN=NOT NULL(필수 입력). 선의 `||`은 정확히 하나, `o|`은 없거나 하나, `o{`은 없거나 여러 개를 뜻한다.
+- ERD 필드 읽는 순서: 자료형 → 실제 필드명 → 키(PK/FK/UK) → **한글 이름 : 업무 설명**. 마지막 열은 설명용 주석이며 실제 DB에 열을 추가한 것이 아니다. 전체 ERD는 관계 요약, 07~12장은 모든 필드의 상세 설명이다. [Mermaid 필드 설명 문법](https://mermaid.js.org/syntax/entityRelationshipDiagram.html#attribute-keys-and-comments).
 - 근거 수준: **현행 소스**(기준 커밋), **격리 시험**(시험용 DB·모의 AI), **운영 확인**(기존 배포 기록), **향후 제안**을 분리한다. §24가 검증 근거 원장이다. 코드 링크는 이 설명서와 동일한 제품 스냅샷의 경로와 줄 번호이다. 실제 운영 DB를 조회·수정하거나 신규 AI 호출을 실행하지 않았다.
 - 발표 연계: [슬라이드 원고](slides.md) · [대본](script.md) · [발표 안내](README.md). S01~S09는 기존 발표 구성을 가리키며 25개 상세 주제는 질문 대응용이다. 이 문서는 실제 발표·공식 평가 완료를 의미하지 않는다.
 
@@ -77,12 +78,12 @@ erDiagram
     users ||--o{ member_audit : "수행자"
     users ||--o{ member_audit : "대상자"
     ai_admin_limit {
-        INTEGER singleton PK
-        INTEGER cap
+        INTEGER singleton PK "단일 행 키 : 값 1로 한도 설정 한 행 유지"
+        INTEGER cap "호출 한도 : 관리자 지정 누적 호출 상한"
     }
     member_settings {
-        TEXT key PK
-        TEXT value
+        TEXT key PK "설정 이름 : 회원 관리 설정 식별자"
+        TEXT value "설정 값 : 회원 설정의 적용 값"
     }
 ```
 
@@ -144,52 +145,52 @@ erDiagram
     stores |o--o{ member_accounts : "소속"
     stores |o--o{ member_requests : "희망 매장"
     users {
-        INTEGER id PK
-        TEXT name UK
+        INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
+        TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
     member_accounts {
-        INTEGER user_id PK,FK
-        TEXT role
-        TEXT status
-        INTEGER store_id FK
-        TEXT display_name
-        INTEGER legacy
-        INTEGER revision
+        INTEGER user_id PK,FK "회원 ID : 사용자 계정과 연결"
+        TEXT role "회원 역할 : 고객·점주·시스템·최고관리자"
+        TEXT status "회원 상태 : 대기·승인·거절·정지"
+        INTEGER store_id FK "소속 매장 ID : 연결된 매장(선택)"
+        TEXT display_name "표시 이름 : 화면에 표시할 회원 이름"
+        INTEGER legacy "기존 계정 여부 : 이전 계정 호환 표시"
+        INTEGER revision "개정 번호 : 회원 수정 충돌 방지"
     }
     member_requests {
-        INTEGER id PK
-        INTEGER user_id FK
-        TEXT requested_role
-        INTEGER store_id FK
-        TEXT store_name
-        TEXT description
-        TEXT reason
-        TEXT state
-        TEXT created_at
-        TEXT decided_at
-        INTEGER decided_by FK
-        TEXT decision_reason
+        INTEGER id PK "신청 ID : 가입·역할 신청 식별자"
+        INTEGER user_id FK "신청자 ID : 신청을 제출한 사용자"
+        TEXT requested_role "희망 역할 : 신청한 회원 역할"
+        INTEGER store_id FK "희망 매장 ID : 신청 대상 매장(선택)"
+        TEXT store_name "신청 매장명 : 점주 가입 시 제출한 이름"
+        TEXT description "매장 소개 : 가입 신청 시 제출한 설명"
+        TEXT reason "신청 사유 : 가입·역할 신청 이유"
+        TEXT state "신청 상태 : 대기·승인·거절"
+        TEXT created_at "신청 시각 : 신청을 접수한 시각"
+        TEXT decided_at "결정 시각 : 승인 또는 거절 시각(선택)"
+        INTEGER decided_by FK "결정자 ID : 승인·거절 담당자(선택)"
+        TEXT decision_reason "결정 사유 : 승인·거절 시 남긴 이유"
     }
     member_audit {
-        INTEGER id PK
-        INTEGER actor_id FK
-        INTEGER target_id FK
-        TEXT action
-        TEXT previous
-        TEXT current
-        TEXT reason
-        TEXT request_id
-        TEXT created_at
+        INTEGER id PK "감사 ID : 회원 변경 이력 식별자"
+        INTEGER actor_id FK "수행자 ID : 변경을 실행한 사용자"
+        INTEGER target_id FK "대상자 ID : 변경 대상 회원"
+        TEXT action "변경 유형 : 승인·거절·수정 등 행위"
+        TEXT previous "변경 전 정보 : 이전 회원 상태 JSON"
+        TEXT current "변경 후 정보 : 이후 회원 상태 JSON"
+        TEXT reason "변경 사유 : 수행자가 남긴 이유"
+        TEXT request_id "추적 ID : API 요청 로그 연결용 식별자"
+        TEXT created_at "기록 시각 : 감사 이력 생성 시각"
     }
     stores {
-        INTEGER id PK
-        INTEGER owner_user_id FK,UK
-        TEXT name
-        TEXT description
+        INTEGER id PK "매장 ID : 매장을 고유하게 식별"
+        INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
+        TEXT name "매장 이름 : 고객에게 표시하는 상호"
+        TEXT description "매장 소개 : 매장의 설명 정보"
     }
     member_settings {
-        TEXT key PK
-        TEXT value
+        TEXT key PK "설정 이름 : 회원 관리 설정 식별자"
+        TEXT value "설정 값 : 회원 설정의 적용 값"
     }
 ```
 
@@ -207,25 +208,25 @@ erDiagram
     users ||--o{ sessions : "로그인 단위"
     sessions ||--o| browser_sessions : "활동과 만료"
     users {
-        INTEGER id PK
-        TEXT name UK
+        INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
+        TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
     credentials {
-        INTEGER user_id PK,FK
-        BLOB salt
-        BLOB digest
-        INTEGER rounds
+        INTEGER user_id PK,FK "사용자 ID : 인증 정보의 소유자"
+        BLOB salt "솔트 : 비밀번호 해시용 난수"
+        BLOB digest "비밀번호 해시 : 원문 대신 저장하는 검증값"
+        INTEGER rounds "반복 횟수 : 비밀번호 해시 계산 횟수"
     }
     sessions {
-        TEXT token_hash PK
-        INTEGER user_id FK
-        REAL expires_at
+        TEXT token_hash PK "토큰 해시 : 로그인 토큰의 검증값"
+        INTEGER user_id FK "사용자 ID : 로그인한 계정"
+        REAL expires_at "만료 시각 : 세션의 유효 기간 끝"
     }
     browser_sessions {
-        TEXT token_hash PK,FK
-        REAL created_at
-        REAL absolute_expires_at
-        REAL last_activity_at
+        TEXT token_hash PK,FK "토큰 해시 : 연결된 로그인 세션"
+        REAL created_at "생성 시각 : 브라우저 세션 시작"
+        REAL absolute_expires_at "절대 만료 시각 : 갱신 불가능한 최종 만료"
+        REAL last_activity_at "최근 활동 시각 : 마지막 명시적 활동"
     }
 ```
 
@@ -243,25 +244,25 @@ erDiagram
     users ||--o| ai_access : "AI 권한"
     users ||--o{ live_call_reservations : "호출 시도"
     users {
-        INTEGER id PK
-        TEXT name UK
+        INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
+        TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
     admin_owner {
-        INTEGER singleton PK
-        INTEGER user_id FK
+        INTEGER singleton PK "단일 행 키 : 값 1로 관리자 지정 한 행 유지"
+        INTEGER user_id FK "관리자 ID : 기존 방식으로 지정한 관리자"
     }
     ai_access {
-        INTEGER user_id PK,FK
-        INTEGER allowed
+        INTEGER user_id PK,FK "사용자 ID : AI 사용 권한 대상"
+        INTEGER allowed "AI 허용 여부 : 1 허용, 0 차단"
     }
     ai_admin_limit {
-        INTEGER singleton PK
-        INTEGER cap
+        INTEGER singleton PK "단일 행 키 : 값 1로 한도 설정 한 행 유지"
+        INTEGER cap "호출 한도 : 관리자 지정 누적 호출 상한"
     }
     live_call_reservations {
-        INTEGER id PK
-        INTEGER user_id FK
-        TEXT created_at
+        INTEGER id PK "호출 시도 ID : 한도 차감 기록 식별자"
+        INTEGER user_id FK "사용자 ID : AI 호출 시도 요청자"
+        TEXT created_at "예약 시각 : 호출 전 시도를 기록한 시각"
     }
 ```
 
@@ -292,30 +293,30 @@ erDiagram
     chats ||--o| store_chat_context : "공유 범위"
     stores ||--o{ store_chat_context : "매장"
     chats {
-        INTEGER id PK
-        INTEGER user_id FK
-        TEXT created_at
-        TEXT question
-        TEXT answer
+        INTEGER id PK "상담 ID : 질문과 답변 한 쌍의 식별자"
+        INTEGER user_id FK "사용자 ID : 상담의 소유자"
+        TEXT created_at "상담 시각 : 질문과 답변 저장 시각"
+        TEXT question "질문 : 사용자가 입력한 내용"
+        TEXT answer "답변 : AI가 반환한 내용"
     }
     chat_submissions {
-        INTEGER user_id PK,FK
-        TEXT submission_id PK
-        INTEGER chat_id FK
+        INTEGER user_id PK,FK "사용자 ID : 상담을 제출한 사용자"
+        TEXT submission_id PK "제출 ID : 사용자별 중복 상담 방지"
+        INTEGER chat_id FK "상담 ID : 완료된 질문과 답변 연결"
     }
     store_chat_context {
-        INTEGER chat_id PK,FK
-        INTEGER store_id FK
+        INTEGER chat_id PK,FK "상담 ID : 공유에 동의한 상담"
+        INTEGER store_id FK "매장 ID : 상담이 공유된 매장"
     }
     users {
-        INTEGER id PK
-        TEXT name UK
+        INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
+        TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
     stores {
-        INTEGER id PK
-        INTEGER owner_user_id FK,UK
-        TEXT name
-        TEXT description
+        INTEGER id PK "매장 ID : 매장을 고유하게 식별"
+        INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
+        TEXT name "매장 이름 : 고객에게 표시하는 상호"
+        TEXT description "매장 소개 : 매장의 설명 정보"
     }
 ```
 
@@ -341,19 +342,19 @@ erDiagram
     users ||--o| stores : "소유"
     stores ||--o| store_catalogs : "상품 서비스 목록"
     users {
-        INTEGER id PK
-        TEXT name UK
+        INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
+        TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
     stores {
-        INTEGER id PK
-        INTEGER owner_user_id FK,UK
-        TEXT name
-        TEXT description
+        INTEGER id PK "매장 ID : 매장을 고유하게 식별"
+        INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
+        TEXT name "매장 이름 : 고객에게 표시하는 상호"
+        TEXT description "매장 소개 : 매장의 설명 정보"
     }
     store_catalogs {
-        INTEGER store_id PK,FK
-        INTEGER revision
-        TEXT content
+        INTEGER store_id PK,FK "매장 ID : 카탈로그 소유 매장"
+        INTEGER revision "개정 번호 : 동시 수정 충돌 방지"
+        TEXT content "카탈로그 내용 : 상품·FAQ 등 JSON 정보"
     }
 ```
 
@@ -370,26 +371,26 @@ erDiagram
     users ||--o{ store_requests : "요청자"
     stores ||--o{ store_requests : "접수 매장"
     users {
-        INTEGER id PK
-        TEXT name UK
+        INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
+        TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
     stores {
-        INTEGER id PK
-        INTEGER owner_user_id FK,UK
-        TEXT name
-        TEXT description
+        INTEGER id PK "매장 ID : 매장을 고유하게 식별"
+        INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
+        TEXT name "매장 이름 : 고객에게 표시하는 상호"
+        TEXT description "매장 소개 : 매장의 설명 정보"
     }
     store_requests {
-        INTEGER id PK
-        INTEGER store_id FK
-        INTEGER user_id FK
-        TEXT request_key
-        TEXT kind
-        TEXT state
-        TEXT payload
-        TEXT snapshot
-        TEXT created_at
-        TEXT updated_at
+        INTEGER id PK "요청 ID : 예약 또는 주문 식별자"
+        INTEGER store_id FK "매장 ID : 요청을 접수한 매장"
+        INTEGER user_id FK "사용자 ID : 서비스 요청을 제출한 계정"
+        TEXT request_key "요청 키 : 사용자별 중복 요청 방지"
+        TEXT kind "요청 유형 : 예약 또는 주문 구분"
+        TEXT state "처리 상태 : 대기·승인·거절·완료·취소"
+        TEXT payload "요청 내용 : 제출 당시 요청 JSON"
+        TEXT snapshot "당시 정보 : 예약 내용 또는 주문 가격·수량"
+        TEXT created_at "접수 시각 : 요청을 처음 저장한 시각"
+        TEXT updated_at "수정 시각 : 요청 상태를 마지막 변경한 시각"
     }
 ```
 
