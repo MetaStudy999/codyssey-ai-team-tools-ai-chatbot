@@ -4,7 +4,7 @@
 
 > 현재 상태: 문서 표준화 완료 / 실제 구현·실행·평가 답변은 아래 진행 현황 참조. 목표 설계와 실측 성과를 구분한다.
 
-**대상별 바로가기:** [AI 평가·전문가](docs/evaluation/EVALUATION_GUIDE.md) · [입문자](#13-장별-따라하기) · [개발자](#12-빠른-시작) · [디자인 시안](docs/design/README.md) · [발표·포트폴리오](#19-발표-및-포트폴리오) · [AI 운영 지침](AGENTS.md) · [AI 전문팀·통합 하네스](harness/README.md) · [통합 설계·개발 방법론](docs/engineering-design-standard.md) · [평가·슬라이드·발표 통합 안내](docs/presentation/README.md)
+**대상별 바로가기:** [AI 평가·전문가](docs/evaluation/EVALUATION_GUIDE.md) · [입문자](#13-장별-따라하기) · [개발자](#12-빠른-시작) · [디자인 시안](docs/design/README.md) · [발표·포트폴리오](#19-발표-및-포트폴리오) · [AI 운영 지침](AGENTS.md) · [AI 전문팀·통합 하네스](harness/README.md) · [통합 설계·개발 방법론](docs/engineering-design-standard.md) · [지식 탐색·업무 용어](docs/knowledge/README.md) · [단계별 개선 계획](docs/engineering-improvement-plan.md) · [평가·슬라이드·발표 통합 안내](docs/presentation/README.md)
 
 ## 01. 프로젝트 소개
 웹 기반 AI 챗봇 서비스 개발 프로젝트 — Linux·웹·DB·AI API를 통합해 로그인한 사용자의 질문에 응답하고 외부에서 접속 가능한 서비스를 개발한다.

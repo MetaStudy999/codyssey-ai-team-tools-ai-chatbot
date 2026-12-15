@@ -1,6 +1,7 @@
-# B7-1 통합 설계·개발 방법론 표준 V1.2.0
+# B7-1 통합 설계·개발 방법론 표준 V1.3.0
 
 - 작성일: 2026-12-15 (KST)
+- V1.3.0: 사람·AI 공통 지식 연결, 자기 설명적 함수·형식·주석, 실제 가독성 점검 근거, 공통 업무 용어 및 보호 우선의 단계별 개선 계획 추가.
 - V1.2.0: 프런트엔드·백엔드·보관 분류, 레포 20개 개선 기준, 개발·교안·평가·시연·발표·포트폴리오 통합 추적 체계 보완.
 - V1.1.0: 최소 필요 테이블, 업무 중심 통합, 트래픽 대응, 65개 세부 방법론 적용 현황 및 단계별 적용 기준 보완.
 - 적용 대상: 미션 7-1 AI 챗봇의 요구사항, 업무, 아키텍처, DB, 저장소, 소스 코드, API, 품질 및 운영 설계, 학습·평가·발표·포트폴리오
@@ -272,6 +273,7 @@ repository/
 │   ├── security/
 │   └── performance/
 ├── docs/
+│   ├── knowledge/              # 공통 용어·업무↔코드↔DB↔시험 관계
 │   ├── requirements/
 │   ├── architecture/
 │   ├── business/
@@ -363,6 +365,8 @@ repository/
 | 운영·복구 | 배포, 백업, 롤백, 로그, 모니터링 |
 | AI 전문팀 운영 | 기존 `harness/team.json`, `harness/tasks.json`, `harness/RECORDS.md` |
 | 평가·슬라이드·발표 및 포트폴리오 | [통합 안내](presentation/README.md), 기존 평가·발표 원고, 실제 시연·사용자 리허설 및 근거 연결 |
+| 공통 지식 관계 | [지식 탐색 안내](knowledge/README.md), [업무 용어](knowledge/glossary.md), [구조화 추적](knowledge/traceability.yaml) |
+| 보호 우선 개선 계획 | [단계별 실행 계획](engineering-improvement-plan.md): 기준 버전·검증·승인·완료 관문 |
 
 필요한 데이터 사전·스키마 메타데이터는 사람이 읽는 Markdown과 AI가 검증할 수 있는 구조화된 YAML/JSON을 검토한다. 기계 판독 정보는 실제 스키마와 차이가 발생하지 않도록 자동 검사할 수 있어야 한다. 민감한 운영 데이터는 문서에 포함하지 않는다.
 
@@ -612,3 +616,158 @@ flowchart TD
 - A00 총괄은 최종 연결과 인수, A01 기술 총괄은 설명·구성도 정확성, A02~A04는 역할별 시연, A05/A06은 DB/API/AI 근거, A07은 보안·민감정보, A08은 배포·복구 증거, A09는 실제 독립 검증, A10은 평가·문서·발표 자료 책임을 기존 원장 안에서 담당한다. 실행기 존재 또는 수행 완료 여부를 문서만으로 주장하지 않는다.
 
 **V1.2.0 반영 범위:** 레포 구조와 평가·발표 통합 설계 기준 및 진입점 문서만 갱신한다. 기존 제품 파일 이동, 운영 DB 변경, 기존 발표 원고 재작성, PDF/PPTX 제작, 평가 시험 재실행, 학습자 리허설, 제품 병합·배포는 수행하지 않는다.
+
+## 17. 사람과 AI가 공통으로 이해하는 지식·코드 설계
+
+### 17.1 현행 소스 읽기 전용 점검 (기준 제품 커밋 c6ea5984)
+
+| 관찰 항목 | 결과 | 해석·한계 |
+|---|---|---|
+| Python | 13개 파일, 2,257줄, 함수/메서드 정의 142개 | Python 소스 텍스트 기준, 중첩 함수 포함 |
+| 함수 설명문(Docstring) | 3개 확인 (정의 직후 설명문 텍스트 점검) | 클래스·모듈 설명문 제외; AST 분석 아님 |
+| 독립 Python 주석 | 12줄 | 줄 시작 # 기준; 인라인 주석 제외 |
+| JavaScript | 7개 파일, 1,614줄 | 160자 초과 줄 108개, 최대 1,298자(api-catalog.js) |
+| DB 정의 | 18개 테이블, 6개 명시적 인덱스 | 소스 DDL 기준, 운영 DB 실측 아님 |
+
+주석의 양이나 줄 수는 품질의 공식 점수가 아니다. 업무 규칙이 명확하게 드러나고, 사람이 이해하며 AI가 정확히 추적할 수 있는지가 기준이다. 위 값은 2026-12-15 제품 소스의 읽기 전용 집계로 신규 시험·성능·운영 동작 확인은 수행하지 않았다.
+
+| 관찰 파일·기호 | 확인 사항 | 개선 방향 |
+|---|---|---|
+| [app.py:87](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/app.py#L87), [chat:432](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/app.py#L432) | 앱 생성·미들웨어·API·업무 처리 혼재 | 등록·조립은 얇게, 업무 순서·실패 처리·권한 확인을 명명된 서비스 함수로 |
+| [store.py](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/store.py) | DDL·대화 접근·AI 한도·권한 관리 혼재 | 스키마·데이터 접근·업무 규칙 경계 정리 |
+| [membership.py:147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/membership.py#L147), [decide:263](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/membership.py#L263) | 위치 인덱스(row[1], row[2] 등)와 SQL·승인·감사 처리 | 명명된 업무 자료형, 독립 권한 규칙 및 처리 흐름 |
+| [business.py:185](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/business.py#L185), [transition_request:262](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/business.py#L262) | 예약·주문 검증·SQL·응답·상태 전이 혼재 | 공통 요청 규칙, 유형별 검증, 상태 전이와 스냅샷 명확화 |
+| [auth.py](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/auth.py), [provider.py](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/provider.py) | 이미 책임 구분 및 일부 클래스 설명문 존재 | 중요한 함수의 계약·입출력·실패·보안/비용 이유 보완 |
+| [members.js](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/web/members.js), [api-catalog.js:21](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/chatbot/web/api-catalog.js#L21) | 한 줄에 다수 연산과 UI 처리 | 의미 있는 줄 바꿈, 명명된 작은 함수, 공통 UI·세션·오류 분리 |
+| [service.md:41](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/service.md#L41) | 초기 5개 테이블만 설명, 페이지 메모리 로그인 설명이 현재 쿠키 구현과 불일치 | 현행 코드·18개 정의·세션 정책을 대조하여 실제 제품 문서 갱신; 과거 자료 보존 |
+
+### 17.2 공통 지식 모델과 관계
+
+업무 목적 → 업무 규칙 → API → 함수·클래스 → DB 테이블·필드 → 시험 → 실제 증거 → 교안·평가·발표를 양방향 추적한다. 별도의 지식 그래프 DB를 도입할 필요는 없다. [지식 탐색 안내](knowledge/README.md), [공통 용어 사전](knowledge/glossary.md), [기계 판독 추적 파일](knowledge/traceability.yaml)을 경량 구성으로 활용한다. 지식 문서는 원본을 복제하는 저장소가 아니라 해당 원본의 버전·의미·관계를 연결하는 안내 체계이다.
+
+```mermaid
+flowchart TD
+    A[업무 개념·공통 용어] --> B[업무 규칙·역할·상태]
+    B --> C[API 계약]
+    C --> D[코드·함수]
+    D --> E[DB 테이블·필드·관계]
+    D --> F[시험]
+    E --> F
+    F --> G[실제 증거·커밋]
+    G --> H[교안·평가 ID·슬라이드]
+```
+
+- 업무 ID는 불변 추적용으로 사용하며 실제 함수·테이블 이름이 변경되어도 의미를 유지한다. 공식 REQ/EVAL/TEST, 기존 M01~M15, DB-P 및 RP, A/E 하네스 ID를 대체하지 않는다.
+- 현재 지식 연결은 제품 기준 커밋의 9개 대표 업무와 18개 테이블 정의를 참조한다. 전체 코드·모든 API·전체 시험 결과의 전수 실행 또는 실제 지식 그래프 DB 구축이 아니다.
+- 테이블 목록·코드 경로·함수 이름·API 계약 등 실제 사실은 코드와 명세를 원본으로 한다. 명칭·책임·이유는 공통 업무 용어 문서에 기록한다. 변경 후 구조화 파일과 링크를 검토하고 자동 비교 가능성을 검토한다. 중복 문서에 서로 다른 업무 규칙을 작성하지 않는다.
+- 스키마·API·함수·상태·권한 변경 영향을 연결된 시험·교안·평가·발표에 표시하며 미검증은 미검증으로 유지한다.
+
+### 17.3 함수·변수·테이블 및 API 명명 기준
+
+| 현행 함수 | 목표 후보 (미적용) | 의미 |
+|---|---|---|
+| account | get_membership_profile | 회원 역할·상태 조회 |
+| can_decide | can_process_membership_application | 가입 신청 승인/거절 처리 권한 확인 |
+| decide | process_membership_decision | 가입 신청 승인 또는 거절 처리 |
+| audit | record_membership_audit_event | 회원 변경 감사 기록 |
+| actor | get_authenticated_member | 현재 인증된 회원 조회 |
+| ChatStore.save | save_chat_exchange | 질문·답변 저장 |
+| load_chat | load_chat_request_context | 저장 결과 또는 문맥 조회 |
+| effective_cap | get_effective_ai_call_limit | 실제 적용 호출 한도 계산 |
+| reserve_live_call | reserve_ai_call_attempt | 외부 AI 호출 전 한도 확보 |
+| transition_request | change_store_request_status | 예약·주문 상태 변경 |
+
+- 함수는 동사+업무 대상, 클래스·자료형은 업무 명사를 사용한다. `uid`, `sid`, `rid`, `row[n]`보다 `user_id`, `store_id`, `application_id`, `service_request_id`, 명명된 필드 등 의미를 우선한다.
+- 같은 요청이라는 용어라도 HTTP 상관관계 ID(request_id), 상담 제출 ID(submission_id), 회원 신청 ID(application_id), 주문·예약 중복 방지 키(request_key)는 구분한다.
+- 기존 SQL·호출 계약·외부 API 필드는 호환 범위를 확인한 후 변경한다. 내부 함수명 개선도 호출자·테스트·문서를 함께 갱신하는 별도 리팩터링 작업이다.
+
+### 17.4 입문자 친화적 함수·주석·형식 표준
+
+| 대상 | 요구 기준 |
+|---|---|
+| 모듈 | 파일 첫 설명에 무엇을 담당하는지, 주요 입구 함수·관련 업무를 명시 |
+| 클래스/자료형 | 업무 개체, 필드 의미 및 변경 책임 설명 |
+| 업무 함수 | 목적, 입력 자료형·의미, 반환 계약, 발생 가능한 실패/예외, 부작용·트랜잭션 및 중요 업무 규칙 설명 |
+| 주석 | 왜 그렇게 처리하는지, 보안·권한·동시성·비용·예외·호환 이유를 짧게 한국어 중심으로 설명 |
+| 코드 | 명확한 변수, 명명된 레코드/자료형, 가독성 있는 조건과 순서, 불필요한 중첩·복잡한 축약·긴 한 줄 방지 |
+| SQL | 조회·변경 목적, 조인과 키 의미, 정렬·동시성 및 인덱스 필요성 설명; 매개변수 바인딩 유지 |
+| 테스트 | 업무 조건·행동·예상 결과를 이름과 설명으로 드러냄; 정상·실패·경계·회귀 |
+| 예제·교안 | 실제 코드 경로·업무 규칙·입출력·처리 흐름·안전한 실행 방법·관측 출력/예상 예시 구분 |
+
+업무 경계의 공개 함수와 권한·상태·비용·트랜잭션 등 중요한 함수부터 설명문(Docstring)과 자료형 명시(Type Hint)를 적용한다. 단순 도우미까지 설명문 양을 채우기 위한 강제 주석을 작성하지 않는다. 주석은 구현과 불일치하면 즉시 수정하며 비밀·개인정보를 포함하지 않는다. Python/JavaScript의 일관된 형식·정적 검사 도구는 기존 환경을 확인한 후 필요할 때만 승인 범위에서 도입한다. 줄 길이·함수 길이는 검토 신호이지 무조건 함수 분할 또는 품질 판정 기준이 아니다.
+
+예시 (목표 설계이며 현재 실행 코드 아님):
+
+```python
+def can_process_membership_application(
+    approver: MemberAccount,
+    application: MembershipApplication,
+) -> bool:
+    """승인된 담당자가 다른 회원의 신청을 처리할 권한이 있는지 확인한다."""
+    # 자기 신청 처리와 미승인 담당자의 처리를 금지한다.
+    if approver.status != "approved":
+        return False
+    if approver.user_id == application.user_id:
+        return False
+    if application.requested_role == "system_admin":
+        return approver.role == "super_admin"
+    if application.requested_role == "store_owner":
+        return approver.role == "system_admin"
+    if application.requested_role == "customer":
+        return (
+            approver.role == "store_owner"
+            and approver.store_id == application.store_id
+        )
+    return False
+```
+
+위 자료형은 실제 코드에서 정의·검증할 목표 개체이다. 예시 함수는 승인/거절 대상 처리 권한만 나타낸다. 실제 `can_decide` 및 `decide`의 신청 존재·상태·재시도·거절 사유·매장 생성·감사·트랜잭션 규칙까지 전체 동등성을 시험한 뒤 변경한다.
+
+AI 상담은 인증 → 질문/매장 공유 검증 → 중복/진행 중 요청 확인 → 문맥 조회 → 기존 결과 재사용 또는 AI 권한·한도 확인 → 외부 AI 요청 → 저장 전 권한 재확인 → 응답 저장 → HTTP 응답 흐름을 코드 순서와 일치시킨다. 현재 인메모리 진행 제한과 저장 완료 후 제출 ID 연결로는 저장 실패 또는 다중 프로세스의 중복 호출을 완전히 배제하지 못하므로 §6·개선 계획의 별도 동시성·멱등성 작업으로 다룬다. 실패한 외부 호출을 임의 재실행하지 않는다.
+
+### 17.5 기존 65개 방법론에 연결하는 15개 실천 기준
+
+아래는 별도의 총점이나 방법론 수에 합산하지 않고 기존 65개와 15개 핵심 기준을 구체화하는 실천 방법이다.
+
+| ID | 실천 기준 | 기존 연계 |
+|---|---|---|
+| KP-M01 | 지식 모델링(Knowledge Modeling) | BL01, DB03~04, AI02 |
+| KP-M02 | 지식 그래프(Knowledge Graph, 경량 참조 모델) | QA07, AI02 |
+| KP-M03 | 의미 기반 명명(Semantic Naming) | DB02, SC03~04 |
+| KP-M04 | 공통 업무 언어(Ubiquitous Language) | BL08 |
+| KP-M05 | 문해적 프로그래밍(Literate Programming, 설명과 구현 연결) | SC03, AI04 |
+| KP-M06 | 자기 설명적 코드(Self-Documenting Code) | SC03 |
+| KP-M07 | 함수 설명문(Docstring) | SC02~04 |
+| KP-M08 | 자료형 명시(Type Hint) | AP04, SC04 |
+| KP-M09 | 단일 책임 원칙(SRP) | AR05, M09 |
+| KP-M10 | 의도 중심 주석(Intent-based Comments) | SC02~03 |
+| KP-M11 | 실행 가능한 명세(Executable Specification) | QA02~03, QA05 |
+| KP-M12 | 코드 기반 문서 관리(Docs as Code) | AI04 |
+| KP-M13 | 인지 부하 최소화(Cognitive Load Reduction) | SC06~07 |
+| KP-M14 | 점진적 공개(Progressive Disclosure, 기초→상세) | AI02, M01 |
+| KP-M15 | 정적 코드 분석(Static Analysis) | SC04, SE08, QA08 |
+
+KP-M ID는 조치 설명용이며 도입·완료를 선언하는 지표가 아니다. 기존 방법론 적용 현황 23 A/38 P/4 D는 기준 커밋의 조사값으로 유지하며 실제 구현·시험이 확인된 때만 갱신한다.
+
+## 18. 기존 정상 기능·운영 데이터 보호와 단계별 개선
+
+이번 V1.3.0은 지식·코드 설계 기준, 초기 지식 연결 자료 및 [상세 단계별 개선 계획](engineering-improvement-plan.md)을 레포에 반영한다. 제품 변경은 아직 수행하지 않는다. 단계의 입구와 완료 관문, 실패 시 중단 및 복구 원칙을 지키고 이전 DB-P01~09, RP01~20, 설계 01~06 및 기존 하네스 작업 원장과 연결한다.
+
+| 단계 | 목표 |
+|---|---|
+| KP01 | 기준 제품·업무·정상 기능 보호 목록 확정 |
+| KP02 | 문서와 현행 코드 불일치 정정 |
+| KP03 | 공통 업무 용어 및 명명·주석 기준 확정 |
+| KP04 | 18개 테이블 데이터 사전·ERD 및 정규화 검토 |
+| KP05 | 지식 관계·추적·시험 연결 보완 |
+| KP06 | 프런트엔드·백엔드 경로 및 패키지 구조 이동 |
+| KP07 | 자기 설명적 함수·입출력·주석·UI 가독성 개선 |
+| KP08 | 업무 규칙 분리·AI 멱등성 및 데이터 개선 |
+| KP09 | 회귀·권한·무결성·부하·독립 검증, 별도 승인 시 운영 인수 |
+| KP10 | 교안·평가·슬라이드·발표·포트폴리오 동기화 및 인수 |
+
+- 계획 수립 및 문서 연결은 완료할 수 있으나 제품 기능 개선, 운영 마이그레이션, 신규 시험 및 독립 검증 완료로 확대 해석하지 않는다.
+- 매 단계는 승인된 기능 브랜치/PR과 버전별 증거를 기반으로 한다. 구조 이동, 코드 리팩터링, DB 마이그레이션, 신규 기능, 배포를 동일 PR로 묶지 않는다.
+- 운영 사용자 ID, 비밀번호 검증 정보, 세션, 역할·승인·매장 연결, 채팅·공유 범위, 주문·예약 스냅샷, 감사 이력, AI 사용 허용·누적 한도, SQLite 영구 볼륨·승인된 운영 환경설정과 자동 배포 차단을 유지한다. 운영 데이터에 대한 조회·백업·수정·전환과 외부 실호출은 각 승인 범위에서만 수행한다.
+- 변경 전후 기능·데이터의 동일성은 격리 시험과 증거로 판정한다. 정합된 백업과 복구·전환 이후 데이터 보호 방안을 검증하기 전 DB 이전/운영 반영을 진행하지 않는다. 이상 발생 시 다음 단계 중단, 원인·영향 기록 및 승인된 복구 절차를 따른다.
+- 기존 A00~A10 및 E01~E20, 공식 평가, 15장 교안, 슬라이드 연결과 사용자 구술/실습 기준은 유지한다. 실제 사용자 리허설·정식 슬라이드·공식 평가 완료는 별도 실제 증거가 필요하다.

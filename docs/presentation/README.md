@@ -12,8 +12,9 @@
 | 공식 미션 원문 | [미션](../mission.md) | 변경 금지 |
 | 공식 평가 원문 | [평가 문항](../evaluation/criteria.md) | 순서·문구 보존 |
 | 15장 교안·실습 | [README 목차](../../README.md#13-장별-따라하기) | 기존 장·절 유지 |
-| 통합 설계·개발 | [설계 표준 V1.2.0](../engineering-design-standard.md) | 현행과 보완 계획 분리 |
+| 통합 설계·개발 | [설계 표준 V1.3.0](../engineering-design-standard.md) | 현행과 보완 계획 분리 |
 | 실제 제품 및 실행 안내 | [제품 README](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/README.md) · [서비스 기술 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/service.md) | 제품 커밋 기준 |
+| 사람·AI 지식 연결 | [업무·코드·DB·시험 인덱스](../knowledge/README.md) · [개선 계획](../engineering-improvement-plan.md) | 현행 대표 업무 관계 및 후속 변경 관문; 제품 실행 완료와 구분 |
 | 평가 ID·추적 | [평가 안내](../evaluation/EVALUATION_GUIDE.md) · [제품 추적표](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/evaluation/traceability.md) | E01~E47은 내부 추적 단위; 공식 배점 아님 |
 | 문항별 답변·재현 | [기존 제품 답변 47개](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/evaluation/product-review.md) · [평가 증거](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/evaluation/evidence.md) · [재현 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/evaluation/reproduction.md) · [심화 질문](../evaluation/expert-qa.md) | 초기 근거 포함; 최신 기능·증거와 대조 후 사용 |
 | 제품 변경 검증 | [PR #37](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/37) · [제품 시험 목록](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/c6ea5984cf9f3cf745ee91aeef333926461d3230/tests) · [제품 증거 목록](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/evidence) · [하네스 기록](../../harness/RECORDS.md) | 시험 대상 버전·환경·범위 및 실제 결과 표시 |
