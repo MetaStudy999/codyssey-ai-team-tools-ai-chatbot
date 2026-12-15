@@ -43,7 +43,23 @@ function memberStartApprovalWatch(profile){
       if(info.user_id!==uid)throw new Error('MEMBERSHIP_ID_MISMATCH');
       if(info.status==='pending'){if(notice.textContent!==message)notice.textContent=message;return;}
       // The server remains authoritative. Re-read the profile via the existing manual path.
-      await perform(async()=>{if(!active())return;await memberGoHome();status('가입 상태가 변경되었습니다: '+(memberStates[currentProfile?.membership_status]||'확인 완료'));});
+      await perform(async()=>{
+        if(!active())return;
+        const transition={generation:sessionGeneration};
+        memberAutoTransition=transition;
+        try{
+          await memberGoHome();
+          assertSessionGeneration(transition.generation);
+          status('가입 상태가 변경되었습니다: '+(memberStates[currentProfile?.membership_status]||'확인 완료'));
+        }catch(error){
+          // A reset in another tab cancels every subsequent response and screen update.
+          if(transition.generation!==sessionGeneration||!token||error.message==='SESSION_CHANGED')return;
+          if(error.message==='AUTH_REQUIRED')showError(error);
+          else workspaceFailure(error);
+        }finally{
+          if(memberAutoTransition===transition)memberAutoTransition=null;
+        }
+      });
     }catch(error){
       if(!active()||busy)return;
       if(error.message==='AUTH_REQUIRED')await perform(async()=>{throw error;});
@@ -65,9 +81,12 @@ function clearMemberViews(){
   delete document.body.dataset.role;
 }
 async function openMemberHome(profile){
+  const generation=sessionGeneration;
+  assertSessionGeneration(generation);
   hideMemberWorkspaces();applyRoleTheme(profile.role);
   if(profile.membership_status!=='approved'){
     const info=await request('/api/me/membership',undefined,true);
+    assertSessionGeneration(generation);
     byId('member-pending-status').textContent=memberRoles[info.role]+' · '+memberStates[info.status];
     byId('member-pending-approver').textContent='승인 담당: '+(memberApprovers[info.role]||'운영자');
     byId('member-pending-history').replaceChildren();
@@ -81,7 +100,7 @@ async function openMemberHome(profile){
   else if(profile.role==='store_owner')await openOwnerView(profile);
   else await openCustomerView();
 }
-async function memberGoHome(){const p=await loadProfile();await openMemberHome(p);if(typeof openRequestedApiCatalog==='function')await openRequestedApiCatalog(p);}
+async function memberGoHome(){const generation=sessionGeneration;const p=await loadProfile();assertSessionGeneration(generation);await openMemberHome(p);assertSessionGeneration(generation);if(typeof openRequestedApiCatalog==='function')await openRequestedApiCatalog(p);assertSessionGeneration(generation);}
 async function memberLogout(){await request('/api/auth/logout',{},true);reset();status('로그아웃했습니다.');}
 for(const id of ['member-pending-logout','super-logout'])byId(id).addEventListener('click',()=>perform(memberLogout));
 for(const id of ['member-back','member-profile-back'])byId(id).addEventListener('click',()=>perform(memberGoHome));
