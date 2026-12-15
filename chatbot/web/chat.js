@@ -10,6 +10,9 @@ let nextMember = null;
 let stores = [];
 let nextStore = null;
 let currentProfile = null;
+// Session generation changes on local or cross-tab reset, even when a new cookie is issued.
+let sessionGeneration = 0;
+let memberAutoTransition = null;
 
 class RequestError extends Error {
   constructor(code, requestId, retryAfter) {
@@ -19,12 +22,25 @@ class RequestError extends Error {
   }
 }
 
-async function request(path, body, authenticated = false, method = body === undefined ? 'GET' : 'POST') {
+function assertSessionGeneration(generation) {
+  if (generation !== sessionGeneration || !token) throw new RequestError('SESSION_CHANGED');
+}
+
+async function request(path, body, authenticated = false, method = body === undefined ? 'GET' : 'POST', passive = false) {
+  const generation = sessionGeneration;
+  const transition = authenticated ? memberAutoTransition : null;
+  if (transition) {
+    assertSessionGeneration(transition.generation);
+    passive = true;
+  }
+  if (passive && method !== 'GET') throw new Error('PASSIVE_READ_REQUIRED');
+  const checkSession = () => { if (authenticated) assertSessionGeneration(generation); };
+  checkSession();
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (authenticated && token !== 'cookie') headers.Authorization = 'Bearer ' + token;
   if (path === '/api/auth/login') headers['X-B71-Session'] = 'cookie';
-  if (typeof workspaceRequestHeaders === 'function') Object.assign(headers, workspaceRequestHeaders(authenticated, method));
+  if (!passive && typeof workspaceRequestHeaders === 'function') Object.assign(headers, workspaceRequestHeaders(authenticated, method));
   const response = await fetch(path, {
     method,
     headers,
@@ -33,17 +49,21 @@ async function request(path, body, authenticated = false, method = body === unde
     credentials: 'same-origin',
     signal: AbortSignal.timeout(60000),
   });
-  if (typeof workspaceResponse === 'function') workspaceResponse(response, path);
+  checkSession();
+  if (!passive && typeof workspaceResponse === 'function') workspaceResponse(response, path);
   if (!response.ok) {
     const error = await response.json();
+    checkSession();
     throw new RequestError(error.detail, error.request_id, response.headers.get('Retry-After'));
   }
   const result = response.status === 204 ? null : await response.json();
+  checkSession();
   if (path === '/api/auth/login' && result?.token_type === 'cookie') {workspaceSession(result);workspaceChannel?.postMessage('login');}
   return result;
 }
 
 function reset() {
+  sessionGeneration++;
   if (typeof workspaceReset === 'function') workspaceReset();
   if (typeof clearApiCatalog === 'function') clearApiCatalog();
   clearMemberViews();
@@ -79,6 +99,7 @@ function reset() {
 }
 
 function showError(error) {
+  if (error.message === 'SESSION_CHANGED') return;
   const messages = {
     ADMIN_FORBIDDEN: '관리자 권한 또는 설정 코드를 확인하세요.',
     ACCOUNT_NOT_APPROVED: '가입 승인 또는 이용 상태가 변경됐습니다. 다시 로그인해 상태를 확인하세요.',
