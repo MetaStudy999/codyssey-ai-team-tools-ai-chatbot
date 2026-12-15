@@ -21,7 +21,7 @@
 | 초기 슬라이드 원고 | [slides.md](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/presentation/slides.md) | 초기 로컬/모의 검증 원고; 현행 발표용으로 자동 확정하지 않음 |
 | 초기 발표 대본 | [script.md](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/presentation/script.md) | 7분 제안; 버전별 사실 갱신 필요 |
 | 초기 실행 시연 | [demo.md](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/presentation/demo.md) | 과거 로컬 시연 절차; 현재 클라우드 우선 정책 준수 |
-| 12월 13일 발표·시연 원고 | [B71-MCP-DEMO-20261213.md](B71-MCP-DEMO-20261213.md) | PR #26 당시 역사적 자료; 3역할·이전 DB·AI 설정/인증 설명을 최신 구현으로 단정 금지 |
+| 12월 13일 발표·시연 원고 | [B71-MCP-DEMO-20261213.md](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/6b43eb6ed8ec64164f42a994bbd64683b060b276/docs/presentation/B71-MCP-DEMO-20261213.md) | PR #26 당시 역사적 자료; 3역할·이전 DB·AI 설정/인증 설명을 최신 구현으로 단정 금지 |
 | 평가 리허설 | [모의 평가 계획](../evaluation/rehearsal.md) · [학습자 구술·재현 체크리스트](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/evaluation/learner-rehearsal.md) | 실제 사용자 직접 수행 기록 필요 |
 | 포트폴리오 | [portfolio.md](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/presentation/portfolio.md) | 초기 버전 요약; 실제 기여·검증 근거를 확정 후 갱신 |
 | 완료 점검 | [공식 평가 준비 체크리스트](../evaluation/checklist.md) | 자료 작성과 사용자 실전 평가 완료를 구분 |
