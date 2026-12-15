@@ -401,11 +401,13 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 ensure_store_access(db, uid, store_id)
             return [chat_record(row) for row in ChatStore(db).list_for_user(uid, store_id=store_id)]
 
-    def authenticate(token):
+    def authenticate(token: str) -> int:
+        """Verify the caller before beginning a chat; the connection closes before AI I/O."""
         with connect(path) as db:
             return Auth(db).require_user(token)
 
-    def load_chat(uid, submission_id, sid):
+    def load_chat(uid: int, submission_id: str | None, sid: int | None):
+        """Read an existing submission or recent authorized context in one snapshot."""
         with connect(path) as db:
             db.execute("BEGIN")
             if sid is not None:
@@ -419,7 +421,9 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 return saved, [], context, store.scope_for_chat(saved[0]), True
             return None, store.list_for_user(uid, recent=3, store_id=sid), context, None, True
 
-    def save_chat(token, uid, question, answer, submission_id, sid):
+    def save_chat(token: str, uid: int, question: str, answer: str,
+                  submission_id: str | None, sid: int | None):
+        """Recheck permissions after AI I/O and commit chat, sharing and submission together."""
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             if Auth(db).require_user(token) != uid:
@@ -444,6 +448,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             return error(request, "CHAT_IN_PROGRESS", 409)
 
         submission_id = str(body.submission_id) if body.submission_id is not None else None
+        # This lock is scoped to the configured single server process, not a distributed lock.
         active_users.add(uid)
         try:
             saved, rows, context, saved_scope, exists = await run_in_threadpool(load_chat, uid, submission_id, body.store_id)
