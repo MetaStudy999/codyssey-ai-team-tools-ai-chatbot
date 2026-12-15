@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "baseline_commit": "b46d68e8b079cdf6c4879223629d0103c112b140",
+  "baseline_git_blob": "a1edd87a4f53201e3e9653d584d2da5412f548e1",
+  "baseline_bytes": 34119,
+  "root_target_bytes": 12288,
+  "default_project_budget": 32768,
+  "recommended_cli_budget": 65536,
+  "modules": [
+    "docs/ai-team/01-common-governance.md",
+    "docs/ai-team/02-learning-delivery.md",
+    "docs/ai-team/03-assurance-evaluation.md",
+    "docs/ai-team/04-b71-execution.md"
+  ],
+  "required": [
+    "GOALS.md",
+    "PLANS.md",
+    "PROMPTS.md",
+    "harness/README.md",
+    "harness/team.json",
+    "harness/tasks.json",
+    "harness/RECORDS.md",
+    "docs/ai-team/README.md",
+    "scripts/check_instruction_policy.py"
+  ]
+}

@@ -1,0 +1,334 @@
+{
+  "version": 2,
+  "mission": "B7-1",
+  "execution_environment": "ChatGPT + Codex Cloud",
+  "deployment": "Railway",
+  "roles": [
+    {
+      "id": "A00",
+      "name": "ChatGPT 개발 총괄",
+      "type": "supervisor",
+      "reports_to": null,
+      "engineering": [
+        "E01",
+        "E02",
+        "E03",
+        "E07"
+      ],
+      "scope": "목표·승인·업무 배분·인수",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A01",
+      "name": "ChatGPT 기술 총괄",
+      "type": "manager",
+      "reports_to": "A00",
+      "engineering": [
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E11",
+        "E12"
+      ],
+      "scope": "기술 계약·의존성·작업 충돌·통합",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A02",
+      "name": "고객 화면",
+      "type": "member",
+      "reports_to": "A01",
+      "engineering": [
+        "E13",
+        "E18"
+      ],
+      "scope": "고객 승인 화면·대화·매장·메뉴·접근성",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A03",
+      "name": "점주 화면",
+      "type": "member",
+      "reports_to": "A01",
+      "engineering": [
+        "E08",
+        "E13",
+        "E14"
+      ],
+      "scope": "점주 승인 화면·매장별 업무·통계",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A04",
+      "name": "시스템 관리자",
+      "type": "member",
+      "reports_to": "A01",
+      "engineering": [
+        "E13",
+        "E14",
+        "E16",
+        "E19"
+      ],
+      "scope": "관리자 승인 화면·시스템·사용량·로그",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A05",
+      "name": "백엔드·DB",
+      "type": "member",
+      "reports_to": "A01",
+      "engineering": [
+        "E12",
+        "E14",
+        "E19"
+      ],
+      "scope": "FastAPI·SQLite·API 계약·저장 무결성",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A06",
+      "name": "AI 챗봇",
+      "type": "member",
+      "reports_to": "A01",
+      "engineering": [
+        "E03",
+        "E04",
+        "E15",
+        "E17",
+        "E19"
+      ],
+      "scope": "서버 AI 호출·문맥·품질·오류·비용",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A07",
+      "name": "정보보호",
+      "type": "member",
+      "reports_to": "A01",
+      "engineering": [
+        "E16",
+        "E18"
+      ],
+      "scope": "인증·인가·매장 격리·비밀·입력 보호",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A08",
+      "name": "Railway 배포",
+      "type": "member",
+      "reports_to": "A01",
+      "engineering": [
+        "E11",
+        "E19",
+        "E20"
+      ],
+      "scope": "Docker·CI/CD·스테이징·볼륨·복구",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    },
+    {
+      "id": "A09",
+      "name": "Codex Cloud 독립 품질검증",
+      "type": "reviewer",
+      "reports_to": "A00",
+      "engineering": [
+        "E05",
+        "E17",
+        "E18",
+        "E19"
+      ],
+      "scope": "독립 시험·디자인·권한·장애·인수 증거",
+      "execution": "UNASSIGNED",
+      "execution_note": "Codex Cloud 독립 실행 미배정; 실제 확인 전 완료 금지"
+    },
+    {
+      "id": "A10",
+      "name": "평가·기술문서",
+      "type": "member",
+      "reports_to": "A01",
+      "engineering": [
+        "E02",
+        "E09",
+        "E10",
+        "E17"
+      ],
+      "scope": "47개 평가 추적·기술 문서·지식·발표",
+      "execution": "CHATGPT",
+      "execution_note": "ChatGPT가 논리적 전문 역할을 직접 수행; 독립 실행기로 간주하지 않음"
+    }
+  ],
+  "engineering": [
+    {
+      "id": "E01",
+      "name": "Goal",
+      "owner": "A00",
+      "artifact": "GOALS.md",
+      "method": "목표·제외 범위·완료 조건 고정",
+      "verification": "승인 범위와 완료 증거 대조"
+    },
+    {
+      "id": "E02",
+      "name": "Requirements",
+      "owner": "A10",
+      "artifact": "docs/evaluation/traceability.md",
+      "method": "공식 미션·47개 평가 추적",
+      "verification": "요구사항-시험-증거 연결; 원문 유지"
+    },
+    {
+      "id": "E03",
+      "name": "Prompt",
+      "owner": "A00",
+      "artifact": "PROMPTS.md",
+      "method": "개발 지시·서비스 프롬프트 분리",
+      "verification": "범위·시험·보고·인젝션 대응"
+    },
+    {
+      "id": "E04",
+      "name": "Context",
+      "owner": "A01",
+      "artifact": "harness/RECORDS.md",
+      "method": "기준 커밋·계약·디자인·관련 기록 전달",
+      "verification": "커밋·문맥 최신성 대조"
+    },
+    {
+      "id": "E05",
+      "name": "Harness",
+      "owner": "A01",
+      "artifact": "harness/validate.cjs",
+      "method": "상태·권한·검증·복구 계약",
+      "verification": "원장 오류 검출; 실행 런타임 별도 확인"
+    },
+    {
+      "id": "E06",
+      "name": "Agent",
+      "owner": "A01",
+      "artifact": "harness/team.json",
+      "method": "논리 역할·실제 작업 구분",
+      "verification": "Cloud 작업 ID·권한 확인"
+    },
+    {
+      "id": "E07",
+      "name": "Orchestration",
+      "owner": "A00",
+      "artifact": "harness/tasks.json",
+      "method": "선행 작업·담당·경로 예약 계약",
+      "verification": "순환 의존성·활성 경로 충돌 검출"
+    },
+    {
+      "id": "E08",
+      "name": "Workflow",
+      "owner": "A01",
+      "artifact": "PLANS.md",
+      "method": "개발·검토·검증 순서",
+      "verification": "선행 완료 및 상태 전이 증거"
+    },
+    {
+      "id": "E09",
+      "name": "Memory",
+      "owner": "A10",
+      "artifact": "harness/RECORDS.md",
+      "method": "체크포인트·인수인계·작업 이력",
+      "verification": "재개 시 커밋·시험·다음 행동 복원"
+    },
+    {
+      "id": "E10",
+      "name": "Knowledge",
+      "owner": "A10",
+      "artifact": "harness/RECORDS.md",
+      "method": "검증된 문제 해결 지식 축적",
+      "verification": "원인·재현·해결·시험 근거"
+    },
+    {
+      "id": "E11",
+      "name": "Tool",
+      "owner": "A08",
+      "artifact": "AGENTS.md",
+      "method": "허용 도구와 연결 상태 확인",
+      "verification": "실제 권한·호출 결과 증거"
+    },
+    {
+      "id": "E12",
+      "name": "Architecture",
+      "owner": "A01",
+      "artifact": "docs/chapters/03-architecture-and-technology.md",
+      "method": "기존 FastAPI·SQLite·API 계약 재사용",
+      "verification": "기술 결정·모듈 의존성 검토"
+    },
+    {
+      "id": "E13",
+      "name": "UI/UX",
+      "owner": "A02",
+      "artifact": "docs/design/README.md",
+      "method": "3종 승인 디자인 구현",
+      "verification": "브라우저 비교·모바일·키보드 접근성"
+    },
+    {
+      "id": "E14",
+      "name": "Data",
+      "owner": "A05",
+      "artifact": "docs/chapters/04-database-and-chat-storage.md",
+      "method": "대화·매장 데이터 무결성·격리",
+      "verification": "저장·조회·트랜잭션·복구 시험"
+    },
+    {
+      "id": "E15",
+      "name": "LLM",
+      "owner": "A06",
+      "artifact": "docs/chapters/07-ai-api-and-context.md",
+      "method": "실제 AI 연동·문맥·품질",
+      "verification": "정확성·환각·실패·비용 시험"
+    },
+    {
+      "id": "E16",
+      "name": "Security",
+      "owner": "A07",
+      "artifact": "docs/chapters/11-security-and-configuration.md",
+      "method": "역할 검증·데이터 격리·비밀·입력 보호",
+      "verification": "권한 상승·교차 매장 접근·비밀 노출 실패 시험"
+    },
+    {
+      "id": "E17",
+      "name": "Evaluation",
+      "owner": "A09",
+      "artifact": "docs/evaluation/criteria.md",
+      "method": "평가 근거 및 AI 품질 측정",
+      "verification": "실측·모의·미검증 구분; 독립 검토"
+    },
+    {
+      "id": "E18",
+      "name": "Test",
+      "owner": "A09",
+      "artifact": "docs/chapters/12-integration-and-quality-verification.md",
+      "method": "단위·통합·브라우저·회귀 시험",
+      "verification": "실제 명령·버전·PASS/FAIL 기록"
+    },
+    {
+      "id": "E19",
+      "name": "Reliability",
+      "owner": "A08",
+      "artifact": "docs/chapters/08-async-and-external-failure.md",
+      "method": "타임아웃·429·중단·복구",
+      "verification": "한정 재시도·중복 방지·복구 시험"
+    },
+    {
+      "id": "E20",
+      "name": "DevSecOps",
+      "owner": "A08",
+      "artifact": "docs/chapters/13-deployment-and-operational-scaling.md",
+      "method": "GitHub PR·Railway 운영 안전",
+      "verification": "스테이징·로그·롤백·승인 확인"
+    }
+  ],
+  "development_executor": "CHATGPT",
+  "independent_verification_executor": "CODEX_CLOUD"
+}
