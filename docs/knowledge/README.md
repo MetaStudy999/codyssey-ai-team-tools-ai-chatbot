@@ -5,11 +5,18 @@
 - 설계 기준: [통합 설계 표준 V1.3.0](../engineering-design-standard.md) · [단계별 개선 계획](../engineering-improvement-plan.md).
 - 범위: 대표 9개 업무 흐름의 코드·API·DB·시험 파일·평가·발표 관계를 읽기 전용으로 연결한 초기 인덱스. 이 문서는 제품 실행·운영 DB·시험 PASS·모든 업무의 전수 분석을 증명하지 않는다.
 
+## 0. KP 개선 후보에서 바로 찾기
+
+- [현재 데이터 사전·ERD](database.md): 18개 SQL 테이블과 관계, 통합 여부 판단.
+- [코드 흐름](code-flow.md): 실제 src 경로 및 주요 함수의 입력·출력·책임.
+- [구조화된 현재 후보 경로](traceability.yaml): 아래 표의 기준 커밋 링크는 과거 비교용으로 유지한다.
+- [실행 결과 및 미검증 목록](../engineering-improvement-execution.md).
+
 ## 1. 사람과 AI의 탐색 순서
 
 1. [공통 업무 용어 사전](glossary.md)에서 업무·테이블·상태·ID의 의미와 후보 명칭을 확인한다.
 2. 아래 지식 ID를 선택하고 [구조화 관계 파일](traceability.yaml)의 해당 ID에서 업무 규칙·API·기준 제품의 함수·테이블·시험 파일을 확인한다.
-3. 기준 버전의 소스와 [실제 제품 기술 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/service.md)·업무 문서에서 세부 규칙을 확인한다. 초기 기술 문서는 현재 일부 DB 및 세션 설명이 뒤처져 있으므로 현행 코드와 우선 대조한다.
+3. 기준 버전의 소스와 [실제 제품 기술 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/service.md)·업무 문서에서 세부 규칙을 확인한다. 기준 커밋의 기술 문서는 과거 기록이며, [현재 서비스 문서](../service.md)에서 DB·세션 설명을 정정했다.
 4. [공식 미션](../mission.md)·[평가 원문](../evaluation/criteria.md)·[제품 추적표](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/c6ea5984cf9f3cf745ee91aeef333926461d3230/docs/evaluation/traceability.md)·[기존 15장 교안/실습](../../README.md#13-장별-따라하기)과 연결한다.
 5. [평가·발표 통합 안내](../presentation/README.md)에서 EVAL ID별 답변·시연·슬라이드 연결을 확인한다. 새로운 실행증거 없이 기존 자료를 최신 PASS로 바꾸지 않는다.
 

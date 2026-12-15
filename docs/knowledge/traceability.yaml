@@ -1,11 +1,11 @@
-# YAML 1.2; design-time reference index derived from the pinned product source.
+# YAML 1.2; baseline provenance retained; source paths target the KP candidate.
 # No operating data, secrets, execution results or new implementation are stored here.
-schema_version: 1
+schema_version: 2
 project: "B7-1"
 baseline_commit: "c6ea5984cf9f3cf745ee91aeef333926461d3230"
 baseline_branch: "mission/b7-1-dev-20261212-01"
-as_of_kst: "2026-12-15"
-scope: "representative_workflows_static_source_reference"
+as_of_kst: "2026-12-16"
+scope: "representative_workflows_candidate_source_reference"
 verification_status: "NOT_VERIFIED"
 evaluation_index: "docs/evaluation/traceability.md"
 presentation_index: "docs/presentation/README.md"
@@ -128,10 +128,12 @@ flows:
         symbol: "cancel_request"
       - file: "src/backend/chatbot/business.py"
         symbol: "transition_request"
+      - file: "src/backend/chatbot/business.py"
+        symbol: "can_transition_owner_request"
       - file: "src/backend/chatbot/membership.py"
         symbol: "ensure_store_access"
     tables: ["store_requests","store_catalogs","stores","member_accounts"]
-    test_files: ["tests/test_business.py","tests/test_business_browser.py"]
+    test_files: ["tests/test_business.py","tests/test_business_browser.py","tests/test_knowledge_improvements.py"]
     knowledge_documents: ["docs/business-integration.md"]
     evaluation_ids: ["B7-1-E21","B7-1-E28","B7-1-E30"]
     proposed_slide_ids: ["S04","S05"]
