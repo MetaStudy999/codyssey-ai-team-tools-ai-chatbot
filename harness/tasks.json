@@ -1,0 +1,490 @@
+{
+  "version": 2,
+  "mission": "B7-1",
+  "scope": "CHATGPT_DIRECT_DEVELOPMENT",
+  "product_base": "mission/b7-1-dev-20261212-01",
+  "approved_write_paths": [
+    "chatbot/app.py",
+    "chatbot/store.py",
+    "chatbot/shops.py",
+    "tests/test_store_access.py",
+    "docs/store-access-foundation.md",
+    ".github/workflows/b71-store-access.yml",
+    "chatbot/web/chat.html",
+    "chatbot/web/chat.css",
+    "chatbot/web/chat.js",
+    "tests/test_browser.py",
+    ".github/workflows/b71-customer-screen.yml",
+    "docs/customer-screen-implementation.md",
+    "chatbot/web/owner.js",
+    "chatbot/web/owner.css",
+    "tests/test_owner_browser.py",
+    ".github/workflows/b71-owner-screen.yml",
+    "docs/owner-screen-implementation.md",
+    "chatbot/admin_overview.py",
+    "chatbot/web/system-admin.js",
+    "chatbot/web/system-admin.css",
+    "tests/test_admin_overview.py",
+    "tests/test_system_admin_browser.py",
+    ".github/workflows/b71-system-admin-screen.yml",
+    "docs/admin-screen-implementation.md",
+    "chatbot/provider.py",
+    "chatbot/business.py",
+    "chatbot/web/business.js",
+    "chatbot/web/business.css",
+    "tests/test_business.py",
+    "tests/test_business_browser.py",
+    ".github/workflows/b71-business-integration.yml",
+    "docs/business-integration.md"
+  ],
+  "cloud_dispatch": "NOT_DISPATCHED",
+  "runtime": "NOT_VERIFIED",
+  "tasks": [
+    {
+      "id": "B71-P00",
+      "title": "ChatGPT 직접 개발 운영 전환 및 기존 코드 검토",
+      "owner": "A01",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [],
+      "execution_id": "chatgpt-b71-direct-20261213-p00",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "harness/records/B71-P01.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-P01",
+      "title": "고객·점주·시스템 관리자 권한 및 매장 기반",
+      "owner": "A05",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P00"
+      ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/app.py",
+        "chatbot/store.py",
+        "chatbot/shops.py",
+        "tests/test_store_access.py",
+        "docs/store-access-foundation.md",
+        ".github/workflows/b71-store-access.yml"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p01",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/11",
+        "harness/records/B71-P01.md",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49013008686"
+      ],
+      "review": null,
+      "target_commit": "83e5e979e9497c03b97450c6613f9c2d5c168aea",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 27,
+        "tests_total": 27,
+        "head_commit": "83e5e979e9497c03b97450c6613f9c2d5c168aea",
+        "run_id": 49013008686,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49013008686"
+      }
+    },
+    {
+      "id": "B71-V01",
+      "title": "매장 권한·데이터 격리·기존 기능 독립 실행검증",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P01"
+      ],
+      "state": "READY",
+      "write_paths": [],
+      "execution_id": null,
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [],
+      "review": null,
+      "target_commit": "83e5e979e9497c03b97450c6613f9c2d5c168aea"
+    },
+    {
+      "id": "B71-P02",
+      "title": "고객 승인 화면 구현 및 실제 매장·대화 API 연동",
+      "owner": "A02",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P01"
+      ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/web/chat.html",
+        "chatbot/web/chat.css",
+        "chatbot/web/chat.js",
+        "tests/test_browser.py",
+        ".github/workflows/b71-customer-screen.yml",
+        "docs/customer-screen-implementation.md"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p02",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/13",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014296578",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014499693",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014499693/artifacts/16634335466",
+        "harness/records/B71-P02.md"
+      ],
+      "review": null,
+      "target_commit": "509f4c764bc98a415ba175b44f0e1ae4b43524d1",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 33,
+        "tests_total": 33,
+        "head_commit": "509f4c764bc98a415ba175b44f0e1ae4b43524d1",
+        "run_id": 49014499693,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49014499693"
+      }
+    },
+    {
+      "id": "B71-V02",
+      "title": "고객 화면 독립 브라우저 실행 및 승인 원본 비교",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P02"
+      ],
+      "state": "READY",
+      "write_paths": [],
+      "execution_id": null,
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [],
+      "review": null,
+      "target_commit": "509f4c764bc98a415ba175b44f0e1ae4b43524d1"
+    },
+    {
+      "id": "B71-P03",
+      "title": "점주 승인 화면 구현 및 자기 매장 API 연동",
+      "owner": "A03",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P02"
+      ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/app.py",
+        "chatbot/web/chat.html",
+        "chatbot/web/chat.js",
+        "chatbot/web/owner.js",
+        "chatbot/web/owner.css",
+        "tests/test_owner_browser.py",
+        ".github/workflows/b71-owner-screen.yml",
+        "docs/owner-screen-implementation.md"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p03",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/15",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49015641985",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49015641985/artifacts/16634666384",
+        "harness/records/B71-P03.md"
+      ],
+      "review": null,
+      "target_commit": "c5d9c4f767d5dbdd22a448d0a23a26aa0dec7af1",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 38,
+        "tests_total": 38,
+        "head_commit": "c5d9c4f767d5dbdd22a448d0a23a26aa0dec7af1",
+        "run_id": 49015641985,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49015641985"
+      }
+    },
+    {
+      "id": "B71-V03",
+      "title": "점주 화면 독립 실행·매장 권한·승인 원본 비교",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P03"
+      ],
+      "state": "READY",
+      "write_paths": [],
+      "execution_id": null,
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [],
+      "review": null,
+      "target_commit": "c5d9c4f767d5dbdd22a448d0a23a26aa0dec7af1"
+    },
+    {
+      "id": "B71-P04",
+      "title": "시스템 관리자 승인 화면 구현 및 회원·매장 관리 API 연동",
+      "owner": "A04",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P03"
+      ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/app.py",
+        "chatbot/admin_overview.py",
+        "chatbot/web/chat.html",
+        "chatbot/web/chat.js",
+        "chatbot/web/owner.js",
+        "chatbot/web/system-admin.js",
+        "chatbot/web/system-admin.css",
+        "tests/test_owner_browser.py",
+        "tests/test_admin_overview.py",
+        "tests/test_system_admin_browser.py",
+        ".github/workflows/b71-system-admin-screen.yml",
+        "docs/admin-screen-implementation.md"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p04",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/17",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49016641251",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49016641251/artifacts/16634359938",
+        "harness/records/B71-P04.md"
+      ],
+      "review": null,
+      "target_commit": "a90c59690bce2b3aa7c52e98bb2b8cc322d49b44",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 46,
+        "tests_total": 46,
+        "head_commit": "a90c59690bce2b3aa7c52e98bb2b8cc322d49b44",
+        "run_id": 49016641251,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49016641251"
+      }
+    },
+    {
+      "id": "B71-V04",
+      "title": "시스템 관리자 화면 독립 실행·서버 권한·집계·승인 원본 비교",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P04"
+      ],
+      "state": "READY",
+      "write_paths": [],
+      "execution_id": null,
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [],
+      "review": null,
+      "target_commit": "a90c59690bce2b3aa7c52e98bb2b8cc322d49b44"
+    },
+    {
+      "id": "B71-P05",
+      "title": "AI 챗봇 및 매장별 업무 기능 통합",
+      "owner": "A06",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [
+        "B71-P04"
+      ],
+      "state": "REVIEW",
+      "write_paths": [
+        "chatbot/store.py",
+        "chatbot/app.py",
+        "chatbot/provider.py",
+        "chatbot/business.py",
+        "chatbot/admin_overview.py",
+        "chatbot/web/chat.html",
+        "chatbot/web/chat.js",
+        "chatbot/web/owner.js",
+        "chatbot/web/system-admin.js",
+        "chatbot/web/business.js",
+        "chatbot/web/business.css",
+        "tests/test_owner_browser.py",
+        "tests/test_business.py",
+        "tests/test_business_browser.py",
+        ".github/workflows/b71-business-integration.yml",
+        "docs/business-integration.md"
+      ],
+      "execution_id": "chatgpt-b71-direct-20261213-p05",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/19",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038/artifacts/16636185038",
+        "harness/records/B71-P05.md"
+      ],
+      "review": null,
+      "target_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5",
+      "self_check": {
+        "executor": "GITHUB_ACTIONS",
+        "result": "PASS",
+        "tests_passed": 53,
+        "tests_total": 53,
+        "head_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5",
+        "run_id": 49018238038,
+        "evidence": "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038"
+      }
+    },
+    {
+      "id": "B71-V05",
+      "title": "통합 제품 독립 품질·보안·회귀·승인 원본 검증",
+      "owner": "A09",
+      "kind": "verification",
+      "executor": "CODEX_CLOUD",
+      "reviewer": "A00",
+      "depends_on": [
+        "B71-P05"
+      ],
+      "state": "BLOCKED",
+      "write_paths": [],
+      "execution_id": null,
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/21",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49019466445",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49019466445/artifacts/16635908844",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49019466445/artifacts/16635054905",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49018238038/artifacts/16636185038",
+        "harness/records/B71-V05.md",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/23",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49021533859",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49021533859/artifacts/16636668951",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711/artifacts/16636878407",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49022153711/artifacts/16637112244",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49023015536",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49023015536/artifacts/16638150328",
+        "https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49023015536/artifacts/16637532014",
+        "harness/records/B71-release-readiness.md"
+      ],
+      "review": null,
+      "target_commit": "8b94f577692b88945876efee892c9e6db51825b3",
+      "blocked_reasons": [
+        "CODEX_CLOUD_NOT_DISPATCHED",
+        "DESIGN_FINAL_ACCEPTANCE_PENDING",
+        "LIVE_AI_NOT_VERIFIED",
+        "RAILWAY_BACKUP_NOT_CONFIRMED",
+        "RELEASE_APPROVAL_PENDING"
+      ],
+      "supplemental_audit": {
+        "executor": "CHATGPT_AND_GITHUB_ACTIONS",
+        "independent_codex": false,
+        "target_commit": "3ad2e569223ef6e5a50fe4e737c4223f825f04a5",
+        "audit_commit": "0073f22ed6a3a1dccbc68e37603a16d5519b6946",
+        "run_id": 49019466445,
+        "conclusion": "FAIL",
+        "existing_regression": {
+          "passed": 53,
+          "total": 53
+        },
+        "additional_acceptance": {
+          "passed": 4,
+          "failed": 4,
+          "total": 8
+        },
+        "harness_node": {
+          "passed": 37,
+          "total": 37,
+          "node": "22.23.5",
+          "ledger_commit": "50978623c5cb97c427815853802a7aa3e274ee62"
+        },
+        "container": "PASS",
+        "dependencies": {
+          "scanner": "pip-audit 2.9.0",
+          "packages": 17,
+          "affected_package": "starlette",
+          "version": "0.50.0",
+          "findings": 5
+        },
+        "visual_review": "PARTIAL_MATCH",
+        "release_gate": "BLOCKED"
+      },
+      "remediation": {
+        "executor": "CHATGPT_AND_GITHUB_ACTIONS",
+        "candidate_commit": "d27dd4c3b42ca25d4e1794ce3858c1cb173c3dca",
+        "run_id": 49022153711,
+        "product_tests": {
+          "status": "PASS",
+          "passed": 64,
+          "total": 64
+        },
+        "original_regression": "success",
+        "additional_acceptance": "success",
+        "dependencies": {
+          "status": "PASS",
+          "findings": 0,
+          "fastapi": "0.168.0",
+          "starlette": "1.6.0"
+        },
+        "container": "PASS",
+        "harness_node": {
+          "passed": 37,
+          "total": 37
+        },
+        "independent_codex": false,
+        "design_fidelity": "PARTIAL_MATCH",
+        "deployment_gate": "BLOCKED"
+      },
+      "visual_refinement": {
+        "executor": "CHATGPT_AND_GITHUB_ACTIONS",
+        "candidate_commit": "8b94f577692b88945876efee892c9e6db51825b3",
+        "run_id": 49023015536,
+        "product_tests": {
+          "passed": 67,
+          "total": 67
+        },
+        "additional_acceptance": {
+          "passed": 14,
+          "total": 14
+        },
+        "harness_node": {
+          "passed": 37,
+          "total": 37,
+          "ledger_commit": "3e7a7860475c172cf838048ee38e7f6b9ecaac9e"
+        },
+        "dependencies": {
+          "scanner": "pip-audit 2.9.0",
+          "findings": 0
+        },
+        "container": "PASS",
+        "visual_review": {
+          "original_blobs_match": 3,
+          "screenshots_reviewed": 6,
+          "structural_match": true,
+          "final_acceptance": "PENDING"
+        },
+        "independent_codex": false,
+        "release_gate": "BLOCKED"
+      }
+    }
+  ]
+}
