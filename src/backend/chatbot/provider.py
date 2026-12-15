@@ -1,3 +1,4 @@
+"""AI 제공자 통신: 최근 상담 문맥 구성, 호출 제한과 오류 응답. 모의 응답도 같은 계약."""
 import asyncio
 import json
 from datetime import datetime, timezone
@@ -8,7 +9,7 @@ import httpx
 
 
 def build_messages(question, rows, recent=3, history_chars=6000, context=None):
-    """Keep newest complete question/answer pairs within a character budget."""
+    """최근 완전한 질문·답변 쌍을 글자 수 한도에 맞춰 AI 문맥으로 구성한다."""
     if not 0 <= recent <= 20 or history_chars < 0:
         raise ValueError('invalid context limits')
     pairs = []
@@ -36,12 +37,13 @@ def build_messages(question, rows, recent=3, history_chars=6000, context=None):
 
 class ProviderError(Exception):
     def __init__(self, code, retry_after=None):
+        """외부 제공자 오류 또는 호출 설정을 보관한다."""
         super().__init__(code)
         self.code, self.retry_after = code, retry_after
 
 
 def retry_after_seconds(value):
-    """Normalize provider Retry-After seconds or an HTTP date without retrying."""
+    """429 재시도 안내 값을 초 단위로 정규화한다. 실제 재호출은 하지 않는다."""
     if value.isascii() and value.isdecimal():
         return int(value) if len(value) <= 6 else None
     try:
@@ -57,11 +59,13 @@ def retry_after_seconds(value):
 class AsyncProvider:
     """One request, bounded wait, no implicit replay of a billable POST."""
     def __init__(self, client, endpoint, model, key, deadline=10, guarded=False):
+        """외부 제공자 오류 또는 호출 설정을 보관한다."""
         self.client, self.endpoint, self.model, self.key = client, endpoint, model, key
         self.deadline = deadline
         self.guarded = guarded
 
     async def __call__(self, question, rows, context=None):
+        """질문과 문맥을 전송하고 답변을 읽는다. 자동 재시도 없이 오류 유형을 반환한다."""
         try:
             payload = {'model': self.model, 'messages': build_messages(question, rows, history_chars=3000 if context is not None else 6000, context=context)}
             if self.guarded:
@@ -93,6 +97,7 @@ class AsyncProvider:
 
 
 def mock_response(request: httpx.Request) -> httpx.Response:
+    """외부 연결 없이 같은 응답 형식의 시험용 모의 답변을 생성한다."""
     messages = json.loads(request.content)["messages"]
     question = messages[-1]["content"]
     answer = f"[모의 AI] 질문을 받았습니다. {question}"

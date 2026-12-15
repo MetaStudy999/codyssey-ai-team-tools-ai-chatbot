@@ -35,7 +35,26 @@
     "tests/test_business.py",
     "tests/test_business_browser.py",
     ".github/workflows/b71-business-integration.yml",
-    "docs/business-integration.md"
+    "docs/business-integration.md",
+    "docs/knowledge/README.md",
+    "docs/knowledge/backend-readability.md",
+    "harness/records/B71-BP-20261216.md",
+    "harness/tasks.json",
+    "harness/validate.cjs",
+    "src/backend/chatbot/admin_overview.py",
+    "src/backend/chatbot/api_catalog.py",
+    "src/backend/chatbot/app.py",
+    "src/backend/chatbot/auth.py",
+    "src/backend/chatbot/browser_sessions.py",
+    "src/backend/chatbot/business.py",
+    "src/backend/chatbot/membership.py",
+    "src/backend/chatbot/membership_admin.py",
+    "src/backend/chatbot/provider.py",
+    "src/backend/chatbot/release_backup.py",
+    "src/backend/chatbot/settings.py",
+    "src/backend/chatbot/shops.py",
+    "src/backend/chatbot/store.py",
+    "tests/test_backend_readability_contract.py"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -485,6 +504,44 @@
         "independent_codex": false,
         "release_gate": "BLOCKED"
       }
+    },
+    {
+      "id": "B71-BP",
+      "title": "BP01~BP10 백엔드 입문자 가독성·업무 추적 개선",
+      "owner": "A05",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        "docs/knowledge/README.md",
+        "docs/knowledge/backend-readability.md",
+        "harness/records/B71-BP-20261216.md",
+        "harness/tasks.json",
+        "harness/validate.cjs",
+        "src/backend/chatbot/admin_overview.py",
+        "src/backend/chatbot/api_catalog.py",
+        "src/backend/chatbot/app.py",
+        "src/backend/chatbot/auth.py",
+        "src/backend/chatbot/browser_sessions.py",
+        "src/backend/chatbot/business.py",
+        "src/backend/chatbot/membership.py",
+        "src/backend/chatbot/membership_admin.py",
+        "src/backend/chatbot/provider.py",
+        "src/backend/chatbot/release_backup.py",
+        "src/backend/chatbot/settings.py",
+        "src/backend/chatbot/shops.py",
+        "src/backend/chatbot/store.py",
+        "tests/test_backend_readability_contract.py"
+      ],
+      "execution_id": "chatgpt-b71-bp-20261216",
+      "cloud_task_id": null,
+      "handoff_ready": true,
+      "evidence": [
+        "harness/records/B71-BP-20261216.md"
+      ],
+      "review": null
     }
   ]
 }

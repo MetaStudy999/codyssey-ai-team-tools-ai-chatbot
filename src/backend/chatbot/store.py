@@ -1,3 +1,4 @@
+"""SQLite 저장소: 18개 테이블 정의, 연결·트랜잭션, 상담 기록 및 AI 호출 한도."""
 import sqlite3
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
@@ -112,6 +113,7 @@ CREATE TABLE IF NOT EXISTS member_audit (
 
 
 def initialize(path: Path):
+    """최초 사용 또는 재시작 시 기존 테이블을 삭제하지 않고 스키마를 초기화한다."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=2)) as db, db:
         db.executescript("BEGIN;\n" + SCHEMA)
@@ -119,7 +121,7 @@ def initialize(path: Path):
 
 @contextmanager
 def connect(path: Path):
-    """Open an existing DB; commit or roll back the caller-owned transaction."""
+    """기존 DB만 열고 FK 검사를 활성화한다. 정상 종료는 커밋, 예외는 롤백한다."""
     uri = path.resolve().as_uri() + "?mode=rw"
     with closing(sqlite3.connect(uri, uri=True, timeout=2)) as db, db:
         db.execute("PRAGMA foreign_keys = ON")
@@ -127,32 +129,35 @@ def connect(path: Path):
 
 
 def chat_record(row):
+    """상담 저장 행을 기존 API 응답의 이름으로 변환한다."""
     return dict(zip(("id", "created_at", "question", "answer"), row, strict=True))
 
 
 class ChatStore:
     def __init__(self, db):
+        """호출자가 관리하는 DB 연결을 사용한다."""
         self.db = db
 
     def list_for_user(self, user_id: int, recent: int | None = None, store_id: int | None = None):
-        """Return only this user and scope; recent context is restored to chronological order."""
-        args = [user_id, store_id]
-        query = ("SELECT c.id,c.created_at,c.question,c.answer FROM chats c "
+        """본인 및 선택한 매장 범위만 읽는다. 최근 상담도 시간순으로 반환한다."""
+        query_parameters = [user_id, store_id]
+        scoped_query = ("SELECT c.id,c.created_at,c.question,c.answer FROM chats c "
                  "LEFT JOIN store_chat_context sc ON sc.chat_id=c.id "
                  "WHERE c.user_id=? AND sc.store_id IS ? ")
         if recent is None:
-            return self.db.execute(query + "ORDER BY c.created_at,c.id", args).fetchall()
-        newest = self.db.execute(query + "ORDER BY c.created_at DESC,c.id DESC LIMIT ?",
-                                 [*args, recent]).fetchall()
-        return list(reversed(newest))
+            return self.db.execute(scoped_query + "ORDER BY c.created_at,c.id", query_parameters).fetchall()
+        newest_first = self.db.execute(scoped_query + "ORDER BY c.created_at DESC,c.id DESC LIMIT ?",
+                                 [*query_parameters, recent]).fetchall()
+        return list(reversed(newest_first))
 
     def scope_for_chat(self, chat_id):
+        """상담이 공유된 매장 ID를 읽는다. 개인 상담은 None이다."""
         row = self.db.execute("SELECT store_id FROM store_chat_context WHERE chat_id=?",
                               (chat_id,)).fetchone()
         return row[0] if row else None
 
     def find_submission(self, user_id: int, submission_id: str):
-        """Find a completed submission, not an in-flight provider call."""
+        """완료된 제출 ID에 해당하는 본인 상담을 조회한다. 처리 중인 AI 호출은 대상이 아니다."""
         return self.db.execute(
             "SELECT c.id, c.created_at, c.question, c.answer FROM chat_submissions AS s "
             "JOIN chats AS c ON c.id = s.chat_id AND c.user_id = s.user_id "
@@ -161,12 +166,13 @@ class ChatStore:
 
     def save(self, user_id: int, question: str, answer: str,
              submission_id: str | None = None, store_id: int | None = None):
-        """Insert one exchange and optional links within the caller-owned transaction."""
-        stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        """질문·답변 한 쌍과 선택적 연결 정보를 호출자 트랜잭션에 함께 저장한다."""
+        created_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         chat_id = self.db.execute(
             "INSERT INTO chats(user_id, created_at, question, answer) VALUES (?, ?, ?, ?)",
-            (user_id, stamp, question, answer),
+            (user_id, created_at, question, answer),
         ).lastrowid
+        # 매장 공유 동의가 있는 상담만 별도 관계를 저장한다.
         if store_id is not None:
             self.db.execute('INSERT INTO store_chat_context(chat_id,store_id) VALUES (?,?)', (chat_id,store_id))
         if submission_id is not None:
@@ -174,20 +180,20 @@ class ChatStore:
                 "INSERT INTO chat_submissions(user_id, submission_id, chat_id) VALUES (?, ?, ?)",
                 (user_id, submission_id, chat_id),
             )
-        return chat_id, stamp, question, answer
+        return chat_id, created_at, question, answer
 
 
 def reserve_live_call(path: Path, user_id: int, limit: int, managed: bool = False) -> bool | None:
-    """Reserve an attempt atomically: None=not allowed, False=cap reached, True=reserved."""
+    """호출 시도를 원자적으로 예약한다. None=권한 없음, False=한도 소진, True=예약 성공."""
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
         if managed:
-            allowed = db.execute("SELECT allowed FROM ai_access WHERE user_id=?", (user_id,)).fetchone()
-            if allowed != (1,):
+            permission_row = db.execute("SELECT allowed FROM ai_access WHERE user_id=?", (user_id,)).fetchone()
+            if permission_row != (1,):
                 return None
             limit = effective_cap(db, limit)
-        used = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
-        if used >= limit:
+        used_calls = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
+        if used_calls >= limit:
             return False
         db.execute("INSERT INTO live_call_reservations(user_id, created_at) VALUES (?, ?)",
                    (user_id, datetime.now(timezone.utc).isoformat()))
@@ -195,6 +201,7 @@ def reserve_live_call(path: Path, user_id: int, limit: int, managed: bool = Fals
 
 
 def is_admin(db, uid):
+    """승인된 관리자 역할을 판단하고 기존 관리자 호환 규칙을 유지한다."""
     member = db.execute("SELECT role,status FROM member_accounts WHERE user_id=?", (uid,)).fetchone()
     if member:
         return member[1] == 'approved' and member[0] in ('system_admin', 'super_admin')
@@ -202,16 +209,19 @@ def is_admin(db, uid):
 
 
 def is_store_owner(db, uid):
+    """승인된 점주 역할 또는 기존 호환 정책을 판단한다."""
     member = db.execute("SELECT role,status FROM member_accounts WHERE user_id=?", (uid,)).fetchone()
     return member is None or member == ('store_owner', 'approved')
 
 
 def effective_cap(db, hard_cap):
+    """서버 상한과 관리자 설정 중 작은 호출 한도를 반환한다."""
     row = db.execute("SELECT cap FROM ai_admin_limit WHERE singleton=1").fetchone()
     return min(hard_cap, row[0]) if row else hard_cap
 
 
 def ai_allowed(db, uid, settings):
+    """관리 모드에서는 DB 허용값을, 기존 모드에서는 허용 목록을 확인한다."""
     if settings.admin_managed:
         return db.execute("SELECT allowed FROM ai_access WHERE user_id=?", (uid,)).fetchone() == (1,)
     return uid in settings.live_user_ids

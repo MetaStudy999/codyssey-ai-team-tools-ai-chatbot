@@ -1,4 +1,5 @@
 """Local operator bootstrap and isolated demo seed; never exposed as HTTP routes."""
+# 운영자 전용 초기 관리자 생성 및 격리 시연 데이터 생성. HTTP 경로가 아니다.
 import argparse
 import getpass
 import os
@@ -11,6 +12,7 @@ from .store import connect, initialize
 
 
 def bootstrap(path, name, password):
+    """새 최고관리자만 생성한다. 기존 계정 승격 또는 비밀번호 변경은 하지 않는다."""
     initialize(path)
     with connect(path) as db:
         db.execute('BEGIN IMMEDIATE')
@@ -26,6 +28,7 @@ def bootstrap(path, name, password):
 
 
 def seed_demo(path):
+    """명시적으로 격리되고 모의 AI를 쓰는 시연 DB에만 샘플 계정을 준비한다."""
     if os.environ.get('APP_ENV') not in {'demo','test'} or os.environ.get('AI_MODE','mock') != 'mock' or os.environ.get('B71_DEMO_SEED') != 'YES':
         raise ValueError('Explicit isolated demo mode and mock AI are required')
     if str(path.resolve()).startswith('/app/data/'):
@@ -63,6 +66,7 @@ def seed_demo(path):
 
 
 def main():
+    """운영자 명령 인자를 해석하고 암호는 보안 입력으로 받는다."""
     p=argparse.ArgumentParser(description='B7-1 protected membership setup')
     p.add_argument('operation',choices=['bootstrap','seed-demo'])
     p.add_argument('--db',type=Path,required=True)

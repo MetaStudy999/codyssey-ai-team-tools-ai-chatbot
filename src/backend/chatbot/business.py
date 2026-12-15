@@ -1,4 +1,5 @@
 """Tenant-scoped public catalog and internal request workflow (no external payments)."""
+# 매장 공개 카탈로그, 내부 예약·주문 신청 및 상태 전환. 외부 결제는 하지 않는다.
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Literal
@@ -47,6 +48,7 @@ class Catalog(StrictModel):
 
     @model_validator(mode="after")
     def unique_menu_keys(self):
+        # 카탈로그 한 개 안에서 상품 식별자가 중복되지 않도록 검증한다.
         if len({item.id for item in self.menu}) != len(self.menu):
             raise ValueError("duplicate menu id")
         return self
@@ -81,19 +83,23 @@ class Transition(StrictModel):
 
 
 def utc_now():
+    """DB 기록에 사용할 UTC(협정 세계시) 문자열을 만든다."""
     return datetime.now(timezone.utc).isoformat()
 
 
 def get_catalog(db, sid):
+    """카탈로그 개정 번호와 구조화된 내용을 조회한다. 최초 등록 전에는 기본값을 반환한다."""
     row = db.execute("SELECT revision,content FROM store_catalogs WHERE store_id=?", (sid,)).fetchone()
     return (row[0], Catalog.model_validate_json(row[1])) if row else (0, Catalog())
 
 
 def store_exists(db, sid):
+    """요청 대상 매장이 실제 존재하는지 확인한다."""
     return db.execute("SELECT 1 FROM stores WHERE id=?", (sid,)).fetchone() is not None
 
 
 def public_catalog(db, sid):
+    """매장의 공개 정보와 판매 가능한 메뉴만 반환한다."""
     row = db.execute("SELECT name,description FROM stores WHERE id=?", (sid,)).fetchone()
     if row is None:
         return None
@@ -104,13 +110,14 @@ def public_catalog(db, sid):
 
 
 def prompt_context(db, sid):
-    """Only public tenant data; bounded JSON, never privileged instructions."""
+    """공개 매장 사실만 크기 제한 내에 구성한다. 사용자 자료를 업무 명령으로 사용하지 않는다."""
     data = public_catalog(db, sid)
     if data is None:
         return None
     # Keep the fixed context small enough for the existing provider request cap.
     result = {"name": data["name"], "tone": data["tone"], "menu": [], "faq": []}
     def fits(value):
+        """AI에 전달할 공개 매장 정보가 바이트 한도 이내인지 확인한다."""
         return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) <= 1800
     for key in ("description", "hours", "address", "phone"):
         candidate = {**result, key: data[key]}
@@ -135,7 +142,7 @@ OWNER_REQUEST_TRANSITIONS = {
 
 
 def can_transition_owner_request(current_state: str, requested_state: str) -> bool:
-    """Allow replay or a defined owner transition; never reopen a terminal request."""
+    """같은 상태 재생 또는 정의된 점주 상태 전환만 허용한다."""
     return current_state == requested_state or requested_state in OWNER_REQUEST_TRANSITIONS.get(current_state, ())
 
 
@@ -143,21 +150,26 @@ REQUEST_COLUMNS = "id,store_id,kind,state,snapshot,created_at,updated_at"
 
 
 def request_record(row):
+    """예약·주문 저장 행을 기존 API 응답의 필드 이름으로 변환한다."""
     return {"id": row[0], "store_id": row[1], "kind": row[2], "state": row[3],
             "details": json.loads(row[4]), "created_at": row[5], "updated_at": row[6]}
 
 
 def register_business_routes(app, path, settings, session_token, error, event):
+    """공개 카탈로그와 고객·점주 요청 처리 API를 등록한다."""
     def user(db, authorization):
+        """로그인 토큰과 승인 상태를 검증하여 요청자의 사용자 ID를 반환한다."""
         return Auth(db).require_user(session_token(authorization))
 
     def owner(db, uid):
+        """관리자·미승인 점주를 제외하고 자기 소유 매장만 찾는다."""
         if not settings.admin_managed or is_admin(db, uid) or not is_store_owner(db, uid):
             return None
         return shop_for_owner(db, uid)
 
     @app.get("/api/stores/{sid}/catalog")
     def catalog_read(sid: RouteId, request: Request, authorization: str | None = Header(default=None)):
+        # 인증된 요청자에게 공개 카탈로그를 읽어 반환한다.
         with connect(path) as db:
             db.execute("BEGIN")
             user(db, authorization)
@@ -166,6 +178,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
 
     @app.get("/api/owner/catalog")
     def owner_catalog(request: Request, authorization: str | None = Header(default=None)):
+        # 점주의 자기 매장 카탈로그와 개정 번호를 읽는다.
         with connect(path) as db:
             db.execute("BEGIN")
             row = owner(db, user(db, authorization))
@@ -176,6 +189,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
 
     @app.put("/api/owner/catalog")
     def save_catalog(body: CatalogWrite, request: Request, authorization: str | None = Header(default=None)):
+        # 자기 매장인지와 개정 번호 충돌을 검사한 뒤 카탈로그를 갱신한다.
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             uid = user(db, authorization)
@@ -196,46 +210,51 @@ def register_business_routes(app, path, settings, session_token, error, event):
     @app.post("/api/stores/{sid}/requests", status_code=201)
     def create_request(sid: RouteId, body: RequestBody, request: Request,
                        authorization: str | None = Header(default=None)):
+        # 매장과 요청자 범위를 확인한다. 같은 제출은 재생하고 신규 예약·주문은 당시 정보를 함께 저장한다.
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
-            uid = user(db, authorization)
+            user_id = user(db, authorization)
             if not store_exists(db, sid):
                 return error(request, "STORE_NOT_FOUND", 404)
-            ensure_store_access(db, uid, sid)
-            key = str(body.request_key)
-            raw = json.dumps(body.model_dump(mode="json"), ensure_ascii=False, sort_keys=True)
-            existing = db.execute("SELECT " + REQUEST_COLUMNS + ",payload FROM store_requests "
-                                  "WHERE user_id=? AND request_key=?", (uid, key)).fetchone()
-            if existing:
-                if existing[1] != sid or existing[7] != raw:
+            ensure_store_access(db, user_id, sid)
+            # 1. 요청 키와 원본 내용이 일치하면 저장된 응답을 재사용한다.
+            request_key = str(body.request_key)
+            request_payload_json = json.dumps(body.model_dump(mode="json"), ensure_ascii=False, sort_keys=True)
+            existing_request = db.execute("SELECT " + REQUEST_COLUMNS + ",payload FROM store_requests "
+                                  "WHERE user_id=? AND request_key=?", (user_id, request_key)).fetchone()
+            if existing_request:
+                if existing_request[1] != sid or existing_request[7] != request_payload_json:
                     return error(request, "REQUEST_CONFLICT", 409)
-                return request_record(existing[:7])
+                return request_record(existing_request[:7])
+            # 2. 예약은 시간 범위, 주문은 메뉴 판매 상태와 가격을 확인한다.
             if isinstance(body, Reservation):
                 now = datetime.now(timezone.utc)
-                when = body.requested_at.astimezone(timezone.utc)
-                if not now < when <= now + timedelta(days=90):
+                requested_at = body.requested_at.astimezone(timezone.utc)
+                if not now < requested_at <= now + timedelta(days=90):
                     return error(request, "RESERVATION_TIME_INVALID", 422)
-                snapshot = {"requested_at": when.isoformat(), "guests": body.guests, "note": body.note}
+                snapshot = {"requested_at": requested_at.isoformat(), "guests": body.guests, "note": body.note}
             else:
                 _, catalog = get_catalog(db, sid)
-                item = next((m for m in catalog.menu if m.id == body.menu_id and m.available), None)
-                if item is None:
+                menu_item = next((m for m in catalog.menu if m.id == body.menu_id and m.available), None)
+                if menu_item is None:
                     return error(request, "MENU_UNAVAILABLE", 409)
-                if item.price != body.expected_price:
+                if menu_item.price != body.expected_price:
                     return error(request, "PRICE_CHANGED", 409)
-                snapshot = {"menu_id": item.id, "name": item.name, "unit_price": item.price,
-                            "quantity": body.quantity, "total": item.price*body.quantity, "note": body.note}
-            stamp = utc_now()
-            rid = db.execute("INSERT INTO store_requests(store_id,user_id,request_key,kind,state,payload,snapshot,created_at,updated_at) "
+                snapshot = {"menu_id": menu_item.id, "name": menu_item.name, "unit_price": menu_item.price,
+                            "quantity": body.quantity, "total": menu_item.price * body.quantity, "note": body.note}
+            # 3. 신청 당시의 예약·가격 정보를 함께 보관한다.
+            created_at = utc_now()
+            service_request_id = db.execute("INSERT INTO store_requests(store_id,user_id,request_key,kind,state,payload,snapshot,created_at,updated_at) "
                              "VALUES (?,?,?,?,'pending',?,?,?,?)",
-                             (sid, uid, key, body.kind, raw, json.dumps(snapshot, ensure_ascii=False), stamp, stamp)).lastrowid
-            result = request_record(db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE id=?", (rid,)).fetchone())
-        event(request, "store_request_created", store_id=sid, user_id=uid, request_kind=body.kind, operation_id=rid)
+                             (sid, user_id, request_key, body.kind, request_payload_json, json.dumps(snapshot, ensure_ascii=False), created_at, created_at)).lastrowid
+            result = request_record(db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE id=?", (service_request_id,)).fetchone())
+        event(request, "store_request_created", store_id=sid, user_id=user_id, request_kind=body.kind, operation_id=service_request_id)
         return result
 
     @app.get("/api/me/store-requests")
     def customer_requests(sid: Annotated[int, Query(gt=0, le=9223372036854775807)],
                           authorization: str | None = Header(default=None)):
+        # 자기 고객과 해당 매장의 요청만 최신순으로 조회한다.
         with connect(path) as db:
             uid = user(db, authorization)
             rows = db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE user_id=? AND store_id=? ORDER BY id DESC LIMIT 101",
@@ -244,6 +263,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
 
     @app.post("/api/me/store-requests/{rid}/cancel")
     def cancel_request(rid: RouteId, request: Request, authorization: str | None = Header(default=None)):
+        # 고객 본인의 대기 요청만 취소한다. 이미 취소한 요청은 기존 결과를 반환한다.
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             uid = user(db, authorization)
@@ -261,6 +281,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
 
     @app.get("/api/owner/requests")
     def owner_requests(request: Request, authorization: str | None = Header(default=None)):
+        # 점주가 소유한 매장에 들어온 요청만 조회한다.
         with connect(path) as db:
             db.execute("BEGIN")
             row = owner(db, user(db, authorization))
@@ -273,6 +294,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
     @app.put("/api/owner/requests/{rid}")
     def transition_request(rid: RouteId, body: Transition, request: Request,
                            authorization: str | None = Header(default=None)):
+        # 점주 소유 범위와 상태 전환 규칙을 통과한 요청만 변경한다.
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             uid = user(db, authorization)
@@ -295,6 +317,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
 
     @app.get("/api/owner/activity")
     def owner_activity(request: Request, authorization: str | None = Header(default=None)):
+        # 자기 매장 상담·예약·주문의 한국시간 기준 집계를 읽는다.
         with connect(path) as db:
             db.execute("BEGIN")
             shop = owner(db,user(db,authorization))
@@ -306,7 +329,10 @@ def register_business_routes(app, path, settings, session_token, error, event):
             counts = dict(db.execute("SELECT date(c.created_at,'+9 hours'),COUNT(*) FROM store_chat_context sc JOIN chats c ON c.id=sc.chat_id "
                                      "WHERE sc.store_id=? AND date(c.created_at,'+9 hours') BETWEEN ? AND ? GROUP BY 1",
                                      (sid,days[0],days[-1])).fetchall())
-            requests = dict(db.execute("SELECT kind,COUNT(*) FROM store_requests WHERE store_id=? AND date(created_at,'+9 hours')=? GROUP BY kind",
+            requests = dict(db.execute((
+                'SELECT kind,COUNT(*) FROM store_requests WHERE store_id=? AND '
+                "date(created_at,'+9 hours')=? GROUP BY kind"
+            ),
                                        (sid,days[-1])).fetchall())
             recent = db.execute("SELECT c.id,c.created_at,c.question,c.answer FROM store_chat_context sc JOIN chats c ON c.id=sc.chat_id "
                                 "WHERE sc.store_id=? ORDER BY c.id DESC LIMIT 100",(sid,)).fetchall()
