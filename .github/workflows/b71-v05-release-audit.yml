@@ -6,6 +6,7 @@ on:
     paths:
       - 'tests/test_release_audit*.py'
       - 'chatbot/**'
+      - 'src/**'
       - 'requirements.txt'
       - '.github/workflows/b71-v05-release-audit.yml'
 permissions:

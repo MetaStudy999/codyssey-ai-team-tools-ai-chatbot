@@ -119,6 +119,7 @@ def initialize(path: Path):
 
 @contextmanager
 def connect(path: Path):
+    """Open an existing DB; commit or roll back the caller-owned transaction."""
     uri = path.resolve().as_uri() + "?mode=rw"
     with closing(sqlite3.connect(uri, uri=True, timeout=2)) as db, db:
         db.execute("PRAGMA foreign_keys = ON")
@@ -133,7 +134,8 @@ class ChatStore:
     def __init__(self, db):
         self.db = db
 
-    def list_for_user(self, user_id, recent=None, store_id=None):
+    def list_for_user(self, user_id: int, recent: int | None = None, store_id: int | None = None):
+        """Return only this user and scope; recent context is restored to chronological order."""
         args = [user_id, store_id]
         query = ("SELECT c.id,c.created_at,c.question,c.answer FROM chats c "
                  "LEFT JOIN store_chat_context sc ON sc.chat_id=c.id "
@@ -149,14 +151,17 @@ class ChatStore:
                               (chat_id,)).fetchone()
         return row[0] if row else None
 
-    def find_submission(self, user_id, submission_id):
+    def find_submission(self, user_id: int, submission_id: str):
+        """Find a completed submission, not an in-flight provider call."""
         return self.db.execute(
             "SELECT c.id, c.created_at, c.question, c.answer FROM chat_submissions AS s "
-            "JOIN chats AS c ON c.id = s.chat_id "
+            "JOIN chats AS c ON c.id = s.chat_id AND c.user_id = s.user_id "
             "WHERE s.user_id = ? AND s.submission_id = ?", (user_id, submission_id),
         ).fetchone()
 
-    def save(self, user_id, question, answer, submission_id=None, store_id=None):
+    def save(self, user_id: int, question: str, answer: str,
+             submission_id: str | None = None, store_id: int | None = None):
+        """Insert one exchange and optional links within the caller-owned transaction."""
         stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         chat_id = self.db.execute(
             "INSERT INTO chats(user_id, created_at, question, answer) VALUES (?, ?, ?, ?)",
@@ -172,8 +177,8 @@ class ChatStore:
         return chat_id, stamp, question, answer
 
 
-def reserve_live_call(path, user_id, limit, managed=False):
-    """Count every attempt before sending it, including failures and timeouts."""
+def reserve_live_call(path: Path, user_id: int, limit: int, managed: bool = False) -> bool | None:
+    """Reserve an attempt atomically: None=not allowed, False=cap reached, True=reserved."""
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
         if managed:

@@ -25,6 +25,7 @@ class Auth:
         return hashlib.sha256(token.encode('utf-8')).hexdigest()
 
     def register(self, name, password, *, manage_transaction=True):
+        """Create an identity and salted password digest in the caller-owned transaction."""
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 64:
             raise ValueError('invalid name')
         if not isinstance(password, str) or not 12 <= len(password) <= 128:
@@ -39,11 +40,13 @@ class Auth:
         return uid
 
     def login(self, name, password):
+        """Verify credentials, prune expired sessions and issue an independent token."""
         if not isinstance(name, str) or not isinstance(password, str) or len(password) > 128:
             raise PermissionError('invalid credentials')
         row = self.db.execute('SELECT u.id, c.salt, c.digest, c.rounds FROM users u '
                               'JOIN credentials c ON u.id=c.user_id WHERE u.name=?',
                               (name.strip(),)).fetchone()
+        # Keep the password derivation work even for an unknown account.
         uid, salt, digest, rounds = row or (None, bytes(16), bytes(32), 600000)
         matches = hmac.compare_digest(self._derive(password, salt, rounds), digest)
         if uid is None or not matches:
@@ -56,6 +59,7 @@ class Auth:
         return token
 
     def require_user(self, token, *, allow_pending=False):
+        """Resolve an unexpired token, then enforce membership unless explicitly exempt."""
         if not isinstance(token, str) or not 1 <= len(token) <= 128:
             raise PermissionError('authentication required')
         if not token.isascii():
@@ -70,6 +74,7 @@ class Auth:
         return row[0]
 
     def logout(self, token):
+        """Revoke only the requesting device session, not other active devices."""
         self.require_user(token, allow_pending=True)
         with self.db:
             self.db.execute('DELETE FROM sessions WHERE token_hash=?', (self._token_hash(token),))

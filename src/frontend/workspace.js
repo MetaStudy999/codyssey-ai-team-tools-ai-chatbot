@@ -1,3 +1,4 @@
+// Shared navigation, cookie session lifecycle and browser restoration.
 'use strict';
 // No password or session credential is stored in browser storage. Cookie is HttpOnly.
 let workspaceInfo=null,workspaceUserActivity=0,workspaceRenewing=false,workspaceAccessRefreshing=false,workspaceClockOffset=0,workspaceValidating=false,workspaceValidationFailed=false;
@@ -20,7 +21,15 @@ const workspaceSizeObserver=new ResizeObserver(()=>{
 for(const id of ['workspace-header','workspace-session-warning','status'])workspaceSizeObserver.observe(byId(id));
 
 function workspaceNow(){return Date.now()/1000-workspaceClockOffset;}
-function workspaceSession(info){workspaceInfo=info;workspaceValidationFailed=false;if(Number.isFinite(info.server_now))workspaceClockOffset=Date.now()/1000-info.server_now;workspaceUserActivity=0;workspaceWarning();}
+// Replace client session metadata from the authoritative server response.
+function workspaceSession(info){
+  workspaceInfo=info;
+  workspaceValidationFailed=false;
+  if(Number.isFinite(info.server_now))workspaceClockOffset=Date.now()/1000-info.server_now;
+  workspaceUserActivity=0;
+  workspaceWarning();
+}
+// CSRF applies to writes; a background read does not imply user activity.
 function workspaceRequestHeaders(authenticated,method){
   const headers={};
   if(token==='cookie'&&workspaceInfo){
@@ -41,12 +50,17 @@ function workspaceResponse(response,path){
   if(path==='/api/auth/logout'&&response.ok){workspaceInfo=null;history.replaceState(null,'',location.pathname+location.search);workspaceChannel?.postMessage('logout');}
 }
 function workspaceWarning(){
-  if(!workspaceInfo||token!=='cookie'){byId('workspace-session-warning').hidden=true;return;}
+  if(!workspaceInfo||token!=='cookie'){
+    byId('workspace-session-warning').hidden=true;
+    return;
+  }
   const seconds=Math.min(workspaceInfo.idle_expires_at,workspaceInfo.absolute_expires_at)-workspaceNow();
   if(seconds<=0){
-    byId('workspace-session-warning').hidden=false;byId('workspace-extend').hidden=true;
+    byId('workspace-session-warning').hidden=false;
+    byId('workspace-extend').hidden=true;
     byId('workspace-session-message').textContent='서버에서 로그인 유지 상태를 확인합니다.';
-    if(!workspaceValidationFailed)void workspaceValidate();return;
+    if(!workspaceValidationFailed)void workspaceValidate();
+    return;
   }
   byId('workspace-session-warning').hidden=seconds>300;
   const absolute=workspaceInfo.absolute_expires_at-workspaceNow();

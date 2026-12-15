@@ -22,12 +22,13 @@ from .admin_overview import register_admin_overview
 from .api_catalog import register_api_catalog
 from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
+from .release_backup import prepare_release_database
 from .shops import register_shop_routes, shop_for_owner
 from .store import ChatStore, chat_record, connect, initialize, reserve_live_call, is_admin, effective_cap, ai_allowed
 from .membership import (Signup, apply_signup, account, initialize_members,
                          register_membership_routes, ensure_store_access)
 
-WEB = Path(__file__).with_name("web")
+WEB = Path(__file__).resolve().parents[2] / "frontend"
 LOG = logging.getLogger("uvicorn.error.chatbot")
 PROVIDER_STATUS = {"AI_TIMEOUT": 504, "AI_RATE_LIMIT": 429, "AI_UNAVAILABLE": 502, "AI_INPUT_LIMIT": 422}
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
@@ -63,11 +64,13 @@ class Question(BaseModel):
 
 
 def session_token(authorization):
+    """Extract the Bearer credential; cookie middleware supplies the same contract."""
     scheme, _, token = (authorization or "").partition(" ")
     return token if scheme.lower() == "bearer" else ""
 
 
 def event(request, name, level=logging.INFO, **fields):
+    """Write correlation metadata; never send question text, answers or credentials."""
     LOG.log(level, json.dumps({
         "time": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         "request_id": request.state.request_id,
@@ -95,6 +98,10 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @asynccontextmanager
     async def lifespan(app):
+        # The approved release snapshots the existing persistent DB before any initialization.
+        backup = await run_in_threadpool(prepare_release_database, path)
+        if backup is not None:
+            LOG.warning("B71_KP_BACKUP %s", json.dumps(backup, sort_keys=True))
         await run_in_threadpool(initialize, path)
         app.state.membership_enabled, seeded_demo = await run_in_threadpool(
             initialize_members, path, settings.membership_enabled, settings.demo_mode)
@@ -113,6 +120,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     app.state.membership_enabled = settings.membership_enabled
     app.state.demo_mode = settings.demo_mode
 
+    # Cookie authentication, CSRF, security headers and request correlation share one boundary.
     @app.middleware("http")
     async def record_request(request: Request, call_next):
         request.state.request_id = uuid.uuid4().hex
@@ -391,6 +399,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             event(request, "ai_cap_changed", user_id=uid, cap=body.cap)
             return {"cap":body.cap}
 
+    # Every history query is scoped to the authenticated user and selected store.
     @app.get("/api/me/chats")
     def history(request: Request, store_id: int | None = None, authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -401,11 +410,13 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 ensure_store_access(db, uid, store_id)
             return [chat_record(row) for row in ChatStore(db).list_for_user(uid, store_id=store_id)]
 
-    def authenticate(token):
+    def authenticate(token: str) -> int:
+        """Verify the caller before beginning a chat; the connection closes before AI I/O."""
         with connect(path) as db:
             return Auth(db).require_user(token)
 
-    def load_chat(uid, submission_id, sid):
+    def load_chat(uid: int, submission_id: str | None, sid: int | None):
+        """Read an existing submission or recent authorized context in one snapshot."""
         with connect(path) as db:
             db.execute("BEGIN")
             if sid is not None:
@@ -419,7 +430,9 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 return saved, [], context, store.scope_for_chat(saved[0]), True
             return None, store.list_for_user(uid, recent=3, store_id=sid), context, None, True
 
-    def save_chat(token, uid, question, answer, submission_id, sid):
+    def save_chat(token: str, uid: int, question: str, answer: str,
+                  submission_id: str | None, sid: int | None):
+        """Recheck permissions after AI I/O and commit chat, sharing and submission together."""
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             if Auth(db).require_user(token) != uid:
@@ -444,6 +457,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             return error(request, "CHAT_IN_PROGRESS", 409)
 
         submission_id = str(body.submission_id) if body.submission_id is not None else None
+        # This lock is scoped to the configured single server process, not a distributed lock.
         active_users.add(uid)
         try:
             saved, rows, context, saved_scope, exists = await run_in_threadpool(load_chat, uid, submission_id, body.store_id)

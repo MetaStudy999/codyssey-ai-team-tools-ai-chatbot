@@ -1,3 +1,4 @@
+// System administrator dashboard and limited administrative controls.
 'use strict';
 // All protected data comes from authenticated server APIs. No secrets or provider calls.
 let systemOverview = null;

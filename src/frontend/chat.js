@@ -1,3 +1,4 @@
+// Customer conversation, authentication entry and shared request/response handling.
 'use strict';
 
 const byId = (id) => document.getElementById(id);

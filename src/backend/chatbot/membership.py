@@ -1,7 +1,7 @@
 """Opt-in, additive membership workflow. AI approval remains a separate contract."""
 import json
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from fastapi import Header, Query, Request, Path as ApiPath
 from pydantic import BaseModel, ConfigDict, Field
@@ -144,15 +144,27 @@ def can_manage(actor, target):
     return actor['role'] == 'store_owner' and target['role'] == 'customer' and actor['store_id'] == target['store_id']
 
 
-def can_decide(actor, row):
-    # row: request id, applicant, requested role, store, store name, description, state
-    if actor['status'] != 'approved' or actor['user_id'] == row[1]:
+class MembershipApplicationRow(NamedTuple):
+    """SQL projection used by the approval decision; names encode business meaning."""
+    id: int
+    user_id: int
+    requested_role: str
+    store_id: int | None
+    store_name: str
+    description: str
+    state: str
+
+
+def can_decide(actor: dict, row: tuple) -> bool:
+    """Check approval authority, including self-approval and store boundaries."""
+    application = MembershipApplicationRow(*row)
+    if actor['status'] != 'approved' or actor['user_id'] == application.user_id:
         return False
-    if row[2] == 'system_admin':
+    if application.requested_role == 'system_admin':
         return actor['role'] == 'super_admin'
-    if row[2] == 'store_owner':
+    if application.requested_role == 'store_owner':
         return actor['role'] == 'system_admin'
-    return actor['role'] == 'store_owner' and actor['store_id'] == row[3]
+    return actor['role'] == 'store_owner' and actor['store_id'] == application.store_id
 
 
 def audit(db, actor, target, action, previous, current, reason, request_id):
@@ -268,30 +280,31 @@ def register_membership_routes(app, path, settings, session_token, error):
             row=db.execute('SELECT id,user_id,requested_role,store_id,store_name,description,state FROM member_requests WHERE id=?',(rid,)).fetchone()
             if not row:
                 raise MemberError('APPLICATION_NOT_FOUND',404)
-            if not can_decide(me,row):
+            application = MembershipApplicationRow(*row)
+            if not can_decide(me, application):
                 raise MemberError('MEMBER_FORBIDDEN')
             desired='approved' if body.action=='approve' else 'rejected'
-            if row[6] != 'pending':
-                if row[6] == desired:
+            if application.state != 'pending':
+                if application.state == desired:
                     return {'state':desired, 'replayed':True}
                 raise MemberError('MEMBER_CONFLICT',409)
-            before=account(db,row[1])
+            before=account(db,application.user_id)
             if before['status'] == 'suspended':
                 raise MemberError('ACCOUNT_NOT_APPROVED')
             if desired=='rejected':
                 if not body.reason.strip():
                     raise MemberError('DECISION_REASON_REQUIRED',422)
                 if before['status']=='pending':
-                    db.execute("UPDATE member_accounts SET status='rejected',revision=revision+1 WHERE user_id=?",(row[1],))
+                    db.execute("UPDATE member_accounts SET status='rejected',revision=revision+1 WHERE user_id=?",(application.user_id,))
             else:
-                sid=row[3]
-                if row[2]=='store_owner':
-                    sid=db.execute('INSERT INTO stores(owner_user_id,name,description) VALUES (?,?,?)',(row[1],row[4],row[5])).lastrowid
-                if row[2]=='customer':
+                sid=application.store_id
+                if application.requested_role=='store_owner':
+                    sid=db.execute('INSERT INTO stores(owner_user_id,name,description) VALUES (?,?,?)',(application.user_id,application.store_name,application.description)).lastrowid
+                if application.requested_role=='customer':
                     validate_application(db, RoleApplication(role='customer',store_id=sid))
-                db.execute("UPDATE member_accounts SET role=?,status='approved',store_id=?,legacy=0,revision=revision+1 WHERE user_id=?",(row[2],sid,row[1]))
+                db.execute("UPDATE member_accounts SET role=?,status='approved',store_id=?,legacy=0,revision=revision+1 WHERE user_id=?",(application.requested_role,sid,application.user_id))
             db.execute('UPDATE member_requests SET state=?,decided_at=?,decided_by=?,decision_reason=? WHERE id=?',(desired,now(),me['user_id'],body.reason.strip(),rid))
-            audit(db,me['user_id'],row[1],desired,before,account(db,row[1]),body.reason.strip(),request.state.request_id)
+            audit(db,me['user_id'],application.user_id,desired,before,account(db,application.user_id),body.reason.strip(),request.state.request_id)
             return {'state':desired,'replayed':False}
 
     @app.patch('/api/members/{uid}')

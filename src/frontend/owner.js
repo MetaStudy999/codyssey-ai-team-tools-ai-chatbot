@@ -1,3 +1,4 @@
+// Store owner dashboard, navigation and authorized store operations.
 'use strict';
 // Shared authenticated request and session lifecycle live in chat.js.
 // Authorization is enforced again by the owner API, never by UI visibility alone.

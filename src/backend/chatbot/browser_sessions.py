@@ -26,20 +26,22 @@ def same_origin(request):
 
 
 def browser_session(path, token, settings, *, touch=False, now=None):
+    """Read a browser session; renew only explicit activity within absolute expiry."""
     if not isinstance(token, str) or not 20 <= len(token) <= 128 or not token.isascii():
         return None
     now = time.time() if now is None else now
+    token_hash = Auth._token_hash(token)
     with connect(path) as db:
         row = db.execute('SELECT s.expires_at,b.absolute_expires_at FROM sessions s '
                          'JOIN browser_sessions b ON b.token_hash=s.token_hash WHERE s.token_hash=?',
-                         (Auth._token_hash(token),)).fetchone()
+                         (token_hash,)).fetchone()
         if not row or now >= min(row):
             return None
         expires, absolute = row
         if touch:
             expires = min(now + settings.browser_idle_seconds, absolute)
-            db.execute('UPDATE sessions SET expires_at=? WHERE token_hash=?', (expires, Auth._token_hash(token)))
-            db.execute('UPDATE browser_sessions SET last_activity_at=? WHERE token_hash=?', (now, Auth._token_hash(token)))
+            db.execute('UPDATE sessions SET expires_at=? WHERE token_hash=?', (expires, token_hash))
+            db.execute('UPDATE browser_sessions SET last_activity_at=? WHERE token_hash=?', (now, token_hash))
         return {'authenticated': True, 'token_type': 'cookie', 'csrf_token': csrf_value(token),
                 'idle_expires_at': expires, 'absolute_expires_at': absolute,
                 'idle_seconds': settings.browser_idle_seconds, 'absolute_seconds': settings.browser_absolute_seconds,

@@ -1,3 +1,4 @@
+// Store catalog, consent-scoped chat, reservation/order and owner workflows.
 'use strict';
 // Customer public catalog, explicitly shared chat scope, internal requests and owner operations.
 let customerCatalog=null, ownerCatalog=null, ownerActivity=null, editingMenu=null, editingFaq=null;
