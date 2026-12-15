@@ -2,7 +2,7 @@ name: B7-1 browser sessions and common navigation
 on:
   pull_request:
     branches: [mission/b7-1-dev-20261212-01]
-    paths: ['chatbot/**', 'tests/**', '.github/workflows/b71-session-navigation.yml']
+    paths: ['chatbot/**', 'src/**', 'tests/**', '.github/workflows/b71-session-navigation.yml']
 permissions:
   contents: read
 jobs:

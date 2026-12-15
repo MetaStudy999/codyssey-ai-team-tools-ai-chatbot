@@ -4,6 +4,7 @@ on:
     branches: [mission/b7-1-dev-20261212-01]
     paths:
       - 'chatbot/**'
+      - 'src/**'
       - 'tests/**'
       - '.github/workflows/b71-api-catalog.yml'
 permissions:

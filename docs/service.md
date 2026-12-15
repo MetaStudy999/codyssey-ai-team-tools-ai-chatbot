@@ -19,7 +19,7 @@ flowchart LR
     UP --> AI --> API -->|"저장된 답변 또는 오류"| UI
 ```
 
-`chatbot/app.py`가 HTTP 요청과 이벤트를 처리한다. `chatbot/auth.py`가 비밀번호와 세션을 확인하고 `chatbot/store.py`가 SQL을 실행한다. `chatbot/provider.py`는 최근 최대 3개의 완전한 질문·응답 쌍을 합계 6,000자 안에서 시간순으로 구성한다. 문맥은 사용자별로 제한되며 현재 질문은 별도로 전달된다. 제공자 형식이 다르면 어댑터를 수정해야 한다.
+`src/backend/chatbot/app.py`가 HTTP 요청과 이벤트를 처리한다. `src/backend/chatbot/auth.py`가 비밀번호와 세션을 확인하고 `src/backend/chatbot/store.py`가 SQL을 실행한다. `src/backend/chatbot/provider.py`는 최근 최대 3개의 완전한 질문·응답 쌍을 합계 6,000자 안에서 시간순으로 구성한다. 문맥은 사용자별로 제한되며 현재 질문은 별도로 전달된다. 제공자 형식이 다르면 어댑터를 수정해야 한다.
 
 ## HTTP 요청과 응답
 
@@ -70,7 +70,7 @@ JSON 요청에는 `Content-Type: application/json`을 사용한다. 보호된 �
 
 ### Railway 스테이징 실제 AI 연동 (2026-12-15 설정 기준)
 
-대상은 `codyssey-ai-chatbot` 프로젝트의 `staging` 환경, `b7-1-chatbot` 서비스다. 기존 개발·자동 회귀시험의 기본 `AI_MODE=mock`은 유지하고, 사용자가 승인한 실제 AI 연동 설정은 Railway 서비스 변수에만 지정한다. 아래 값은 `chatbot/settings.py`의 현재 제한에 맞춘다. 실제 배포 승인 및 호출 결과는 별도로 확인한다.
+대상은 `codyssey-ai-chatbot` 프로젝트의 `staging` 환경, `b7-1-chatbot` 서비스다. 기존 개발·자동 회귀시험의 기본 `AI_MODE=mock`은 유지하고, 사용자가 승인한 실제 AI 연동 설정은 Railway 서비스 변수에만 지정한다. 아래 값은 `src/backend/chatbot/settings.py`의 현재 제한에 맞춘다. 실제 배포 승인 및 호출 결과는 별도로 확인한다.
 
 ```dotenv
 AI_MODE=live

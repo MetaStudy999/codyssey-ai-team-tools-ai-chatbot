@@ -7,7 +7,8 @@ RUN groupadd --gid 10001 chatbot && useradd --uid 10001 --gid 10001 --no-create-
     && install -d -o 10001 -g 10001 -m 0700 /app/data
 COPY requirements.txt /app/requirements.txt
 RUN python -m pip install --no-cache-dir -r /app/requirements.txt
-COPY chatbot/ /app/chatbot/
+COPY src/ /app/src/
+ENV PYTHONPATH=/app/src/backend
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 CMD ["python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/readyz', timeout=3).close()"]

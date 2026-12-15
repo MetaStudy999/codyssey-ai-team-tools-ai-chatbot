@@ -27,7 +27,7 @@ from .store import ChatStore, chat_record, connect, initialize, reserve_live_cal
 from .membership import (Signup, apply_signup, account, initialize_members,
                          register_membership_routes, ensure_store_access)
 
-WEB = Path(__file__).with_name("web")
+WEB = Path(__file__).resolve().parents[2] / "frontend"
 LOG = logging.getLogger("uvicorn.error.chatbot")
 PROVIDER_STATUS = {"AI_TIMEOUT": 504, "AI_RATE_LIMIT": 429, "AI_UNAVAILABLE": 502, "AI_INPUT_LIMIT": 422}
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
