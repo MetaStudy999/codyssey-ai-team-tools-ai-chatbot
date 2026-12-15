@@ -58,7 +58,8 @@ class MembershipBrowserTests(unittest.TestCase):
         self.page = self.new_page()
 
     def new_page(self):
-        page = self.enterContext(self.browser.new_page(viewport={'width': 1440, 'height': 900}))
+        context = self.enterContext(self.browser.new_context(viewport={'width': 1440, 'height': 900}))
+        page = self.enterContext(context.new_page())
         page.on('pageerror', lambda e: self.errors.append(str(e)))
         self.assertEqual(page.goto(self.url).status, 200)
         expect(page.get_by_role('button', name='고객 회원가입', exact=True)).to_be_visible()
@@ -257,8 +258,12 @@ class MembershipBrowserTests(unittest.TestCase):
         expect(p.locator('#workspace-error')).to_be_visible(timeout=20000)
         expect(p.locator('#auth')).to_be_hidden()
         expect(p.locator('#chat')).to_be_hidden()
-        p.locator('#workspace-retry').click()
+        # Wait for the failed retry itself, not the already-visible recovery panel.
+        with p.expect_response(lambda response: '/api/stores?after=' in response.url and response.status == 503):
+            p.locator('#workspace-retry').click()
+        p.wait_for_function('!busy')
         expect(p.locator('#workspace-error')).to_be_visible()
+        expect(p.locator('#workspace-retry')).to_be_enabled()
         p.unroute('**/api/stores?after=*')
         p.locator('#workspace-retry').click()
         expect(p.locator('#chat')).to_be_visible()
