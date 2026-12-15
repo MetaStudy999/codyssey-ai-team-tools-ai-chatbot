@@ -19,12 +19,13 @@ class RequestError extends Error {
   }
 }
 
-async function request(path, body, authenticated = false, method = body === undefined ? 'GET' : 'POST') {
+async function request(path, body, authenticated = false, method = body === undefined ? 'GET' : 'POST', passive = false) {
+  if (passive && method !== 'GET') throw new Error('PASSIVE_READ_REQUIRED');
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (authenticated && token !== 'cookie') headers.Authorization = 'Bearer ' + token;
   if (path === '/api/auth/login') headers['X-B71-Session'] = 'cookie';
-  if (typeof workspaceRequestHeaders === 'function') Object.assign(headers, workspaceRequestHeaders(authenticated, method));
+  if (!passive && typeof workspaceRequestHeaders === 'function') Object.assign(headers, workspaceRequestHeaders(authenticated, method));
   const response = await fetch(path, {
     method,
     headers,
@@ -33,7 +34,7 @@ async function request(path, body, authenticated = false, method = body === unde
     credentials: 'same-origin',
     signal: AbortSignal.timeout(60000),
   });
-  if (typeof workspaceResponse === 'function') workspaceResponse(response, path);
+  if (!passive && typeof workspaceResponse === 'function') workspaceResponse(response, path);
   if (!response.ok) {
     const error = await response.json();
     throw new RequestError(error.detail, error.request_id, response.headers.get('Retry-After'));
