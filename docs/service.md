@@ -40,15 +40,17 @@ JSON 요청에는 `Content-Type: application/json`을 사용한다. 보호된 �
 
 ## SQLite에 저장되는 데이터
 
-| 테이블 | 내용 |
-|---|---|
-| `users` | 고유 사용자 ID와 이름 |
-| `credentials` | 사용자별 솔트, PBKDF2 SHA-256 결과, 반복 횟수 |
-| `sessions` | 토큰의 SHA-256 해시, 사용자 ID, 만료 시각 |
-| `chats` | 사용자 ID, 생성 시각(UTC), 질문, 답변 |
-| `chat_submissions` | 사용자 ID와 제출 ID를 저장된 대화에 연결 |
+현재 제품의 스키마 정의는 18개 테이블이다. 업무별 책임과 모든 필드, 기본키(PK), 외래키(FK), 인덱스는 [데이터 사전 및 ERD](knowledge/database.md)에서 확인한다.
 
-`chats.user_id`가 `users.id`를 참조한다. 인증을 마친 뒤 브라우저에서 **내 대화 기록**을 확인하거나 `GET /api/me/chats`를 호출하면 해당 계정의 기록만 볼 수 있다. 세션은 기기별로 발급되며 로그아웃은 현재 토큰을 폐기한다. 브라우저는 토큰을 페이지 메모리에 보관하므로 페이지를 새로 열면 다시 로그인한다.
+| 업무 | 실제 테이블 |
+|---|---|
+| 인증·세션 | `users`, `credentials`, `sessions`, `browser_sessions` |
+| 회원·승인·감사 | `member_accounts`, `member_requests`, `member_audit`, `member_settings`, `admin_owner` |
+| AI 이용 승인·한도 | `ai_access`, `ai_admin_limit`, `live_call_reservations` |
+| 상담·중복 방지 | `chats`, `chat_submissions`, `store_chat_context` |
+| 매장·주문·예약 | `stores`, `store_catalogs`, `store_requests` |
+
+인증 후 사용자 본인의 대화만 조회하며, 매장 상담은 공유 동의와 매장 범위 검증을 적용한다. API의 Bearer 토큰과 브라우저 쿠키 기반 로그인 유지 계약은 독립적이다. 브라우저 세션에는 활동 만료 및 절대 만료, 상태 변경 요청의 CSRF 보호와 로그아웃 폐기가 적용된다. 자세한 조건은 [세션·탐색 문서](session-navigation.md)와 [회원 승인 문서](membership-roles.md)를 참조한다.
 
 서버 로그는 Uvicorn 로그 출력으로 JSON 이벤트를 남긴다. 요청 ID로 `request_received`, `ai_call_start`, `ai_call_success` 또는 `ai_call_failure`, `db_save_success` 또는 `db_save_failure`, `request_finished`를 연결한다. 이 이벤트에는 질문, 답변, 비밀번호, 토큰, API 키가 들어가지 않는다. 로그와 DB는 UTC로 기록하며 브라우저에 표시하는 시각은 기기 시간대를 따른다.
 
