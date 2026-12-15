@@ -1,5 +1,7 @@
 'use strict';
 let memberOptions=null, memberPageAfter=null;
+let memberApprovalTimer=null, memberApprovalGeneration=0;
+const memberApprovalInterval=10000;
 const memberRoles={customer:'고객',store_owner:'점주',system_admin:'시스템 관리자',super_admin:'최고관리자'};
 const memberStates={pending:'승인 대기',approved:'승인 완료',rejected:'가입 반려',suspended:'이용 정지'};
 const memberApprovers={customer:'선택한 매장의 점주',store_owner:'시스템 관리자',system_admin:'최고관리자'};
@@ -12,16 +14,51 @@ function memberField(form,label,id,tag='input'){
   const l=memberElement('label',label);l.htmlFor=id;const e=memberElement(tag);e.id=id;form.append(l,e);return e;
 }
 document.querySelector('#app-shell').insertAdjacentHTML('beforeend',`
-<section id="membership-pending" class="member-card" hidden aria-labelledby="member-pending-title"><h2 id="member-pending-title" tabindex="-1">가입 승인 상태</h2><p id="member-pending-status"></p><p id="member-pending-approver"></p><ul id="member-pending-history"></ul><button id="member-status-refresh" type="button">승인 상태 새로고침</button><button id="member-pending-logout" type="button">로그아웃</button></section>
+<section id="membership-pending" class="member-card" hidden aria-labelledby="member-pending-title"><h2 id="member-pending-title" tabindex="-1">가입 승인 상태</h2><p id="member-pending-status"></p><p id="member-pending-approver"></p><p id="member-approval-watch" aria-live="polite" hidden></p><ul id="member-pending-history"></ul><button id="member-status-refresh" type="button">승인 상태 새로고침</button><button id="member-pending-logout" type="button">로그아웃</button></section>
 <section id="super-dashboard" class="membership-layout" hidden aria-labelledby="super-title"><aside class="sidebar"><div class="side-brand"><strong>Codyssey AI</strong></div><p>최고관리자 운영센터</p><nav class="side-nav" aria-label="최고관리자 메뉴"><button type="button" id="super-members">회원 관리 및 가입 승인</button><button type="button" id="super-profile">내 정보 수정</button><button type="button" id="super-logout">로그아웃</button></nav></aside><div class="member-main"><h2 id="super-title" tabindex="-1">최고관리자 운영센터</h2><section class="member-card"><h3>시스템 관리자 가입을 승인하세요</h3><p>고객은 점주, 점주는 시스템 관리자, 시스템 관리자는 최고관리자가 승인합니다. 가입 승인과 실제 AI 사용 승인은 별도입니다.</p><button id="super-review" type="button">가입 신청 확인</button></section><section class="member-card"><h3>현재 계정</h3><p id="super-account"></p><p>기존 AI 모드와 호출 한도를 유지합니다.</p></section></div></section>
 <section id="member-management-panel" class="member-main" hidden aria-labelledby="member-manager-title"><h2 id="member-manager-title" tabindex="-1">회원 관리 및 가입 승인</h2><p id="member-manager-scope"></p><p>이 화면의 가입 승인과 실제 AI 사용 승인은 서로 다릅니다.</p><form id="member-search" class="member-filters"><label for="member-query">아이디·표시 이름 검색</label><input id="member-query" maxlength="64"><label for="member-role-filter">회원 유형</label><select id="member-role-filter"><option value="">전체 유형</option><option value="customer">고객</option><option value="store_owner">점주</option><option value="system_admin">시스템 관리자</option><option value="super_admin">최고관리자</option></select><label for="member-status-filter">가입 상태</label><select id="member-status-filter"><option value="">전체 상태</option><option value="pending">승인 대기</option><option value="approved">승인 완료</option><option value="rejected">가입 반려</option><option value="suspended">이용 정지</option></select><button type="submit">회원 목록 새로고침</button></form><ul id="membership-list" class="member-list"></ul><button id="member-more" type="button" hidden>회원 더 보기</button><button id="member-back" type="button">내 업무 화면으로</button></section>
 <section id="member-profile-panel" class="member-main" hidden aria-labelledby="member-profile-title"><h2 id="member-profile-title" tabindex="-1">내 회원정보 수정</h2><div id="member-profile-forms"></div><button id="member-profile-back" type="button">내 업무 화면으로</button></section>`);
 
+function memberStopApprovalWatch(){
+  memberApprovalGeneration++;
+  clearTimeout(memberApprovalTimer);memberApprovalTimer=null;
+  byId('member-approval-watch').hidden=true;
+}
+function memberStartApprovalWatch(profile){
+  if(profile.membership_status!=='pending')return;
+  const generation=memberApprovalGeneration,uid=profile.user_id;
+  const notice=byId('member-approval-watch');
+  const active=()=>generation===memberApprovalGeneration&&Boolean(token)&&currentProfile?.user_id===uid&&currentProfile?.membership_status==='pending'&&!byId('membership-pending').hidden;
+  const message='이 화면에서 10초마다 승인 상태를 자동 확인합니다.';
+  notice.textContent=message;notice.hidden=false;
+  const schedule=()=>{if(active())memberApprovalTimer=setTimeout(check,memberApprovalInterval);};
+  async function check(){
+    memberApprovalTimer=null;
+    if(!active())return;
+    if(busy||document.visibilityState!=='visible'){schedule();return;}
+    try{
+      // Passive read: no activity header or session clock mutation. One request at a time.
+      const info=await request('/api/me/membership',undefined,true,'GET',true);
+      if(!active()||busy)return;
+      if(info.user_id!==uid)throw new Error('MEMBERSHIP_ID_MISMATCH');
+      if(info.status==='pending'){if(notice.textContent!==message)notice.textContent=message;return;}
+      // The server remains authoritative. Re-read the profile via the existing manual path.
+      await perform(async()=>{if(!active())return;await memberGoHome();status('가입 상태가 변경되었습니다: '+(memberStates[currentProfile?.membership_status]||'확인 완료'));});
+    }catch(error){
+      if(!active()||busy)return;
+      if(error.message==='AUTH_REQUIRED')await perform(async()=>{throw error;});
+      else notice.textContent='승인 상태를 확인하지 못했습니다. 다시 자동 확인하거나 새로고침할 수 있습니다.';
+    }finally{schedule();}
+  }
+  schedule();
+}
 function hideMemberWorkspaces(){
+  memberStopApprovalWatch();
   if(typeof hideApiCatalog==='function')hideApiCatalog();
   for(const id of ['chat','owner-dashboard','system-dashboard','super-dashboard','membership-pending','member-management-panel','member-profile-panel'])byId(id).hidden=true;
 }
 function clearMemberViews(){
+  memberStopApprovalWatch();
   for(const id of ['membership-pending','super-dashboard','member-management-panel','member-profile-panel'])byId(id).hidden=true;
   for(const id of ['membership-list','member-pending-history','member-profile-forms'])byId(id).replaceChildren();
   byId('member-search').reset();memberPageAfter=null;
@@ -33,8 +70,9 @@ async function openMemberHome(profile){
     const info=await request('/api/me/membership',undefined,true);
     byId('member-pending-status').textContent=memberRoles[info.role]+' · '+memberStates[info.status];
     byId('member-pending-approver').textContent='승인 담당: '+(memberApprovers[info.role]||'운영자');
+    byId('member-pending-history').replaceChildren();
     for(const r of info.requests){const li=memberElement('li',memberRoles[r.requested_role]+' · '+memberStates[r.state]+(r.decision_reason?' · 사유: '+r.decision_reason:''));byId('member-pending-history').append(li);}
-    byId('membership-pending').hidden=false;byId('member-pending-title').focus();return;
+    byId('membership-pending').hidden=false;byId('member-pending-title').focus();memberStartApprovalWatch(profile);return;
   }
   if(profile.role==='super_admin'){
     byId('super-account').textContent=(profile.display_name||profile.name)+' · 최고관리자';
