@@ -155,7 +155,7 @@ class ChatStore:
         """Find a completed submission, not an in-flight provider call."""
         return self.db.execute(
             "SELECT c.id, c.created_at, c.question, c.answer FROM chat_submissions AS s "
-            "JOIN chats AS c ON c.id = s.chat_id "
+            "JOIN chats AS c ON c.id = s.chat_id AND c.user_id = s.user_id "
             "WHERE s.user_id = ? AND s.submission_id = ?", (user_id, submission_id),
         ).fetchone()
 

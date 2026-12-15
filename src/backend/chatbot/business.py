@@ -127,6 +127,18 @@ def prompt_context(db, sid):
     return result
 
 
+# Owner transitions only; customer cancellation has its own authorization path.
+OWNER_REQUEST_TRANSITIONS = {
+    "pending": frozenset({"accepted", "rejected"}),
+    "accepted": frozenset({"completed", "cancelled"}),
+}
+
+
+def can_transition_owner_request(current_state: str, requested_state: str) -> bool:
+    """Allow replay or a defined owner transition; never reopen a terminal request."""
+    return current_state == requested_state or requested_state in OWNER_REQUEST_TRANSITIONS.get(current_state, ())
+
+
 REQUEST_COLUMNS = "id,store_id,kind,state,snapshot,created_at,updated_at"
 
 
@@ -273,8 +285,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
                 return error(request, "REQUEST_NOT_FOUND", 404)
             if row[3] == body.state:
                 return request_record(row)
-            allowed = {"pending":{"accepted","rejected"}, "accepted":{"completed","cancelled"}}
-            if body.state not in allowed.get(row[3], set()):
+            if not can_transition_owner_request(row[3], body.state):
                 return error(request, "REQUEST_STATE_CONFLICT", 409)
             db.execute("UPDATE store_requests SET state=?,updated_at=? WHERE id=? AND store_id=?",
                        (body.state,utc_now(),rid,shop[0]))
