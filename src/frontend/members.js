@@ -1,3 +1,4 @@
+// Membership application and role-based approval/administration screens.
 'use strict';
 let memberOptions=null, memberPageAfter=null;
 let memberApprovalTimer=null, memberApprovalGeneration=0;

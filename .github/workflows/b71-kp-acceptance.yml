@@ -25,6 +25,10 @@ jobs:
           /tmp/b71-kp/bin/pip install -r requirements.txt playwright==1.58.0
           /tmp/b71-kp/bin/pip check
           /tmp/b71-kp/bin/python -m playwright install --with-deps chromium
+      - name: Bounded isolated load and integrity
+        run: |
+          set -o pipefail
+          /tmp/b71-kp/bin/python -m scripts.b71_isolated_load | tee "$RUNNER_TEMP/b71-kp-load.json"
       - name: Complete regression and improvement acceptance
         env:
           AI_MODE: mock
@@ -45,6 +49,7 @@ jobs:
           name: b71-kp-regression
           path: |
             ${{ runner.temp }}/b71-kp-tests.txt
+            ${{ runner.temp }}/b71-kp-load.json
             ${{ runner.temp }}/b71-kp-screens/
           if-no-files-found: warn
           retention-days: 14
@@ -95,7 +100,8 @@ jobs:
           PY
           docker restart b71-v05-app
           docker exec -i b71-v05-app python - <<'PY'
-          import json,time,urllib.request
+          import json,time,urllib.request,sqlite3,os
+          from pathlib import Path
           base="http://127.0.0.1:8000"
           for _ in range(30):
               try:
@@ -108,6 +114,13 @@ jobs:
           history=json.load(urllib.request.urlopen(urllib.request.Request(base+"/api/me/chats",headers={"Authorization":"Bearer "+token})))
           assert len(history)==1 and history[0]["question"]=="volume fixture"
           print("PASS data persisted after restart")
+          snapshot=Path("/app/data/b71-backups/chatbot.sqlite3.kp20261216.sqlite3")
+          assert snapshot.is_file() and os.stat(snapshot).st_mode & 0o777 == 0o600
+          with sqlite3.connect(snapshot.as_uri()+"?mode=ro",uri=True) as db:
+              assert db.execute("SELECT question FROM chats").fetchall()==[("volume fixture",)]
+              assert db.execute("PRAGMA integrity_check").fetchone()==("ok",)
+              assert db.execute("PRAGMA foreign_key_check").fetchall()==[]
+          print("PASS release backup created before initialize; fixture restored from snapshot")
           PY
       - name: Clean only temporary audit resources
         if: always()

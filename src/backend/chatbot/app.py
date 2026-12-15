@@ -22,6 +22,7 @@ from .admin_overview import register_admin_overview
 from .api_catalog import register_api_catalog
 from .provider import AsyncProvider, ProviderError, mock_response
 from .settings import Settings
+from .release_backup import prepare_release_database
 from .shops import register_shop_routes, shop_for_owner
 from .store import ChatStore, chat_record, connect, initialize, reserve_live_call, is_admin, effective_cap, ai_allowed
 from .membership import (Signup, apply_signup, account, initialize_members,
@@ -63,11 +64,13 @@ class Question(BaseModel):
 
 
 def session_token(authorization):
+    """Extract the Bearer credential; cookie middleware supplies the same contract."""
     scheme, _, token = (authorization or "").partition(" ")
     return token if scheme.lower() == "bearer" else ""
 
 
 def event(request, name, level=logging.INFO, **fields):
+    """Write correlation metadata; never send question text, answers or credentials."""
     LOG.log(level, json.dumps({
         "time": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         "request_id": request.state.request_id,
@@ -95,6 +98,10 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
 
     @asynccontextmanager
     async def lifespan(app):
+        # The approved release snapshots the existing persistent DB before any initialization.
+        backup = await run_in_threadpool(prepare_release_database, path)
+        if backup is not None:
+            LOG.warning("B71_KP_BACKUP %s", json.dumps(backup, sort_keys=True))
         await run_in_threadpool(initialize, path)
         app.state.membership_enabled, seeded_demo = await run_in_threadpool(
             initialize_members, path, settings.membership_enabled, settings.demo_mode)
@@ -113,6 +120,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     app.state.membership_enabled = settings.membership_enabled
     app.state.demo_mode = settings.demo_mode
 
+    # Cookie authentication, CSRF, security headers and request correlation share one boundary.
     @app.middleware("http")
     async def record_request(request: Request, call_next):
         request.state.request_id = uuid.uuid4().hex
@@ -391,6 +399,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             event(request, "ai_cap_changed", user_id=uid, cap=body.cap)
             return {"cap":body.cap}
 
+    # Every history query is scoped to the authenticated user and selected store.
     @app.get("/api/me/chats")
     def history(request: Request, store_id: int | None = None, authorization: str | None = Header(default=None)):
         with connect(path) as db:

@@ -1,3 +1,4 @@
+// Authorized API catalog view and safe schema rendering.
 'use strict';
 // Documentation only: the only fetch is the protected catalogue endpoint.
 const apiRoles={public:'비회원 가능',customer:'고객',store_owner:'점주',system_admin:'시스템 관리자',super_admin:'최고관리자'};
