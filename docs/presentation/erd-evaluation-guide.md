@@ -3,6 +3,7 @@
 - 기준일: 2026-12-16 (한국시간). 제품 기준: [0b4b8f21](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/0b4b8f21f913eaa47f78d937f65823e8d57fda25), 제품 브랜치 `mission/b7-1-dev-20261212-01`.
 - 목적: 평가자가 업무 목적 → 데이터 관계 → 실제 함수 → 시험 결과를 한 흐름으로 이해하도록 설명한다. 기존 [25개 목차](erd-evaluation-outline.md), [공식 평가 원문](../evaluation/criteria.md), [15장 교안](../../README.md#13-장별-따라하기)은 그대로 유지한다.
 - 읽는 법: 각 장의 **발표 핵심**을 먼저 읽고, ERD와 코드 링크를 열어 근거를 설명한다. 그림은 실제 SQL 정의를 기준으로 한 개체 관계도(Entity Relationship Diagram, ERD)이다. 데이터 값은 가상의 예시만 사용한다. PK=기본키, FK=외래키, UK=고유키, NN=NOT NULL(필수 입력). 선의 `||`은 정확히 하나, `o|`은 없거나 하나, `o{`은 없거나 여러 개를 뜻한다.
+- ERD 테이블 제목은 **한글 업무 이름 (실제 영문 테이블명)** 형태로 표시한다. 표기용 별칭만 추가하며 SQL 테이블 이름이나 관계는 변경하지 않는다. [Mermaid 개체 이름 별칭 문법](https://mermaid.js.org/syntax/entityRelationshipDiagram.html#entity-name-aliases).
 - ERD 필드 읽는 순서: 자료형 → 실제 필드명 → 키(PK/FK/UK) → **한글 이름 : 업무 설명**. 마지막 열은 설명용 주석이며 실제 DB에 열을 추가한 것이 아니다. 전체 ERD는 관계 요약, 07~12장은 모든 필드의 상세 설명이다. [Mermaid 필드 설명 문법](https://mermaid.js.org/syntax/entityRelationshipDiagram.html#attribute-keys-and-comments).
 - 근거 수준: **현행 소스**(기준 커밋), **격리 시험**(시험용 DB·모의 AI), **운영 확인**(기존 배포 기록), **향후 제안**을 분리한다. §24가 검증 근거 원장이다. 코드 링크는 이 설명서와 동일한 제품 스냅샷의 경로와 줄 번호이다. 실제 운영 DB를 조회·수정하거나 신규 AI 호출을 실행하지 않았다.
 - 발표 연계: [슬라이드 원고](slides.md) · [대본](script.md) · [발표 안내](README.md). S01~S09는 기존 발표 구성을 가리키며 25개 상세 주제는 질문 대응용이다. 이 문서는 실제 발표·공식 평가 완료를 의미하지 않는다.
@@ -55,6 +56,30 @@
 
 ```mermaid
 erDiagram
+    users["사용자 (users)"]
+    credentials["사용자 인증 정보 (credentials)"]
+    sessions["로그인 세션 (sessions)"]
+    browser_sessions["브라우저 세션 (browser_sessions)"]
+    chats["AI 상담 내역 (chats)"]
+    admin_owner["기존 관리자 지정 (admin_owner)"]
+    ai_access["사용자별 AI 권한 (ai_access)"]
+    live_call_reservations["AI 호출 시도 기록 (live_call_reservations)"]
+    stores["매장 (stores)"]
+    store_catalogs["매장 상품·서비스 목록 (store_catalogs)"]
+    store_chat_context["매장 공유 상담 연결 (store_chat_context)"]
+    store_requests["매장 예약·주문 요청 (store_requests)"]
+    chat_submissions["상담 제출 기록 (chat_submissions)"]
+    member_accounts["회원 계정 및 상태 (member_accounts)"]
+    member_requests["가입·역할 승인 신청 (member_requests)"]
+    member_audit["회원 변경 감사 이력 (member_audit)"]
+    ai_admin_limit["AI 호출 한도 설정 (ai_admin_limit)"] {
+        INTEGER singleton PK "단일 행 키 : 값 1로 한도 설정 한 행 유지"
+        INTEGER cap "호출 한도 : 관리자 지정 누적 호출 상한"
+    }
+    member_settings["회원 관리 설정 (member_settings)"] {
+        TEXT key PK "설정 이름 : 회원 관리 설정 식별자"
+        TEXT value "설정 값 : 회원 설정의 적용 값"
+    }
     users ||--o| credentials : "인증정보"
     users ||--o{ sessions : "로그인"
     sessions ||--o| browser_sessions : "브라우저 세션"
@@ -77,14 +102,6 @@ erDiagram
     users |o--o{ member_requests : "결정자"
     users ||--o{ member_audit : "수행자"
     users ||--o{ member_audit : "대상자"
-    ai_admin_limit {
-        INTEGER singleton PK "단일 행 키 : 값 1로 한도 설정 한 행 유지"
-        INTEGER cap "호출 한도 : 관리자 지정 누적 호출 상한"
-    }
-    member_settings {
-        TEXT key PK "설정 이름 : 회원 관리 설정 식별자"
-        TEXT value "설정 값 : 회원 설정의 적용 값"
-    }
 ```
 
 | 책임 그룹 | 물리 테이블 수 |
@@ -137,18 +154,11 @@ FK만으로 부모 행의 존재를 확인하며, 역할과 같은 추가 의미
 
 ```mermaid
 erDiagram
-    users ||--o| member_accounts : "현재 회원"
-    users ||--o{ member_requests : "신청자"
-    users |o--o{ member_requests : "결정자"
-    users ||--o{ member_audit : "수행자"
-    users ||--o{ member_audit : "대상자"
-    stores |o--o{ member_accounts : "소속"
-    stores |o--o{ member_requests : "희망 매장"
-    users {
+    users["사용자 (users)"] {
         INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
         TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
-    member_accounts {
+    member_accounts["회원 계정 및 상태 (member_accounts)"] {
         INTEGER user_id PK,FK "회원 ID : 사용자 계정과 연결"
         TEXT role "회원 역할 : 고객·점주·시스템·최고관리자"
         TEXT status "회원 상태 : 대기·승인·거절·정지"
@@ -157,7 +167,7 @@ erDiagram
         INTEGER legacy "기존 계정 여부 : 이전 계정 호환 표시"
         INTEGER revision "개정 번호 : 회원 수정 충돌 방지"
     }
-    member_requests {
+    member_requests["가입·역할 승인 신청 (member_requests)"] {
         INTEGER id PK "신청 ID : 가입·역할 신청 식별자"
         INTEGER user_id FK "신청자 ID : 신청을 제출한 사용자"
         TEXT requested_role "희망 역할 : 신청한 회원 역할"
@@ -171,7 +181,7 @@ erDiagram
         INTEGER decided_by FK "결정자 ID : 승인·거절 담당자(선택)"
         TEXT decision_reason "결정 사유 : 승인·거절 시 남긴 이유"
     }
-    member_audit {
+    member_audit["회원 변경 감사 이력 (member_audit)"] {
         INTEGER id PK "감사 ID : 회원 변경 이력 식별자"
         INTEGER actor_id FK "수행자 ID : 변경을 실행한 사용자"
         INTEGER target_id FK "대상자 ID : 변경 대상 회원"
@@ -182,16 +192,23 @@ erDiagram
         TEXT request_id "추적 ID : API 요청 로그 연결용 식별자"
         TEXT created_at "기록 시각 : 감사 이력 생성 시각"
     }
-    stores {
+    stores["매장 (stores)"] {
         INTEGER id PK "매장 ID : 매장을 고유하게 식별"
         INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
         TEXT name "매장 이름 : 고객에게 표시하는 상호"
         TEXT description "매장 소개 : 매장의 설명 정보"
     }
-    member_settings {
+    member_settings["회원 관리 설정 (member_settings)"] {
         TEXT key PK "설정 이름 : 회원 관리 설정 식별자"
         TEXT value "설정 값 : 회원 설정의 적용 값"
     }
+    users ||--o| member_accounts : "현재 회원"
+    users ||--o{ member_requests : "신청자"
+    users |o--o{ member_requests : "결정자"
+    users ||--o{ member_audit : "수행자"
+    users ||--o{ member_audit : "대상자"
+    stores |o--o{ member_accounts : "소속"
+    stores |o--o{ member_requests : "희망 매장"
 ```
 
 업무 흐름: 가입 신청 → 자격 확인 → users/credentials/member_accounts/member_requests를 한 트랜잭션에 저장 → 담당자가 승인·거절 → 역할·소속 검증 → 승인 상태와 감사 이력 동시 반영. 점주 역할 승인 시 매장 행을 생성한다(기존 소유 행과의 충돌은 고유키 제약 적용). 회원 상태는 pending(대기), approved(승인), rejected(거절), suspended(정지)이며 신청 상태는 정지를 포함하지 않는다. 기존 역할 변경은 승인 전 기존 역할을 유지한다.
@@ -204,30 +221,30 @@ erDiagram
 
 ```mermaid
 erDiagram
-    users ||--o| credentials : "비밀번호 검증"
-    users ||--o{ sessions : "로그인 단위"
-    sessions ||--o| browser_sessions : "활동과 만료"
-    users {
+    users["사용자 (users)"] {
         INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
         TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
-    credentials {
+    credentials["사용자 인증 정보 (credentials)"] {
         INTEGER user_id PK,FK "사용자 ID : 인증 정보의 소유자"
         BLOB salt "솔트 : 비밀번호 해시용 난수"
         BLOB digest "비밀번호 해시 : 원문 대신 저장하는 검증값"
         INTEGER rounds "반복 횟수 : 비밀번호 해시 계산 횟수"
     }
-    sessions {
+    sessions["로그인 세션 (sessions)"] {
         TEXT token_hash PK "토큰 해시 : 로그인 토큰의 검증값"
         INTEGER user_id FK "사용자 ID : 로그인한 계정"
         REAL expires_at "만료 시각 : 세션의 유효 기간 끝"
     }
-    browser_sessions {
+    browser_sessions["브라우저 세션 (browser_sessions)"] {
         TEXT token_hash PK,FK "토큰 해시 : 연결된 로그인 세션"
         REAL created_at "생성 시각 : 브라우저 세션 시작"
         REAL absolute_expires_at "절대 만료 시각 : 갱신 불가능한 최종 만료"
         REAL last_activity_at "최근 활동 시각 : 마지막 명시적 활동"
     }
+    users ||--o| credentials : "비밀번호 검증"
+    users ||--o{ sessions : "로그인 단위"
+    sessions ||--o| browser_sessions : "활동과 만료"
 ```
 
 회원 가입 시 비밀번호 원문 대신 난수 salt와 PBKDF2-HMAC-SHA256 해시(600,000회)를 저장한다. 로그인은 검증 후 임의 토큰을 생성, DB에는 토큰 해시를 저장한다. 브라우저 세션은 활동 만료와 절대 만료 중 짧은 유효 기간을 사용한다. 로그아웃은 해당 세션을 제거하고 연결된 browser_sessions는 FK CASCADE로 삭제된다. 승인 상태는 보호 API에서 다시 확인한다.
@@ -240,30 +257,30 @@ erDiagram
 
 ```mermaid
 erDiagram
-    users ||--o| admin_owner : "호환 관리자"
-    users ||--o| ai_access : "AI 권한"
-    users ||--o{ live_call_reservations : "호출 시도"
-    users {
+    users["사용자 (users)"] {
         INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
         TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
-    admin_owner {
+    admin_owner["기존 관리자 지정 (admin_owner)"] {
         INTEGER singleton PK "단일 행 키 : 값 1로 관리자 지정 한 행 유지"
         INTEGER user_id FK "관리자 ID : 기존 방식으로 지정한 관리자"
     }
-    ai_access {
+    ai_access["사용자별 AI 권한 (ai_access)"] {
         INTEGER user_id PK,FK "사용자 ID : AI 사용 권한 대상"
         INTEGER allowed "AI 허용 여부 : 1 허용, 0 차단"
     }
-    ai_admin_limit {
-        INTEGER singleton PK "단일 행 키 : 값 1로 한도 설정 한 행 유지"
-        INTEGER cap "호출 한도 : 관리자 지정 누적 호출 상한"
-    }
-    live_call_reservations {
+    live_call_reservations["AI 호출 시도 기록 (live_call_reservations)"] {
         INTEGER id PK "호출 시도 ID : 한도 차감 기록 식별자"
         INTEGER user_id FK "사용자 ID : AI 호출 시도 요청자"
         TEXT created_at "예약 시각 : 호출 전 시도를 기록한 시각"
     }
+    ai_admin_limit["AI 호출 한도 설정 (ai_admin_limit)"] {
+        INTEGER singleton PK "단일 행 키 : 값 1로 한도 설정 한 행 유지"
+        INTEGER cap "호출 한도 : 관리자 지정 누적 호출 상한"
+    }
+    users ||--o| admin_owner : "호환 관리자"
+    users ||--o| ai_access : "AI 권한"
+    users ||--o{ live_call_reservations : "호출 시도"
 ```
 
 관리 모드에서는 ai_access.allowed가 1이어야 하며 정책 한도와 서버 설정 한도 중 작은 수를 적용한다. 다른 모드에서는 설정의 허용 사용자 목록을 검사한다. `live_max_calls`가 설정된 상담 경로에서 외부 호출 전 시도를 예약한다. 호출 실패·시간 초과도 사용량에 포함되므로 이 테이블은 성공한 답변 수가 아니다. 날짜별 자동 초기화나 결제금액 계산 테이블도 아니다.
@@ -287,37 +304,37 @@ erDiagram
 
 ```mermaid
 erDiagram
-    users ||--o{ chats : "본인 상담"
-    users ||--o{ chat_submissions : "제출 식별"
-    chats ||--o{ chat_submissions : "완료 상담"
-    chats ||--o| store_chat_context : "공유 범위"
-    stores ||--o{ store_chat_context : "매장"
-    chats {
+    users["사용자 (users)"] {
+        INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
+        TEXT name UK "로그인 이름 : 중복 없는 계정명"
+    }
+    chats["AI 상담 내역 (chats)"] {
         INTEGER id PK "상담 ID : 질문과 답변 한 쌍의 식별자"
         INTEGER user_id FK "사용자 ID : 상담의 소유자"
         TEXT created_at "상담 시각 : 질문과 답변 저장 시각"
         TEXT question "질문 : 사용자가 입력한 내용"
         TEXT answer "답변 : AI가 반환한 내용"
     }
-    chat_submissions {
+    chat_submissions["상담 제출 기록 (chat_submissions)"] {
         INTEGER user_id PK,FK "사용자 ID : 상담을 제출한 사용자"
         TEXT submission_id PK "제출 ID : 사용자별 중복 상담 방지"
         INTEGER chat_id FK "상담 ID : 완료된 질문과 답변 연결"
     }
-    store_chat_context {
+    store_chat_context["매장 공유 상담 연결 (store_chat_context)"] {
         INTEGER chat_id PK,FK "상담 ID : 공유에 동의한 상담"
         INTEGER store_id FK "매장 ID : 상담이 공유된 매장"
     }
-    users {
-        INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
-        TEXT name UK "로그인 이름 : 중복 없는 계정명"
-    }
-    stores {
+    stores["매장 (stores)"] {
         INTEGER id PK "매장 ID : 매장을 고유하게 식별"
         INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
         TEXT name "매장 이름 : 고객에게 표시하는 상호"
         TEXT description "매장 소개 : 매장의 설명 정보"
     }
+    users ||--o{ chats : "본인 상담"
+    users ||--o{ chat_submissions : "제출 식별"
+    chats ||--o{ chat_submissions : "완료 상담"
+    chats ||--o| store_chat_context : "공유 범위"
+    stores ||--o{ store_chat_context : "매장"
 ```
 
 개인 상담에는 store_chat_context 행이 없고, 매장 상담은 명시적인 공유 동의를 받는다. 조회는 사용자 ID와 매장 범위로 나누며 최근 세 쌍을 AI 문맥으로 준비한다. 같은 사용자·제출 ID·질문·범위가 이미 완료되면 답변을 재사용한다. ID는 같으나 질문/범위가 다르면 409(충돌)이다. 처리 중 중복은 현재 단일 프로세스 active_users에서 방지한다. 외부 AI 호출 이후 반드시 인증·매장 권한을 다시 확인한 다음 세 테이블을 한 트랜잭션에 저장한다. 외부 호출 자체의 전 구간 정확히 한 번 실행을 보장하지는 않는다.
@@ -339,23 +356,23 @@ SQLite의 IS 비교로 개인 상담 NULL과 특정 매장 범위를 구분한�
 
 ```mermaid
 erDiagram
-    users ||--o| stores : "소유"
-    stores ||--o| store_catalogs : "상품 서비스 목록"
-    users {
+    users["사용자 (users)"] {
         INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
         TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
-    stores {
+    stores["매장 (stores)"] {
         INTEGER id PK "매장 ID : 매장을 고유하게 식별"
         INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
         TEXT name "매장 이름 : 고객에게 표시하는 상호"
         TEXT description "매장 소개 : 매장의 설명 정보"
     }
-    store_catalogs {
+    store_catalogs["매장 상품·서비스 목록 (store_catalogs)"] {
         INTEGER store_id PK,FK "매장 ID : 카탈로그 소유 매장"
         INTEGER revision "개정 번호 : 동시 수정 충돌 방지"
         TEXT content "카탈로그 내용 : 상품·FAQ 등 JSON 정보"
     }
+    users ||--o| stores : "소유"
+    stores ||--o| store_catalogs : "상품 서비스 목록"
 ```
 
 content는 JSON(구조화 문자열)이며 별도의 상품/FAQ 테이블이 없다. Catalog 모델에서 메뉴 키의 고유성 및 형식 등을 검사한다. 카탈로그가 없으면 개정 번호 0과 빈 기본값을 반환하며, 쓰기 시 자기 매장인지 확인 후 기존 revision과 받은 revision을 비교한다. 다르면 409, 같으면 갱신하며 개정 번호를 1 증가시킨다. 공개 조회는 판매 가능 메뉴만 전달하며 AI에 제공하는 매장 문맥을 1,800바이트 이내로 제한한다. 사람이 설명할 때는 JSON 내부 menu와 faq를 논리 개념으로 부르고 물리 테이블이라고 하지 않는다.
@@ -368,19 +385,11 @@ content는 JSON(구조화 문자열)이며 별도의 상품/FAQ 테이블이 없
 
 ```mermaid
 erDiagram
-    users ||--o{ store_requests : "요청자"
-    stores ||--o{ store_requests : "접수 매장"
-    users {
+    users["사용자 (users)"] {
         INTEGER id PK "사용자 ID : 사용자를 고유하게 식별"
         TEXT name UK "로그인 이름 : 중복 없는 계정명"
     }
-    stores {
-        INTEGER id PK "매장 ID : 매장을 고유하게 식별"
-        INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
-        TEXT name "매장 이름 : 고객에게 표시하는 상호"
-        TEXT description "매장 소개 : 매장의 설명 정보"
-    }
-    store_requests {
+    store_requests["매장 예약·주문 요청 (store_requests)"] {
         INTEGER id PK "요청 ID : 예약 또는 주문 식별자"
         INTEGER store_id FK "매장 ID : 요청을 접수한 매장"
         INTEGER user_id FK "사용자 ID : 서비스 요청을 제출한 계정"
@@ -392,6 +401,14 @@ erDiagram
         TEXT created_at "접수 시각 : 요청을 처음 저장한 시각"
         TEXT updated_at "수정 시각 : 요청 상태를 마지막 변경한 시각"
     }
+    stores["매장 (stores)"] {
+        INTEGER id PK "매장 ID : 매장을 고유하게 식별"
+        INTEGER owner_user_id FK,UK "점주 ID : 매장을 소유한 사용자"
+        TEXT name "매장 이름 : 고객에게 표시하는 상호"
+        TEXT description "매장 소개 : 매장의 설명 정보"
+    }
+    users ||--o{ store_requests : "요청자"
+    stores ||--o{ store_requests : "접수 매장"
 ```
 
 `UNIQUE(user_id,request_key)`로 중복 요청을 구분한다. 같은 내용과 매장의 재요청은 기존 응답, 다른 내용은 409이다. 예약은 현재 시각 이후 90일 이내, 주문은 판매 가능 메뉴와 예상 가격 일치를 확인한다. 주문 당시 가격·수량·총액과 예약 당시 요청 정보를 snapshot에 저장하므로 이후 카탈로그 변경으로 과거 신청 내용이 바뀌지 않는다. 결제 완료나 일정 확정은 자동으로 주장하지 않는다.
