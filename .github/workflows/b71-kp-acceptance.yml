@@ -19,6 +19,11 @@ jobs:
           ref: a90c59690bce2b3aa7c52e98bb2b8cc322d49b44
           path: legacy-reference
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0b4b8f21f913eaa47f78d937f65823e8d57fda25
+          path: ev22-deployed-reference
+          persist-credentials: false
       - name: Install exact product dependencies and browser
         run: |
           python3 -m venv /tmp/b71-kp
@@ -34,6 +39,7 @@ jobs:
           AI_MODE: mock
           B71_LEGACY_STORE: ${{ github.workspace }}/legacy-reference/chatbot/store.py
           B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-kp-screens
+          B71_EV22_BASE: ${{ github.workspace }}/ev22-deployed-reference
         run: |
           set -o pipefail
           /tmp/b71-kp/bin/python -m unittest discover -s tests -v 2>&1 | tee "$RUNNER_TEMP/b71-kp-tests.txt"

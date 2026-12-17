@@ -511,7 +511,7 @@
       "executor": "CHATGPT",
       "reviewer": "A09",
       "depends_on": [],
-      "state": "RUNNING",
+      "state": "REVIEW",
       "write_paths": [
         "src/backend/chatbot/app.py",
         "src/backend/chatbot/admin_overview.py",
@@ -534,7 +534,10 @@
       "execution_id": "chatgpt-b71-ev22-20261217",
       "cloud_task_id": null,
       "handoff_ready": false,
-      "evidence": [],
+      "evidence": [
+        "harness/records/B71-EV22-20261217.md",
+        "docs/evaluation/b71-22-item-readiness-20261217.md"
+      ],
       "review": null
     }
   ]
