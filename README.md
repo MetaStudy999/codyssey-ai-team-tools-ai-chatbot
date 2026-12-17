@@ -2,7 +2,7 @@
 
 웹 기반 AI 챗봇 서비스 개발 프로젝트 — Linux·웹·DB·AI API를 통합해 로그인한 사용자의 질문에 응답하고 외부에서 접속 가능한 서비스를 개발한다.
 
-> 현재 상태: 문서 표준화 완료 / 실제 구현·실행·평가 답변은 아래 진행 현황 참조. 목표 설계와 실측 성과를 구분한다.
+> **평가자용 최신 제품 안내 (2026-12-17 KST)**: main은 기획·학습·운영 지침 브랜치이며 실제 제품은 별도 제품 브랜치에 있다. [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [제품 소스](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/mission/b7-1-dev-20261212-01) · [제품 실행/운영 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/mission/b7-1-dev-20261212-01/docs/service.md) · [최신 기준 배포 PR #39](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/39) · [22문항 보완 후보 PR #43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43). 이 페이지의 장별 과거 설계/시험은 최신 운영 성과와 구분한다.
 
 **대상별 바로가기:** [AI 평가·전문가](docs/evaluation/EVALUATION_GUIDE.md) · [입문자](#13-장별-따라하기) · [개발자](#12-빠른-시작) · [디자인 시안](docs/design/README.md) · [발표·포트폴리오](#19-발표-및-포트폴리오) · [AI 운영 지침](AGENTS.md) · [AI 전문팀·통합 하네스](harness/README.md) · [통합 설계·개발 방법론](docs/engineering-design-standard.md) · [지식 탐색·업무 용어](docs/knowledge/README.md) · [단계별 개선 계획](docs/engineering-improvement-plan.md) · [평가·슬라이드·발표 통합 안내](docs/presentation/README.md)
 
@@ -28,7 +28,7 @@
 FastAPI 요청/응답·인증·접근 제어, AI 호출 및 문맥 유지, DB 저장/조회, 예외·로그 추적, PR 기반 팀 협업 및 배포를 설명한다.
 
 ## 05. 구현 현황
-공식 미션·확정 평가 원문 및 신규 15장 목차 적용. 현재 활성 웹 코드, 실제 팀 협업, AI 호출, 외부 배포 및 시험 증거는 미확인. 이번 작업은 문서 표준화.
+공식 미션·확정 평가 원문 및 15장 목차를 유지한다. 2026-12-17 읽기 확인: 제품 브랜치 SHA 0b4b8f21, Railway 배포 8f22ee0d SUCCESS·1/1 온라인·healthz 및 readyz 정상. [기준 CI](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49578141507) 137/137 회귀·10/10 워크플로·37/37 하네스·27/27 지침·602/602 격리 mock 부하. 과거 실제 AI 웹 요청·응답 및 저장 성공 로그 확인; 최신 고객 실응답 재시험·실제 사람별 기여 증거는 별도. 신규 22문항 후보 PR #43은 미병합/검증 진행 상태이며 배포된 제품이 아니다.
 
 [10단계 진행 현황](docs/progress.md)
 
@@ -39,15 +39,15 @@ FastAPI 요청/응답·인증·접근 제어, AI 호출 및 문맥 유지, DB �
 Python/FastAPI 필수, SQLite 권장. 프론트엔드, AI 제공자/모델, 문맥 구성, 타임아웃 값, 배포 플랫폼은 팀이 설계 후 확정한다. 환경 변수와 .gitignore로 비밀 관리.
 
 ## 08. 시스템 아키텍처
-**목표 설계(실제 구현 아님):**
+**초기 목표 설계 및 현재 제품의 핵심 요청 흐름:**
 
-웹 사용자 → 인증/접근 제어 → FastAPI → 입력 검증·대화 문맥 → 서버 AI API → 응답 반환 및 DB 누적 저장 → 사용자별 조회. 서버 로그로 요청·AI·DB 이벤트 추적. 외부 접속 가능한 배포 환경은 목표 설계.
+웹 사용자 → 인증/접근 제어 → FastAPI → 입력 검증·대화 문맥 → 서버 AI API → 응답 반환 및 DB 누적 저장 → 사용자별 조회. 서버 로그로 요청·AI·DB 이벤트 추적. 외부 접속 가능 Railway 환경은 실제 제품 브랜치에서 구현·배포되었다.
 
 ## 09. 내부 동작 원리
 로그인 확인 → 질문 수신·검증 → 이전 대화 구성 → AI 호출(타임아웃/실패 처리) → 응답 표시·DB 저장 → 사용자의 로그 조회. 비인증 요청과 다른 사용자 데이터 접근을 차단한다.
 
 ## 10. 프로젝트 구조
-[미션](docs/mission.md), [확정 평가](docs/evaluation/criteria.md), [추적표](docs/evaluation/traceability.md), [보관 자료](backup/). 애플리케이션 코드·환경 변수 예시·테스트·배포 구성은 후속 작성 대상이다.
+[미션](docs/mission.md), [확정 평가](docs/evaluation/criteria.md), [추적표](docs/evaluation/traceability.md), [보관 자료](backup/). 애플리케이션 코드·환경 변수 예시·테스트·배포 구성은 [제품 브랜치](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/mission/b7-1-dev-20261212-01)에 있다.
 
 ## 11. 개발환경
 Python 및 FastAPI; SQLite 권장. 실제 버전, AI API 제공자·키 설정, 배포 환경은 승인된 개발 단계에서 확정한다. 비밀을 커밋하거나 브라우저에 노출하지 않는다.
@@ -60,11 +60,11 @@ git clone https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot.git
 cd codyssey-ai-team-tools-ai-chatbot
 ```
 
-제13절에서 서비스 기획·환경 구축부터 진행한다. 실행 가능한 앱, 의존성 파일 및 외부 URL이 현재 미확인되어 설치/실행 명령을 임의로 제시하지 않는다.
+실행은 main이 아니라 제품 브랜치에서 [제품 README 제12절](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/mission/b7-1-dev-20261212-01#12-빠른-시작)을 따른다. 실제 서비스 링크는 상단에 있다.
 
 ## 13. 장별 따라하기
 
-공식 미션 및 평가항목을 근거로 새롭게 구성한 15장 학습 목차이다. 과거 자료는 [원본 백업](backup/)에서 참고하며 신규 교안·실습은 아직 작성하지 않았다. 평가 질문에서 다루는 기술은 학습 주제로 포함하되 공식 평가 문항 자체는 별도 문서에 유지한다. 원문에 명시되지 않은 기능은 설계 대안·검토 주제이며 신규 필수 구현 조건이 아니다.
+공식 미션 및 평가항목을 근거로 새롭게 구성한 15장 학습 목차이다. 과거 자료는 [원본 백업](backup/)에서 참고하며 15장 신규 교안·실습을 작성했다. 장별 문서 및 시험 상태는 작성 시점 기준이다. 평가 질문에서 다루는 기술은 학습 주제로 포함하되 공식 평가 문항 자체는 별도 문서에 유지한다. 원문에 명시되지 않은 기능은 설계 대안·검토 주제이며 신규 필수 구현 조건이 아니다.
 
 ### 제1장. 미션 이해와 서비스 기획
 
@@ -201,19 +201,19 @@ cd codyssey-ai-team-tools-ai-chatbot
 - 15.4 포트폴리오용 성과·기여·공개 범위 정리
 
 ## 14. 실행 화면 및 시연
-예정: 회원가입/로그인 → 질문·이전 문맥 응답 → 내 로그 조회 → 오류/타임아웃 → 외부 접속 확인. 실제 서비스 URL은 미확보.
+[실제 챗봇](https://b7-1-chatbot-staging.up.railway.app/)에서 회원가입/로그인 → 질문·이전 문맥 응답 → 내 로그 조회 순서로 시연한다. 외부 장애를 강제로 주입하지 말고 격리 CI의 오류/타임아웃 결과를 사용한다.
 
 **디자인 시안:** [Codyssey AI 챗봇 UI 프로토타입](docs/design/README.md) · [실행형 HTML](docs/design/prototype.html) · [고객용 확정 디자인 원본](docs/design/customer-screen-approved.webp). 현재 시안은 브라우저 내 예시 응답과 데모 로그인만 제공하며 FastAPI·실제 인증·AI API·SQLite·외부 배포와 연결되지 않았다. 디자인 검토 자료이며 실제 기능 구현 또는 미션 인수 증거로 계산하지 않는다.
 
 ## 15. 기능 시험 및 검증
 로그인/비로그인·사용자 격리, 빈 입력·길이, AI 성공/실패/타임아웃, 대화 저장·조회·DB 오류, 로그 이벤트, 배포 외부 접속, 실제 PR/커밋·팀 문서 일치 여부를 시험할 계획이다.
 
-[요구사항·시험 추적표](docs/evaluation/traceability.md). 시험 계획과 실제 결과를 구분한다. 현재 실행 증거는 미확인 상태이며 수치·PASS를 임의로 기입하지 않는다.
+[요구사항·시험 추적표](docs/evaluation/traceability.md). 시험 계획과 실제 결과를 구분한다. 기준 제품의 실제 자동 시험은 상단 CI에서 확인되며, 새로운 후보의 결과와 구분한다.
 
 ## 16. 평가 준비
 [공식 평가 원문](docs/evaluation/criteria.md) · [요구사항 및 평가 추적표](docs/evaluation/traceability.md) · [미션 요구사항](docs/mission.md)
 
-기존 확정 평가 원문을 유지했으며 주 질문과 하위 질문을 분리하여 47개 추적 ID로 연결했다. 이는 내부 관리 단위 수이며 공식 배점이 아니다. 문항별 평가 사전 설계 및 학습 장 연결을 반영했다. 실제 구현 근거와 실행·재현은 미검증이다.
+기존 확정 평가 원문을 유지했으며 주 질문과 하위 질문을 분리하여 47개 추적 ID로 연결했다. 이는 내부 관리 단위 수이며 공식 배점이 아니다. 문항별 평가 사전 설계 및 학습 장 연결을 반영했다. 최신 제품 코드와 실행 근거는 상단 제품 브랜치 및 PR에서 확인한다. 기존 47개 내부 추적 상태의 전수 재판정 및 학습자의 실제 구술 평가는 별도이다.
 
 [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [답변 초안](docs/evaluation/answers.md) · [근거 목록](docs/evaluation/evidence.md) · [재현 계획](docs/evaluation/reproduction.md) · [모의 평가](docs/evaluation/rehearsal.md). 공식 채점 방식 및 점수는 확인되지 않았다.
 
@@ -221,7 +221,7 @@ cd codyssey-ai-team-tools-ai-chatbot
 API 429/타임아웃, 네트워크 단절, DB 오류, 인증·쿠키, 로그 추적, 재시도/중복 요청을 평가 범위에서 확인한다. 실제 장애 기록은 미확보.
 
 ## 18. 한계 및 확장 방향
-캐시, 다국어, 접근성, 스케일 아웃, 다른 AI 제공자, LLM 품질 측정 등은 공식 평가 질문에 답할 사항이다. 현재 구현 또는 신규 필수 기능으로 단정하지 않으며 실제 범위와 한계를 설명한다.
+캐시, 다국어, 접근성, 스케일 아웃, 다른 AI 제공자, LLM 품질 측정 등은 공식 평가 질문에 답할 사항이다. 실제 구현과 신규 확장 대안을 구분하고 향후 추가 검증의 한계를 설명한다.
 
 ## 19. 발표 및 포트폴리오
 AI 풀스택 서비스 개발·운영 역량: 실제 서비스 URL, 사용자별 대화, 오류 복구·성능 측정, GitHub PR과 개인별 기여를 근거로 소개한다.
