@@ -35,7 +35,24 @@
     "tests/test_business.py",
     "tests/test_business_browser.py",
     ".github/workflows/b71-business-integration.yml",
-    "docs/business-integration.md"
+    "docs/business-integration.md",
+    "src/backend/chatbot/app.py",
+    "src/backend/chatbot/admin_overview.py",
+    "src/backend/chatbot/business.py",
+    "src/backend/chatbot/shops.py",
+    "src/backend/chatbot/membership.py",
+    "src/backend/chatbot/repositories.py",
+    "tests/test_evaluation_repository_boundaries.py",
+    ".github/workflows/b71-kp-acceptance.yml",
+    "README.md",
+    "docs/evaluation/b71-22-item-readiness-20261217.md",
+    "docs/evaluation/EVALUATION_GUIDE.md",
+    "docs/evaluation/external-verification.md",
+    "docs/progress.md",
+    "harness/records/B71-EV22-20261217.md",
+    "harness/tasks.json",
+    "harness/validate.cjs",
+    "harness/validate.test.cjs"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -485,6 +502,40 @@
         "independent_codex": false,
         "release_gate": "BLOCKED"
       }
+    },
+    {
+      "id": "B71-EV22-20261217",
+      "title": "22개 평가 문항 보완: SQL 경계·최신 증거·실제 AI 검증 준비",
+      "owner": "A05",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "RUNNING",
+      "write_paths": [
+        "src/backend/chatbot/app.py",
+        "src/backend/chatbot/admin_overview.py",
+        "src/backend/chatbot/business.py",
+        "src/backend/chatbot/shops.py",
+        "src/backend/chatbot/membership.py",
+        "src/backend/chatbot/repositories.py",
+        "tests/test_evaluation_repository_boundaries.py",
+        ".github/workflows/b71-kp-acceptance.yml",
+        "README.md",
+        "docs/evaluation/b71-22-item-readiness-20261217.md",
+        "docs/evaluation/EVALUATION_GUIDE.md",
+        "docs/evaluation/external-verification.md",
+        "docs/progress.md",
+        "harness/records/B71-EV22-20261217.md",
+        "harness/tasks.json",
+        "harness/validate.cjs",
+        "harness/validate.test.cjs"
+      ],
+      "execution_id": "chatgpt-b71-ev22-20261217",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [],
+      "review": null
     }
   ]
 }
