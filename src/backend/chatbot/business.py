@@ -8,6 +8,7 @@ from fastapi import Header, Path as ApiPath, Query, Request
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, StrictInt, StringConstraints, model_validator
 
 from .auth import Auth
+from . import repositories as repo
 from .store import connect, is_admin, is_store_owner
 from .membership import ensure_store_access
 from .shops import shop_for_owner
@@ -85,16 +86,16 @@ def utc_now():
 
 
 def get_catalog(db, sid):
-    row = db.execute("SELECT revision,content FROM store_catalogs WHERE store_id=?", (sid,)).fetchone()
+    row = repo.catalog_row(db, sid)
     return (row[0], Catalog.model_validate_json(row[1])) if row else (0, Catalog())
 
 
 def store_exists(db, sid):
-    return db.execute("SELECT 1 FROM stores WHERE id=?", (sid,)).fetchone() is not None
+    return repo.store_exists(db, sid)
 
 
 def public_catalog(db, sid):
-    row = db.execute("SELECT name,description FROM stores WHERE id=?", (sid,)).fetchone()
+    row = repo.store_public_row(db, sid)
     if row is None:
         return None
     revision, catalog = get_catalog(db, sid)
@@ -139,7 +140,7 @@ def can_transition_owner_request(current_state: str, requested_state: str) -> bo
     return current_state == requested_state or requested_state in OWNER_REQUEST_TRANSITIONS.get(current_state, ())
 
 
-REQUEST_COLUMNS = "id,store_id,kind,state,snapshot,created_at,updated_at"
+REQUEST_COLUMNS = repo.REQUEST_COLUMNS
 
 
 def request_record(row):
@@ -187,9 +188,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             if revision != body.revision:
                 return error(request, "CATALOG_CONFLICT", 409)
             data = body.model_dump(exclude={"revision"})
-            db.execute("INSERT INTO store_catalogs(store_id,revision,content) VALUES (?,?,?) "
-                       "ON CONFLICT(store_id) DO UPDATE SET revision=excluded.revision,content=excluded.content",
-                       (sid, revision+1, json.dumps(data, ensure_ascii=False)))
+            repo.save_catalog(db, sid, revision+1, json.dumps(data, ensure_ascii=False))
         event(request, "store_catalog_updated", user_id=uid, store_id=sid)
         return {"store_id": sid, "revision": revision+1, **data}
 
@@ -204,8 +203,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             ensure_store_access(db, uid, sid)
             key = str(body.request_key)
             raw = json.dumps(body.model_dump(mode="json"), ensure_ascii=False, sort_keys=True)
-            existing = db.execute("SELECT " + REQUEST_COLUMNS + ",payload FROM store_requests "
-                                  "WHERE user_id=? AND request_key=?", (uid, key)).fetchone()
+            existing = repo.request_by_key(db, uid, key)
             if existing:
                 if existing[1] != sid or existing[7] != raw:
                     return error(request, "REQUEST_CONFLICT", 409)
@@ -226,10 +224,8 @@ def register_business_routes(app, path, settings, session_token, error, event):
                 snapshot = {"menu_id": item.id, "name": item.name, "unit_price": item.price,
                             "quantity": body.quantity, "total": item.price*body.quantity, "note": body.note}
             stamp = utc_now()
-            rid = db.execute("INSERT INTO store_requests(store_id,user_id,request_key,kind,state,payload,snapshot,created_at,updated_at) "
-                             "VALUES (?,?,?,?,'pending',?,?,?,?)",
-                             (sid, uid, key, body.kind, raw, json.dumps(snapshot, ensure_ascii=False), stamp, stamp)).lastrowid
-            result = request_record(db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE id=?", (rid,)).fetchone())
+            rid = repo.insert_request(db, sid, uid, key, body.kind, raw, json.dumps(snapshot, ensure_ascii=False), stamp)
+            result = request_record(repo.request_by_id(db, rid))
         event(request, "store_request_created", store_id=sid, user_id=uid, request_kind=body.kind, operation_id=rid)
         return result
 
@@ -238,8 +234,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
                           authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = user(db, authorization)
-            rows = db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE user_id=? AND store_id=? ORDER BY id DESC LIMIT 101",
-                              (uid, sid)).fetchall()
+            rows = repo.customer_requests(db, uid, sid)
             return {"requests": [request_record(r) for r in rows[:100]], "truncated": len(rows)>100}
 
     @app.post("/api/me/store-requests/{rid}/cancel")
@@ -247,15 +242,15 @@ def register_business_routes(app, path, settings, session_token, error, event):
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             uid = user(db, authorization)
-            row = db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE id=? AND user_id=?", (rid,uid)).fetchone()
+            row = repo.customer_request(db, rid, uid)
             if row is None:
                 return error(request, "REQUEST_NOT_FOUND", 404)
             if row[3] == "cancelled":
                 return request_record(row)
             if row[3] != "pending":
                 return error(request, "REQUEST_STATE_CONFLICT", 409)
-            db.execute("UPDATE store_requests SET state='cancelled',updated_at=? WHERE id=? AND user_id=?", (utc_now(),rid,uid))
-            result = request_record(db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE id=?", (rid,)).fetchone())
+            repo.cancel_customer_request(db, rid, uid, utc_now())
+            result = request_record(repo.request_by_id(db, rid))
         event(request,"store_request_cancelled",user_id=uid,operation_id=rid)
         return result
 
@@ -266,8 +261,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             row = owner(db, user(db, authorization))
             if row is None:
                 return error(request, "OWNER_FORBIDDEN", 403)
-            rows = db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE store_id=? ORDER BY id DESC LIMIT 101",
-                              (row[0],)).fetchall()
+            rows = repo.owner_requests(db, row[0])
             return {"requests":[request_record(r) for r in rows[:100]],"truncated":len(rows)>100}
 
     @app.put("/api/owner/requests/{rid}")
@@ -279,17 +273,15 @@ def register_business_routes(app, path, settings, session_token, error, event):
             shop = owner(db, uid)
             if shop is None:
                 return error(request, "OWNER_FORBIDDEN", 403)
-            row = db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE id=? AND store_id=?",
-                             (rid,shop[0])).fetchone()
+            row = repo.owner_request(db, rid, shop[0])
             if row is None:
                 return error(request, "REQUEST_NOT_FOUND", 404)
             if row[3] == body.state:
                 return request_record(row)
             if not can_transition_owner_request(row[3], body.state):
                 return error(request, "REQUEST_STATE_CONFLICT", 409)
-            db.execute("UPDATE store_requests SET state=?,updated_at=? WHERE id=? AND store_id=?",
-                       (body.state,utc_now(),rid,shop[0]))
-            result = request_record(db.execute("SELECT " + REQUEST_COLUMNS + " FROM store_requests WHERE id=?", (rid,)).fetchone())
+            repo.transition_owner_request(db, rid, shop[0], body.state, utc_now())
+            result = request_record(repo.request_by_id(db, rid))
         event(request,"store_request_transition",user_id=uid,store_id=shop[0],operation_id=rid,state=body.state)
         return result
 
@@ -303,13 +295,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             sid = shop[0]
             today = datetime.now(KST).date()
             days = [(today-timedelta(days=i)).isoformat() for i in range(6,-1,-1)]
-            counts = dict(db.execute("SELECT date(c.created_at,'+9 hours'),COUNT(*) FROM store_chat_context sc JOIN chats c ON c.id=sc.chat_id "
-                                     "WHERE sc.store_id=? AND date(c.created_at,'+9 hours') BETWEEN ? AND ? GROUP BY 1",
-                                     (sid,days[0],days[-1])).fetchall())
-            requests = dict(db.execute("SELECT kind,COUNT(*) FROM store_requests WHERE store_id=? AND date(created_at,'+9 hours')=? GROUP BY kind",
-                                       (sid,days[-1])).fetchall())
-            recent = db.execute("SELECT c.id,c.created_at,c.question,c.answer FROM store_chat_context sc JOIN chats c ON c.id=sc.chat_id "
-                                "WHERE sc.store_id=? ORDER BY c.id DESC LIMIT 100",(sid,)).fetchall()
+            counts, requests, recent = repo.owner_activity(db, sid, days)
             return {"store_id":sid,"timezone":"Asia/Seoul","saved_chats_today":counts.get(days[-1],0),
                     "reservations_today":requests.get("reservation",0),"orders_today":requests.get("order",0),
                     "ai_response_rate":None,"daily_saved_chats":[{"date":d,"count":counts.get(d,0)} for d in days],

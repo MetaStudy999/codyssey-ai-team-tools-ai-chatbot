@@ -6,6 +6,7 @@ from typing import Literal, NamedTuple
 from fastapi import Header, Query, Request, Path as ApiPath
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import repositories as repo
 from .auth import Auth, AccountStateError
 from .store import connect
 
@@ -195,8 +196,7 @@ def register_membership_routes(app, path, settings, session_token, error):
         if not app.state.membership_enabled:
             return {'enabled': False, 'stores': [], 'next_after': None}
         with connect(path) as db:
-            rows = db.execute("SELECT s.id,s.name FROM stores s JOIN member_accounts m ON m.user_id=s.owner_user_id "
-                              "WHERE s.id>? AND m.role='store_owner' AND m.status='approved' ORDER BY s.id LIMIT 101", (after,)).fetchall()
+            rows = repo.registration_stores(db, after)
             return {'enabled': True, 'stores': [{'store_id': r[0], 'name': r[1]} for r in rows[:100]],
                     'next_after': rows[99][0] if len(rows)>100 else None}
 
@@ -213,7 +213,7 @@ def register_membership_routes(app, path, settings, session_token, error):
         with connect(path) as db:
             db.execute('BEGIN IMMEDIATE')
             me = actor(db, authorization, True)
-            db.execute('UPDATE member_accounts SET display_name=?,revision=revision+1 WHERE user_id=?', (body.display_name.strip(), me['user_id']))
+            repo.update_member_display_name(db, me['user_id'], body.display_name.strip())
             audit(db, me['user_id'], me['user_id'], 'profile', me, account(db, me['user_id']), '', request.state.request_id)
         return {'saved': True}
 
@@ -225,9 +225,9 @@ def register_membership_routes(app, path, settings, session_token, error):
             same_customer_new_store = body.role == me['role'] == 'customer' and (body.store_id != me['store_id'] or me['legacy'])
             if (body.role == me['role'] and not same_customer_new_store) or me['role'] == 'super_admin':
                 raise MemberError('ROLE_CHANGE_INVALID', 409)
-            if db.execute('SELECT 1 FROM stores WHERE owner_user_id=?', (me['user_id'],)).fetchone():
+            if repo.shop_for_owner(db, me['user_id']) is not None:
                 raise MemberError('STORE_REASSIGN_REQUIRED', 409)
-            if db.execute("SELECT 1 FROM member_requests WHERE user_id=? AND state='pending'", (me['user_id'],)).fetchone():
+            if repo.pending_application_exists(db, me['user_id']):
                 raise MemberError('APPLICATION_PENDING', 409)
             validate_application(db, body)
             return {'application_id': add_application(db, me['user_id'], body), 'state': 'pending'}
@@ -239,25 +239,9 @@ def register_membership_routes(app, path, settings, session_token, error):
                 authorization: str | None = Header(default=None)):
         with connect(path) as db:
             me = actor(db, authorization)
-            conditions, args = ['m.user_id>?'], [after]
-            if me['role'] == 'store_owner':
-                conditions += ["((m.role='customer' AND m.store_id=?) OR EXISTS(SELECT 1 FROM member_requests r WHERE r.user_id=m.user_id AND r.state='pending' AND r.requested_role='customer' AND r.store_id=?))"]
-                args.extend([me['store_id'], me['store_id']])
-            elif me['role'] == 'system_admin':
-                conditions += ["(m.role='store_owner' OR EXISTS(SELECT 1 FROM member_requests r WHERE r.user_id=m.user_id AND r.state='pending' AND r.requested_role='store_owner'))"]
-            elif me['role'] != 'super_admin':
+            if me['role'] not in ('store_owner', 'system_admin', 'super_admin'):
                 raise MemberError('MEMBER_FORBIDDEN')
-            if q:
-                conditions.append('(u.name LIKE ? OR m.display_name LIKE ?)')
-                args.extend(['%'+q+'%']*2)
-            if role:
-                conditions.append('(m.role=? OR EXISTS(SELECT 1 FROM member_requests r WHERE r.user_id=m.user_id AND r.state=\'pending\' AND r.requested_role=?))')
-                args.extend([role, role])
-            if status:
-                conditions.append("(m.status=? OR (?='pending' AND EXISTS(SELECT 1 FROM member_requests r WHERE r.user_id=m.user_id AND r.state='pending')))")
-                args.extend([status, status])
-            ids = db.execute('SELECT m.user_id,u.name FROM member_accounts m JOIN users u ON u.id=m.user_id WHERE '+
-                             ' AND '.join(conditions)+' ORDER BY m.user_id LIMIT 51', args).fetchall()
+            ids = repo.member_ids(db, me, after, q, role, status)
             result=[]
             for uid, name in ids[:50]:
                 target=account(db, uid)
@@ -266,7 +250,7 @@ def register_membership_routes(app, path, settings, session_token, error):
                 decision=False
                 if pending:
                     decision=can_decide(me, (pending['id'],uid,pending['requested_role'],pending['store_id'],'','','pending'))
-                access=db.execute('SELECT allowed FROM ai_access WHERE user_id=?', (uid,)).fetchone()
+                access=repo.ai_access_row(db, uid)
                 result.append({**target, 'name':name,'requests':requests,'can_manage':can_manage(me,target),
                                'can_decide':decision, 'live_allowed': access == (1,)})
             return {'members':result, 'next_after':ids[49][0] if len(ids)>50 else None}
@@ -277,7 +261,7 @@ def register_membership_routes(app, path, settings, session_token, error):
         with connect(path) as db:
             db.execute('BEGIN IMMEDIATE')
             me=actor(db, authorization)
-            row=db.execute('SELECT id,user_id,requested_role,store_id,store_name,description,state FROM member_requests WHERE id=?',(rid,)).fetchone()
+            row=repo.application_row(db, rid)
             if not row:
                 raise MemberError('APPLICATION_NOT_FOUND',404)
             application = MembershipApplicationRow(*row)
@@ -295,15 +279,15 @@ def register_membership_routes(app, path, settings, session_token, error):
                 if not body.reason.strip():
                     raise MemberError('DECISION_REASON_REQUIRED',422)
                 if before['status']=='pending':
-                    db.execute("UPDATE member_accounts SET status='rejected',revision=revision+1 WHERE user_id=?",(application.user_id,))
+                    repo.reject_pending_member(db, application.user_id)
             else:
                 sid=application.store_id
                 if application.requested_role=='store_owner':
-                    sid=db.execute('INSERT INTO stores(owner_user_id,name,description) VALUES (?,?,?)',(application.user_id,application.store_name,application.description)).lastrowid
+                    sid=repo.insert_store(db, application.user_id, application.store_name, application.description)
                 if application.requested_role=='customer':
                     validate_application(db, RoleApplication(role='customer',store_id=sid))
-                db.execute("UPDATE member_accounts SET role=?,status='approved',store_id=?,legacy=0,revision=revision+1 WHERE user_id=?",(application.requested_role,sid,application.user_id))
-            db.execute('UPDATE member_requests SET state=?,decided_at=?,decided_by=?,decision_reason=? WHERE id=?',(desired,now(),me['user_id'],body.reason.strip(),rid))
+                repo.approve_member(db, application.user_id, application.requested_role, sid)
+            repo.decide_application(db, rid, desired, now(), me['user_id'], body.reason.strip())
             audit(db,me['user_id'],application.user_id,desired,before,account(db,application.user_id),body.reason.strip(),request.state.request_id)
             return {'state':desired,'replayed':False}
 
@@ -320,7 +304,7 @@ def register_membership_routes(app, path, settings, session_token, error):
                 raise MemberError('MEMBER_CONFLICT',409)
             if not body.display_name.strip() or not body.reason.strip():
                 raise MemberError('INVALID_INPUT',422)
-            db.execute('UPDATE member_accounts SET display_name=?,status=?,revision=revision+1 WHERE user_id=?',(body.display_name.strip(),body.status,uid))
+            repo.update_member(db, uid, body.display_name.strip(), body.status)
             audit(db,me['user_id'],uid,'edit',target,account(db,uid),body.reason.strip(),request.state.request_id)
             return account(db,uid)
 
@@ -331,5 +315,5 @@ def register_membership_routes(app, path, settings, session_token, error):
             target=account(db,uid)
             if me['user_id'] != uid and not can_manage(me,target):
                 raise MemberError('MEMBER_FORBIDDEN')
-            rows=db.execute('SELECT actor_id,action,previous,current,reason,request_id,created_at FROM member_audit WHERE target_id=? ORDER BY id DESC LIMIT 100',(uid,)).fetchall()
+            rows=repo.member_audit(db, uid)
             return {'events':[dict(zip(('actor_id','action','previous','current','reason','request_id','created_at'),r)) for r in rows]}

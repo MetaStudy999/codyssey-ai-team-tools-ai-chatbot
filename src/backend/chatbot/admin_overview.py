@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Header, Request
 
 from .auth import Auth
+from . import repositories as repo
 from .store import connect, is_admin, effective_cap
 
 KST = timezone(timedelta(hours=9))
@@ -20,19 +21,7 @@ def register_admin_overview(app, path, settings, session_token, error):
                 return error(request, "ADMIN_FORBIDDEN", 403)
             today = datetime.now(KST).date()
             days = [(today - timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
-            counts = dict(db.execute(
-                "SELECT date(created_at, '+9 hours'), COUNT(*) FROM chats "
-                "WHERE date(created_at, '+9 hours') BETWEEN ? AND ? "
-                "GROUP BY date(created_at, '+9 hours')", (days[0], days[-1])
-            ).fetchall())
-            received = dict(db.execute(
-                "SELECT kind,COUNT(*) FROM store_requests WHERE date(created_at,'+9 hours')=? GROUP BY kind",
-                (days[-1],)
-            ).fetchall())
-            users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-            stores = db.execute("SELECT COUNT(*) FROM stores").fetchone()[0]
-            attempts = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
-            approved = db.execute("SELECT COUNT(*) FROM ai_access WHERE allowed=1").fetchone()[0]
+            counts, received, users, stores, attempts, approved = repo.overview_counts(db, days)
             cap = effective_cap(db, settings.live_max_calls)
             return {
                 "timezone": "Asia/Seoul",

@@ -5,6 +5,7 @@ from fastapi import Header, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
 from .auth import Auth
+from . import repositories as repo
 from .store import connect, is_admin, is_store_owner
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -22,9 +23,7 @@ class StoreCreate(StoreProfile):
 
 
 def shop_for_owner(db, user_id):
-    return db.execute(
-        "SELECT id,name,description FROM stores WHERE owner_user_id=?", (user_id,)
-    ).fetchone()
+    return repo.shop_for_owner(db, user_id)
 
 
 def public_store(row):
@@ -51,10 +50,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
             uid = user(db, authorization)
             if not admin(db, uid):
                 return error(request, "ADMIN_FORBIDDEN", 403)
-            rows = db.execute(
-                "SELECT id,name,description,owner_user_id FROM stores "
-                "WHERE id>? ORDER BY id LIMIT 101", (after,)
-            ).fetchall()
+            rows = repo.admin_stores(db, after)
             return {"stores": [{**public_store(r), "owner_user_id": r[3]} for r in rows[:100]],
                     "next_after": rows[99][0] if len(rows) > 100 else None}
 
@@ -67,22 +63,19 @@ def register_shop_routes(app, path, settings, session_token, error, event):
             if not admin(db, uid):
                 return error(request, "ADMIN_FORBIDDEN", 403)
             target = body.owner_user_id
-            if db.execute("SELECT 1 FROM users WHERE id=?", (target,)).fetchone() is None:
+            if not repo.user_exists(db, target):
                 return error(request, "USER_NOT_FOUND", 404)
             if is_admin(db, target):
                 return error(request, "STORE_OWNER_ROLE_CONFLICT", 409)
             if shop_for_owner(db, target) is not None:
                 return error(request, "STORE_OWNER_ALREADY_ASSIGNED", 409)
             if app.state.membership_enabled:
-                member = db.execute('SELECT role,status FROM member_accounts WHERE user_id=?', (target,)).fetchone()
+                member = repo.member_role_status(db, target)
                 if member != ('store_owner', 'approved'):
                     return error(request, 'MEMBER_APPROVAL_REQUIRED', 409)
-            sid = db.execute(
-                "INSERT INTO stores(owner_user_id,name,description) VALUES (?,?,?)",
-                (target, body.name, body.description),
-            ).lastrowid
+            sid = repo.insert_store(db, target, body.name, body.description)
             if app.state.membership_enabled:
-                db.execute('UPDATE member_accounts SET store_id=?,revision=revision+1 WHERE user_id=?', (sid, target))
+                repo.assign_member_store(db, target, sid)
         event(request, "store_created", user_id=uid, store_id=sid, owner_user_id=target)
         return {"store_id": sid, "owner_user_id": target, "name": body.name,
                 "description": body.description}
@@ -106,8 +99,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
             if row is None:
                 return error(request, "OWNER_FORBIDDEN", 403)
             sid = row[0]
-            db.execute("UPDATE stores SET name=?,description=? WHERE id=? AND owner_user_id=?",
-                       (body.name, body.description, sid, uid))
+            repo.update_owner_store(db, sid, uid, body.name, body.description)
         event(request, "store_profile_updated", user_id=uid, store_id=sid)
         return {"store_id": sid, "name": body.name, "description": body.description}
 
@@ -116,11 +108,10 @@ def register_shop_routes(app, path, settings, session_token, error, event):
                            authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = user(db, authorization)
-            member = db.execute('SELECT role,store_id,legacy FROM member_accounts WHERE user_id=?', (uid,)).fetchone()
+            member = repo.member_store_scope(db, uid)
             if member and member[0] == 'customer' and not member[2]:
-                rows = db.execute('SELECT id,name,description FROM stores WHERE id>? AND id=?', (after, member[1])).fetchall()
+                rows = repo.public_store_for_member(db, after, member[1])
             else:
-                rows = db.execute("SELECT id,name,description FROM stores WHERE id>? ORDER BY id LIMIT 101",
-                                  (after,)).fetchall()
+                rows = repo.public_stores(db, after)
             return {"stores": [public_store(r) for r in rows[:100]],
                     "next_after": rows[99][0] if len(rows) > 100 else None}

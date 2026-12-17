@@ -2,7 +2,7 @@
 
 웹 기반 AI 챗봇 서비스 개발 프로젝트 — Linux·웹·DB·AI API를 통합해 로그인한 사용자의 질문에 응답하고 외부에서 접속 가능한 서비스를 개발한다.
 
-> FastAPI 챗봇을 로컬에서 실행할 수 있습니다. 제12절에서 모의 AI로 시작하고, 시험 결과는 [진행 기록](docs/progress.md#mission-dev-20261212-01)에서 확인하세요.
+> **평가자 진입점(2026-12-17):** [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [제품 브랜치](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/mission/b7-1-dev-20261212-01) · [평가 화면 22문항 대응·현재 증거](docs/evaluation/b71-22-item-readiness-20261217.md). 아래 장별 시험은 작성 당시 기록이며 최신 배포/후보와 구분합니다.
 
 **대상별 바로가기:** [AI 평가·전문가](docs/evaluation/EVALUATION_GUIDE.md) · [입문자](#13-장별-따라하기) · [개발자](#12-빠른-시작) · [발표·포트폴리오](#19-발표-및-포트폴리오) · [AI 운영 지침](AGENTS.md)
 
@@ -28,7 +28,7 @@
 FastAPI 요청/응답·인증·접근 제어, AI 호출 및 문맥 유지, DB 저장/조회, 예외·로그 추적, PR 기반 팀 협업 및 배포를 설명한다.
 
 ## 05. 구현 현황
-회원가입, 로그인·로그아웃, 사용자별 대화, AI 문맥 구성, 오류 안내, 요청별 운영 로그를 구현했다. 외부 AI 실호출·외부 URL·팀 협업 증거는 미확인이다.
+회원가입, 로그인·로그아웃, 사용자별 대화, AI 문맥 구성, 오류 안내, 요청별 운영 로그를 구현했다. Railway 외부 서비스와 이전 실제 AI 응답·DB 저장을 확인했다. 12월 17일 기준 제품 0b4b8f21, CI 137/137 및 배포 성공. 최신 후보의 실제 AI 재검증과 사람별 협업 증거는 별도 상태로 관리한다.
 
 [10단계 진행 현황](docs/progress.md)
 
@@ -69,7 +69,7 @@ AI_MODE=mock python -m uvicorn chatbot.app:create_app --factory --host 127.0.0.1
 
 ## 13. 장별 따라하기
 
-공식 미션 및 평가항목을 근거로 새롭게 구성한 15장 학습 목차이다. 과거 자료는 [원본 백업](backup/)에서 참고하며 신규 교안·실습은 아직 작성하지 않았다. 평가 질문에서 다루는 기술은 학습 주제로 포함하되 공식 평가 문항 자체는 별도 문서에 유지한다. 원문에 명시되지 않은 기능은 설계 대안·검토 주제이며 신규 필수 구현 조건이 아니다.
+공식 미션 및 평가항목을 근거로 새롭게 구성한 15장 학습 목차이다. 과거 자료는 [원본 백업](backup/)에서 참고하며 신규 교안·실습 15장 작성 완료이며 실제 실행 증거는 장별 시점과 구분한다. 평가 질문에서 다루는 기술은 학습 주제로 포함하되 공식 평가 문항 자체는 별도 문서에 유지한다. 원문에 명시되지 않은 기능은 설계 대안·검토 주제이며 신규 필수 구현 조건이 아니다.
 
 ### 제1장. 미션 이해와 서비스 기획
 
@@ -207,7 +207,7 @@ AI_MODE=mock python -m uvicorn chatbot.app:create_app --factory --host 127.0.0.1
 
 ## 14. 실행 화면 및 시연
 
-회원가입·로그인 → 질문 → 이전 문맥과 답변 확인 → 내 기록 새로고침 → 로그아웃 순서로 같은 웹 화면에서 시연한다.
+[실제 서비스](https://b7-1-chatbot-staging.up.railway.app/)에서 회원가입·로그인 → 질문 → 이전 문맥과 답변 확인 → 내 기록 새로고침 → 로그아웃 순서로 시연한다. 실제 AI는 승인된 시험 계정 및 남은 호출 한도 확인 후 실행한다.
 
 ## 15. 기능 시험 및 검증
 
@@ -240,9 +240,9 @@ python -W error::ResourceWarning -m unittest discover -s tests -p test_live_tran
 
 [슬라이드 원고](docs/presentation/slides.md) · [발표 대본](docs/presentation/script.md) · [핵심 시연 절차](docs/presentation/demo.md) · [포트폴리오 요약](docs/presentation/portfolio.md).
 
-[문항별 제품 답변·재현](docs/evaluation/product-review.md) · [학습자 모의 평가 체크리스트](docs/evaluation/learner-rehearsal.md) · [외부 검증 승인과 실행 절차](docs/evaluation/external-verification.md). 학습자 직접 리허설과 외부 환경 검증은 미실시다.
+[문항별 제품 답변·재현](docs/evaluation/product-review.md) · [학습자 모의 평가 체크리스트](docs/evaluation/learner-rehearsal.md) · [외부 검증 승인과 실행 절차](docs/evaluation/external-verification.md). 과거 외부 환경 검증은 수행되었다. 최신 배포 후 인증된 고객 실제 AI 시연 및 학습자 직접 리허설은 별도로 확인한다.
 
 ## 20. 개발 이력 및 참고 자료
 공식 미션과 사용자 확정 평가 원문 및 17장 목차를 보존했다. 사람 팀원과 AI 역할을 구분하며 실제 기여·커밋·배포는 별도 확인한다.
 
-[Git 이력](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commits/main/) · [원본 백업](backup/) · [이전 목차 원본(참고)](backup/README.md) · [공통 운영 지침](AGENTS.md). 기술 선택 기록·라이선스·사용자 직접 수행 기록은 확인 후 반영한다.
+[제품 Git 이력](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commits/mission/b7-1-dev-20261212-01) · [PR #39](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/39) · [원본 백업](backup/) · [이전 목차 원본(참고)](backup/README.md) · [공통 운영 지침](AGENTS.md). 기술 선택 기록·라이선스·사용자 직접 수행 기록은 확인 후 반영한다.

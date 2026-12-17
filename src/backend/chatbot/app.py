@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from .auth import Auth
+from . import repositories as repo
 from .browser_sessions import browser_session, cookie_options, csrf_value, login_browser, same_origin
 from .business import register_business_routes, prompt_context, store_exists
 from .admin_overview import register_admin_overview
@@ -255,7 +256,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     @app.get("/readyz")
     def ready():
         with connect(path) as db:
-            db.execute("SELECT id FROM users LIMIT 1").fetchone()
+            repo.check_readiness(db)
         return {"status": "ready"}
 
     @app.post("/api/auth/register", status_code=201)
@@ -295,8 +296,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             Auth(db).require_user(session_token(authorization), allow_pending=True)
             if request.state.browser_session:
                 return request.state.browser_session
-            expires = db.execute('SELECT expires_at FROM sessions WHERE token_hash=?',
-                                 (Auth._token_hash(session_token(authorization)),)).fetchone()[0]
+            expires = repo.session_expiry(db, Auth._token_hash(session_token(authorization)))
             return {'authenticated': True, 'token_type': 'bearer', 'idle_expires_at': expires,
                     'absolute_expires_at': expires, 'csrf_token': None}
 
@@ -317,9 +317,9 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     def profile(authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization), allow_pending=True)
-            name = db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()[0]
+            name = repo.user_name(db, uid)
             owner = settings.admin_managed and is_admin(db, uid)
-            claimed = db.execute("SELECT 1 FROM admin_owner").fetchone() is not None
+            claimed = repo.admin_claimed(db)
             shop = shop_for_owner(db, uid) if settings.admin_managed and not owner else None
             role = "system_admin" if owner else "store_owner" if shop else "customer"
             result = {"user_id": uid, "name": name, "is_admin": owner,
@@ -343,9 +343,9 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                     or not hmac.compare_digest(body.setup_token.encode(), settings.admin_setup_token.encode())):
                 return error(request, "ADMIN_FORBIDDEN", 403)
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT 1 FROM admin_owner").fetchone():
+            if repo.admin_claimed(db):
                 return error(request, "ADMIN_ALREADY_CLAIMED", 409)
-            db.execute("INSERT INTO admin_owner VALUES (1,?)", (uid,))
+            repo.claim_admin(db, uid)
             event(request, "admin_claimed", user_id=uid)
             return {"is_admin": True}
 
@@ -356,14 +356,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):
                 return error(request, "ADMIN_FORBIDDEN", 403)
-            rows = db.execute(
-                "SELECT u.id,u.name,COALESCE(a.allowed,0),"
-                "CASE WHEN u.id=? THEN 'system_admin' WHEN s.id IS NOT NULL THEN 'store_owner' ELSE 'customer' END "
-                "FROM users u LEFT JOIN ai_access a ON a.user_id=u.id "
-                "LEFT JOIN stores s ON s.owner_user_id=u.id WHERE u.id>? ORDER BY u.id LIMIT 101",
-                (uid, after),
-            ).fetchall()
-            used = db.execute("SELECT COUNT(*) FROM live_call_reservations").fetchone()[0]
+            rows = repo.admin_users(db, uid, after)
+            used = repo.live_attempt_count(db)
             if app.state.membership_enabled:
                 rows = [(i,n,a,account(db,i)['role']) for i,n,a,_role in rows]
             cap = effective_cap(db, settings.live_max_calls)
@@ -379,10 +373,9 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             if not settings.admin_managed or not is_admin(db, uid):
                 return error(request, "ADMIN_FORBIDDEN", 403)
             db.execute("BEGIN IMMEDIATE")
-            if not db.execute("SELECT 1 FROM users WHERE id=?", (target,)).fetchone():
+            if not repo.user_exists(db, target):
                 return error(request, "USER_NOT_FOUND", 404)
-            db.execute("INSERT INTO ai_access VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed",
-                       (target, int(body.allowed)))
+            repo.set_ai_access(db, target, body.allowed)
             event(request, "ai_approval_changed", user_id=uid, target_id=target, allowed=body.allowed)
             return {"user_id":target, "live_allowed":body.allowed}
 
@@ -395,7 +388,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             if body.cap > settings.live_max_calls:
                 return error(request, "ADMIN_CAP_EXCEEDED", 422)
             db.execute("BEGIN IMMEDIATE")
-            db.execute("INSERT INTO ai_admin_limit VALUES (1,?) ON CONFLICT(singleton) DO UPDATE SET cap=excluded.cap", (body.cap,))
+            repo.set_ai_cap(db, body.cap)
             event(request, "ai_cap_changed", user_id=uid, cap=body.cap)
             return {"cap":body.cap}
 
