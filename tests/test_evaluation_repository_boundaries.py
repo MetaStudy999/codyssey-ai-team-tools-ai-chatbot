@@ -100,15 +100,36 @@ class EvaluationRepositoryTests(unittest.TestCase):
                     "print(json.dumps(create_app(Settings(Path('unused.db'))).openapi(),sort_keys=True))")
             return json.loads(subprocess.check_output([sys.executable, "-c", code], cwd=root, text=True))
         self.assertEqual(contract(ROOT), contract(old))
-        fixed = ["src/backend/chatbot/store.py", "src/backend/chatbot/provider.py",
-                 "src/backend/chatbot/settings.py", "src/backend/chatbot/auth.py",
-                 "src/backend/chatbot/browser_sessions.py", "src/backend/chatbot/release_backup.py",
-                 "Dockerfile", ".dockerignore", "requirements.txt", ".env.example", ".gitignore",
-                 "AGENTS.md", "docs/evaluation/criteria.md", "docs/design/customer-screen-approved.webp",
-                 "harness/team.json"]
-        fixed.extend(p.relative_to(old).as_posix() for d in ("src/frontend", "docs/chapters", "docs/labs")
-                     for p in (old / d).rglob("*") if p.is_file())
-        for path in fixed:
+        # Derive protected paths from the actual pinned Git tree instead of
+        # assuming a design asset filename. Every existing tracked file outside
+        # this exact task allowlist must remain byte-identical, including images.
+        allowed_changes = {
+            ".github/workflows/b71-kp-acceptance.yml",
+            "README.md",
+            "docs/evaluation/EVALUATION_GUIDE.md",
+            "docs/evaluation/b71-22-item-readiness-20261217.md",
+            "docs/evaluation/external-verification.md",
+            "docs/progress.md",
+            "harness/records/B71-EV22-20261217.md",
+            "harness/tasks.json",
+            "harness/validate.cjs",
+            "harness/validate.test.cjs",
+            "src/backend/chatbot/admin_overview.py",
+            "src/backend/chatbot/app.py",
+            "src/backend/chatbot/business.py",
+            "src/backend/chatbot/membership.py",
+            "src/backend/chatbot/repositories.py",
+            "src/backend/chatbot/shops.py",
+            "tests/test_evaluation_repository_boundaries.py",
+        }
+        def tracked(root):
+            raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+            return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+        before, after = tracked(old), tracked(ROOT)
+        self.assertTrue(before, "pinned baseline must be a populated Git checkout")
+        self.assertFalse(before - after, "no baseline tracked file may disappear")
+        self.assertLessEqual(after - before, allowed_changes, "unexpected new files")
+        for path in sorted(before - allowed_changes):
             with self.subTest(path=path):
                 self.assertEqual((ROOT / path).read_bytes(), (old / path).read_bytes())
 
