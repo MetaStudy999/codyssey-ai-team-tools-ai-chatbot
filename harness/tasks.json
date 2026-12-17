@@ -557,7 +557,7 @@
       "executor": "CHATGPT",
       "reviewer": "A09",
       "depends_on": [],
-      "state": "RUNNING",
+      "state": "REVIEW",
       "write_paths": [
         "src/backend/chatbot/app.py",
         "src/backend/chatbot/provider.py",
@@ -576,7 +576,9 @@
       "execution_id": "chatgpt-b71-auto-response-20261218",
       "cloud_task_id": null,
       "handoff_ready": false,
-      "evidence": [],
+      "evidence": [
+        "harness/records/B71-AUTO-RESPONSE-20261218.md"
+      ],
       "review": null
     }
   ]

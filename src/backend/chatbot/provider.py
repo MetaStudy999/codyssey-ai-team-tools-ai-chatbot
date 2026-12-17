@@ -99,3 +99,40 @@ def mock_response(request: httpx.Request) -> httpx.Response:
     if len(messages) >= 4:
         answer = f"[모의 AI] 직전 질문은 ‘{messages[-3]['content']}’입니다. 현재 질문은 ‘{question}’입니다."
     return httpx.Response(200, json={"choices": [{"message": {"content": answer}}]})
+
+
+# Only a successful provider response is labelled as an AI answer. Automatic
+# answers never call a model, replay a billable request, or use private history.
+RESPONSE_LABELS = {"ai": "[인공지능 응답]", "automatic": "[자동 응답]"}
+
+
+def automatic_response(question, context):
+    """Answer from authorized public facts or explicitly state the limitation."""
+    normalized = "".join(question.casefold().split()).rstrip("?!.")
+    if not context:
+        return ("인공지능을 사용하지 않는 자동 안내입니다. 현재 확인할 수 있는 매장 정보가 없습니다. "
+                "매장을 선택하거나 관리자에게 문의해 주세요.")
+    for faq in context.get("faq", []):
+        key = "".join(faq["question"].casefold().split()).rstrip("?!.")
+        if normalized == key:
+            return "등록된 자주 묻는 질문 안내: " + faq["answer"] + "\n실제 예약·주문·결제 처리 결과는 아닙니다."
+    facts = (
+        (("영업시간", "운영시간", "몇시", "오픈시간", "마감시간"), "hours", "영업시간"),
+        (("주소", "위치", "어디"), "address", "주소"),
+        (("전화", "연락처"), "phone", "연락처"),
+        (("매장소개", "매장정보"), "description", "매장 정보"),
+    )
+    for keywords, field, label in facts:
+        if any(word in normalized for word in keywords):
+            value = context.get(field)
+            return f"등록된 {label}: {value}" if value else f"등록된 {label} 정보가 없습니다. 매장에 문의해 주세요."
+    if "메뉴" in normalized or "가격" in normalized:
+        items = context.get("menu", [])
+        if items:
+            listed = "\n".join(f"- {item['name']}: {item['price']:,}원" for item in items[:10])
+            return "등록된 메뉴 일부입니다. 최신 메뉴는 메뉴 화면에서 확인해 주세요.\n" + listed
+        return "확인할 수 있는 메뉴가 없습니다. 매장에 문의해 주세요."
+    if any(word in normalized for word in ("예약", "주문", "결제", "취소")):
+        return "예약·주문·결제·취소는 이 자동 응답에서 처리하지 않습니다. 해당 서비스 화면 또는 매장에 문의해 주세요."
+    return ("인공지능을 사용하지 않는 자동 안내입니다. 등록된 매장 정보, 메뉴, 영업시간, 주소, 연락처 또는 FAQ를 "
+            "질문해 주세요. 그 밖의 내용은 현재 확인할 수 없습니다.")

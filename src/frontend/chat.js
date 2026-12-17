@@ -63,6 +63,12 @@ async function request(path, body, authenticated = false, method = body === unde
   return result;
 }
 
+function setResponseMode(source, label) {
+  const mode = byId('mode-label');
+  mode.dataset.responseSource = source;
+  mode.textContent = label;
+}
+
 function reset() {
   sessionGeneration++;
   if (typeof workspaceReset === 'function') workspaceReset();
@@ -91,7 +97,7 @@ function reset() {
   document.querySelector('.account-card').open = false;
   setNavigation(false);
   byId('service-notice').hidden = true;
-  byId('mode-label').textContent = '연결 확인 중';
+  setResponseMode('pending', '연결 확인 중');
   byId('auth').hidden = false;
   byId('history').replaceChildren();
   byId('question').value = '';
@@ -286,7 +292,12 @@ async function loadProfile() {
   byId('profile').textContent = p.name + ' | 사용자 ID: ' + p.user_id + ' | ' +
     (p.is_admin ? '관리자' : p.role === 'store_owner' ? '점주' : '일반 회원') + ' | ' +
     (p.ai_mode === 'live' ? '실제 AI 모드' : '모의 AI 모드') + ' | ' + (p.live_allowed ? '실제 AI 승인됨' : '실제 AI 미승인');
-  byId('mode-label').textContent = p.ai_mode === 'live' ? (p.live_allowed ? '실제 AI 승인' : '실제 AI 미승인') : '모의 AI';
+  if (p.ai_fallback_enabled) {
+    if (p.ai_mode === 'mock') setResponseMode('automatic', '자동 응답 모드');
+    else setResponseMode('pending', p.live_allowed ? '인공지능 응답 대기' : '인공지능 미승인');
+  } else {
+    setResponseMode('pending', p.ai_mode === 'live' ? (p.live_allowed ? '실제 AI 승인' : '실제 AI 미승인') : '모의 AI');
+  }
   if (p.is_admin || p.setup_available) document.querySelector('.account-card').open = true;
   byId('claim').hidden = !p.setup_available;
   if (!p.is_admin) { byId('admin').hidden = true; byId('members').replaceChildren(); }
@@ -438,10 +449,29 @@ byId('ask').addEventListener('submit', (event) => {
       pending = { question, submission_id: crypto.randomUUID(), ...(scope ? {store_id:scope, share_with_store:true} : {}) };
     }
     status('답변을 기다리는 중입니다.');
-    const result = await request('/api/chat', pending, true);
+    const showSource = currentProfile?.ai_fallback_enabled;
+    if (showSource) setResponseMode('pending', '응답 확인 중');
+    let result;
+    try {
+      result = await request('/api/chat', pending, true);
+    } catch (error) {
+      if (showSource && token && error.message !== 'SESSION_CHANGED') setResponseMode('failed', '응답 실패');
+      throw error;
+    }
     showChat(result.chat);
     pending = null;
     byId('question').value = '';
-    status('답변을 저장했습니다.');
+    if (result.response_source === 'ai') {
+      setResponseMode('ai', '인공지능 응답');
+      status('인공지능 응답을 저장했습니다.');
+    } else if (result.response_source === 'automatic') {
+      setResponseMode('automatic', '자동 응답');
+      status('자동 응답을 저장했습니다. 인공지능 모델은 사용하지 않았습니다.');
+    } else if (result.response_source === 'saved') {
+      setResponseMode('pending', '저장된 응답');
+      status('저장된 응답을 확인했습니다.');
+    } else {
+      status('답변을 저장했습니다.');
+    }
   }, 'question');
 });

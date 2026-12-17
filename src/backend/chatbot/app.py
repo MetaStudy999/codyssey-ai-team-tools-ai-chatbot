@@ -21,7 +21,7 @@ from .browser_sessions import browser_session, cookie_options, csrf_value, login
 from .business import register_business_routes, prompt_context, store_exists
 from .admin_overview import register_admin_overview
 from .api_catalog import register_api_catalog
-from .provider import AsyncProvider, ProviderError, mock_response
+from .provider import AsyncProvider, ProviderError, mock_response, automatic_response, RESPONSE_LABELS
 from .settings import Settings
 from .release_backup import prepare_release_database
 from .shops import register_shop_routes, shop_for_owner
@@ -326,6 +326,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                     "role": role, "store_id": shop[0] if shop else None,
                     "ai_mode": settings.mode, "live_allowed": ai_allowed(db, uid, settings),
                     "setup_available": settings.admin_managed and bool(settings.admin_setup_token) and not claimed}
+            if settings.fallback_enabled:
+                result["ai_fallback_enabled"] = True
             if app.state.membership_enabled:
                 member = account(db, uid)
                 result.update(role=member['role'], membership_status=member['status'],
@@ -408,6 +410,10 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         with connect(path) as db:
             return Auth(db).require_user(token)
 
+    def can_use_live(uid: int) -> bool:
+        with connect(path) as db:
+            return ai_allowed(db, uid, settings)
+
     def load_chat(uid: int, submission_id: str | None, sid: int | None):
         """Read an existing submission or recent authorized context in one snapshot."""
         with connect(path) as db:
@@ -460,28 +466,59 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 if saved[2] != question or saved_scope != body.store_id:
                     return error(request, "SUBMISSION_CONFLICT", 409)
                 event(request, "chat_replayed", user_id=uid, chat_id=saved[0])
-                return {"answer": saved[3], "chat_id": saved[0], "chat": chat_record(saved),
-                        "request_id": request.state.request_id}
+                result = {"answer": saved[3], "chat_id": saved[0], "chat": chat_record(saved),
+                          "request_id": request.state.request_id}
+                if settings.fallback_enabled:
+                    result["response_source"] = "saved"
+                return result
 
+            fallback_reason = None
+            if settings.fallback_enabled:
+                if settings.mode == "mock":
+                    fallback_reason = "AUTO_MODE"
+                elif not settings.key_ready:
+                    fallback_reason = "AI_KEY_NOT_CONFIGURED"
             if settings.live_max_calls:
                 if not settings.admin_managed and uid not in settings.live_user_ids:
                     return error(request, "AI_LIVE_NOT_ALLOWED", 403)
-                reserved = await run_in_threadpool(reserve_live_call, path, uid, settings.live_max_calls, settings.admin_managed)
-                if reserved is None:
-                    return error(request, "AI_LIVE_NOT_ALLOWED", 403)
-                if not reserved:
-                    return error(request, "AI_BUDGET_EXHAUSTED", 429)
-            event(request, "ai_call_start", user_id=uid)
-            start = perf_counter()
-            try:
-                answer = await app.state.provider(question, rows, context=context)
-            except ProviderError as exc:
-                event(request, "ai_call_failure", logging.WARNING, user_id=uid, code=exc.code,
-                      elapsed_ms=round((perf_counter() - start) * 1000, 3))
-                headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after is not None else None
-                return error(request, exc.code, PROVIDER_STATUS[exc.code], headers)
-            event(request, "ai_call_success", user_id=uid,
-                  elapsed_ms=round((perf_counter() - start) * 1000, 3))
+                if fallback_reason:
+                    if not await run_in_threadpool(can_use_live, uid):
+                        return error(request, "AI_LIVE_NOT_ALLOWED", 403)
+                else:
+                    reserved = await run_in_threadpool(reserve_live_call, path, uid, settings.live_max_calls, settings.admin_managed)
+                    if reserved is None:
+                        return error(request, "AI_LIVE_NOT_ALLOWED", 403)
+                    if not reserved:
+                        if not settings.fallback_enabled:
+                            return error(request, "AI_BUDGET_EXHAUSTED", 429)
+                        fallback_reason = "AI_BUDGET_EXHAUSTED"
+            response_source = "ai" if settings.mode == "live" else "mock"
+            if fallback_reason is None:
+                event(request, "ai_call_start", user_id=uid)
+                start = perf_counter()
+                try:
+                    answer = await app.state.provider(question, rows, context=context)
+                except ProviderError as exc:
+                    event(request, "ai_call_failure", logging.WARNING, user_id=uid, code=exc.code,
+                          elapsed_ms=round((perf_counter() - start) * 1000, 3))
+                    if (settings.fallback_enabled and settings.mode == "live"
+                            and exc.code in {"AI_TIMEOUT", "AI_RATE_LIMIT", "AI_UNAVAILABLE"}):
+                        fallback_reason = exc.code
+                    else:
+                        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after is not None else None
+                        return error(request, exc.code, PROVIDER_STATUS[exc.code], headers)
+                else:
+                    event(request, "ai_call_success", user_id=uid,
+                          elapsed_ms=round((perf_counter() - start) * 1000, 3))
+            if fallback_reason is not None:
+                response_source = "automatic"
+                answer = automatic_response(question, context)
+                event(request, "automatic_response", user_id=uid, code=fallback_reason)
+            if settings.fallback_enabled:
+                # The server adds the label before saving, so refresh and replay
+                # retain the original label without rewriting historical rows or
+                # introducing a database schema migration.
+                answer = RESPONSE_LABELS[response_source] + "\n" + answer
 
             try:
                 row = await run_in_threadpool(save_chat, token, uid, question, answer, submission_id, body.store_id)
@@ -489,8 +526,11 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                 event(request, "db_save_failure", logging.WARNING, user_id=uid)
                 return error(request, "DB_UNAVAILABLE", 503)
             event(request, "db_save_success", user_id=uid, chat_id=row[0])
-            return {"answer": answer, "chat_id": row[0], "chat": chat_record(row),
-                    "request_id": request.state.request_id}
+            result = {"answer": answer, "chat_id": row[0], "chat": chat_record(row),
+                      "request_id": request.state.request_id}
+            if settings.fallback_enabled:
+                result["response_source"] = response_source
+            return result
         finally:
             active_users.remove(uid)
 
