@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from .admin_overview import register_admin_overview
 from .admin_routes import register_admin_routes
 from .admin_search import register_admin_search
+from .admin_sql import register_admin_sql
 from .api_catalog import register_api_catalog
 from .app_lifespan import build_lifespan
 from .auth_routes import register_auth_routes
@@ -47,6 +48,7 @@ def create_app(
     register_shop_routes(app, path, settings, session_token, error, event)
     register_admin_overview(app, path, settings, session_token, error)
     register_admin_search(app, path, settings, session_token, error)
+    register_admin_sql(app, path, settings, session_token, error)
     register_membership_routes(app, path, settings, session_token, error)
     register_business_routes(app, path, settings, session_token, error, event)
     register_api_catalog(app, path, settings, session_token, error)

@@ -70,3 +70,11 @@ PR #50을 별도 통합 후보에서 연결합니다. 기존 분리 후보 #51�
 | [admin_search.py](../src/backend/chatbot/admin_search.py) | 관리자 전용 읽기 전용 고정 SQL 검색과 HTML 화면 | `register_admin_search(app, path, settings, session_token, error)` |
 
 공개 OpenAPI는 변경하지 않고 내부 검색 경로 2개와 스타일 경로 1개를 추가합니다. `http_middleware.py`는 검색 요청에서 세션 만료 시간을 갱신하지 않는 PR #50 규칙을 유지합니다. 고정 후보 및 기존 검증 근거는 변경하지 않습니다. 통합 검증 및 독립 인수 후에만 main 병합합니다.
+
+## 6. 관리자 직접 SQL 편집기 (PR #53 통합 후보)
+
+| 파일 | 역할 | 연결 함수 |
+|---|---|---|
+| [admin_sql.py](../src/backend/chatbot/admin_sql.py) | 최고관리자 전용 SQL 입력 및 제한된 읽기 전용 실행 | `register_admin_sql`, `query_snapshot`, `editor_authorizer` |
+
+기존 10개 상황별 검색 화면에서 SQL 편집기로 이동한다. 최고관리자만 허용된 14개 테이블과 필드를 조회하며, 최대 100행·24열·2초 실행 제한을 적용한다. 기존 공개 API 및 데이터베이스 구조를 유지하며 내부 편집기·실행·정적 파일 경로 4개를 추가한다. 운영 배포 전 독립 검증 및 별도 승인 필요.

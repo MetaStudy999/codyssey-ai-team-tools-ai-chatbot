@@ -16,6 +16,7 @@ BACKEND = ROOT / "src/backend/chatbot"
 ROUTE_MODULES = (
     "app", "web_routes", "auth_routes", "admin_routes", "chat_routes",
     "business", "admin_overview", "shops", "membership", "admin_search",
+    "admin_sql",
 )
 
 
@@ -465,6 +466,15 @@ class EvaluationRepositoryTests(unittest.TestCase):
             raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
             return {os.fsdecode(p) for p in raw.split(b"\0") if p}
 
+        # When the SQL editor is added later, run this original exact union
+        # check on the immutable PR52 candidate instead of weakening it.
+        reference = os.environ.get("B71_SQL_COMBINED_REFERENCE")
+        historical_root = Path(reference).resolve() if reference else ROOT
+        if reference:
+            self.assertEqual(subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=historical_root, text=True
+            ).strip(), "f5966d5254085dab23ec183dce68fac58c3c66a5")
+
         split_files, search_files = tracked(split), tracked(search)
         changed = {
             ".github/workflows/b71-kp-acceptance.yml",
@@ -479,18 +489,18 @@ class EvaluationRepositoryTests(unittest.TestCase):
         # Existing protected files remain byte-identical to the split candidate.
         # All exclusive search files are taken from the original search commit.
         record = "harness/records/B71-COMBINED-20261218.md"
-        self.assertEqual(tracked(ROOT), split_files | search_files | {record})
+        self.assertEqual(tracked(historical_root), split_files | search_files | {record})
         for path in sorted(split_files - changed - {
             "src/frontend/chat.html",
         }):
             self.assertEqual(
-                (ROOT / path).read_bytes(), (split / path).read_bytes(), path,
+                (historical_root / path).read_bytes(), (split / path).read_bytes(), path,
             )
         for path in sorted((search_files - split_files) | {
             "src/frontend/chat.html",
         }):
             self.assertEqual(
-                (ROOT / path).read_bytes(), (search / path).read_bytes(), path,
+                (historical_root / path).read_bytes(), (search / path).read_bytes(), path,
             )
         # The only composition change is the approved module import/registration.
         backend = "src/backend/chatbot/"
@@ -505,7 +515,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
             "    register_admin_search(app, path, settings, session_token, error)\n", 1,
         )
         self.assertEqual(
-            (ROOT / (backend + "app.py")).read_text(encoding="utf-8"),
+            (historical_root / (backend + "app.py")).read_text(encoding="utf-8"),
             app_expected,
         )
         # Keep PR50's read-only search requests from refreshing the idle session.
@@ -521,7 +531,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
             "                        ):\n", 1,
         )
         self.assertEqual(
-            (ROOT / (backend + "http_middleware.py")).read_text(encoding="utf-8"),
+            (historical_root / (backend + "http_middleware.py")).read_text(encoding="utf-8"),
             mw_expected,
         )
 
@@ -541,7 +551,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
             ))
 
         combined, original_split, original_search = (
-            contract(ROOT), contract(split), contract(search)
+            contract(historical_root), contract(split), contract(search)
         )
         self.assertEqual(combined["api"], original_split["api"])
         self.assertEqual(combined["schema"], original_split["schema"])
@@ -562,10 +572,104 @@ class EvaluationRepositoryTests(unittest.TestCase):
             data = json.loads((root / "harness/tasks.json").read_text())
             return {task["id"]: task for task in data["tasks"]}
 
-        final = tasks(ROOT)
+        final = tasks(historical_root)
         for prior in (tasks(split), tasks(search)):
             for key, value in prior.items():
                 self.assertEqual(final[key], value, key)
+
+    def test_sql_editor_integration_preserves_exact_candidates(self):
+        """Compare the exact PR52 and PR53 union, not a relaxed allowlist."""
+        combined_ref = os.environ.get("B71_SQL_COMBINED_REFERENCE")
+        editor_ref = os.environ.get("B71_SQL_EDITOR_REFERENCE")
+        if not (combined_ref and editor_ref):
+            self.skipTest("SQL editor integration needs exact CI checkouts")
+        combined, editor = Path(combined_ref), Path(editor_ref)
+        for root, sha in (
+            (combined, "f5966d5254085dab23ec183dce68fac58c3c66a5"),
+            (editor, "2f1ec621e8f160acd8bbd28f322d26fe5e495ffc"),
+        ):
+            self.assertEqual(subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=root, text=True
+            ).strip(), sha)
+
+        def tracked(root):
+            raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+            return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+
+        old, other = tracked(combined), tracked(editor)
+        record = "harness/records/B71-COMBINED-SQL-20261218.md"
+        self.assertEqual(tracked(ROOT), old | other | {record})
+        # Every file of the previous integrated tree stays byte-identical
+        # except this exact set needed to reconcile the two approved features.
+        allowed = {
+            ".github/workflows/b71-kp-acceptance.yml",
+            "docs/backend-module-map.md",
+            "harness/tasks.json", "harness/validate.cjs",
+            "src/backend/chatbot/app.py",
+            "src/backend/chatbot/http_middleware.py",
+            "src/backend/chatbot/admin_search.py",
+            "tests/test_evaluation_repository_boundaries.py",
+        }
+        for path in sorted(old - allowed):
+            self.assertEqual((ROOT / path).read_bytes(),
+                             (combined / path).read_bytes(), path)
+        for path in sorted((other - old) | {
+            "src/backend/chatbot/admin_search.py",
+        }):
+            self.assertEqual((ROOT / path).read_bytes(),
+                             (editor / path).read_bytes(), path)
+
+        backend = "src/backend/chatbot/"
+        app_before = (combined / (backend + "app.py")).read_text()
+        app_expected = app_before.replace(
+            "from .admin_search import register_admin_search\n",
+            "from .admin_search import register_admin_search\n"
+            "from .admin_sql import register_admin_sql\n", 1,
+        ).replace(
+            "    register_admin_search(app, path, settings, session_token, error)\n",
+            "    register_admin_search(app, path, settings, session_token, error)\n"
+            "    register_admin_sql(app, path, settings, session_token, error)\n", 1,
+        )
+        self.assertEqual((ROOT / (backend + "app.py")).read_text(), app_expected)
+        middleware = combined / (backend + "http_middleware.py")
+        expected = middleware.read_text().replace(
+            "                                '/api/admin/data-search/page',\n",
+            "                                '/api/admin/data-search/page',\n"
+            "                                '/api/admin/data-search/editor',\n"
+            "                                '/api/admin/data-search/sql',\n", 1,
+        )
+        self.assertEqual((ROOT / (backend + "http_middleware.py")).read_text(), expected)
+        # Existing ledger rows are immutable and all approved paths retained.
+        def ledger(root):
+            return json.loads((root / "harness/tasks.json").read_text())
+        final = ledger(ROOT)
+        rows = {row["id"]: row for row in final["tasks"]}
+        for prior in (ledger(combined), ledger(editor)):
+            self.assertLessEqual(set(prior["approved_write_paths"]),
+                                 set(final["approved_write_paths"]))
+            for task in prior["tasks"]:
+                self.assertEqual(rows[task["id"]], task)
+        def contract(root):
+            command = (
+                "import json; from pathlib import Path; "
+                "from chatbot.app import create_app; "
+                "from chatbot.settings import Settings; "
+                "from chatbot.store import SCHEMA; "
+                "a=create_app(Settings(Path('unused.db'))); "
+                "print(json.dumps({'api':a.openapi(),'schema':SCHEMA,"
+                "'routes': [(r.path,sorted(r.methods or []),r.name,"
+                "r.include_in_schema) for r in a.routes]},sort_keys=True))"
+            )
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-c", command], cwd=root, text=True
+            ))
+        result, before, expected = contract(ROOT), contract(combined), contract(editor)
+        self.assertEqual(result, expected)
+        self.assertEqual(result["api"], before["api"])
+        self.assertEqual(result["schema"], before["schema"])
+        self.assertEqual([r for r in result["routes"] if r in before["routes"]],
+                         before["routes"])
+        self.assertEqual(len(result["routes"]) - len(before["routes"]), 4)
 
 
 if __name__ == "__main__":

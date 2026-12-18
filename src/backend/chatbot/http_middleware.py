@@ -69,6 +69,8 @@ def register_http_middleware(app, path, settings):
                             and request.url.path.rstrip('/') not in {
                                 '/api/admin/data-search',
                                 '/api/admin/data-search/page',
+                                '/api/admin/data-search/editor',
+                                '/api/admin/data-search/sql',
                             }
                         ):
                             info = await run_in_threadpool(
