@@ -141,6 +141,8 @@ class EvaluationRepositoryTests(unittest.TestCase):
         main_ref = os.environ.get("B71_MAIN_REFERENCE")
         product_ref = os.environ.get("B71_PRODUCT_REFERENCE")
         self.assertEqual(bool(main_ref), bool(product_ref))
+        quality_ref = os.environ.get("B71_QUALITY_BASE")
+        integration_root = Path(quality_ref).resolve() if quality_ref else ROOT
         if main_ref and product_ref:
             main_root, product_root = Path(main_ref), Path(product_ref)
             self.assertEqual(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=main_root, text=True).strip(),
@@ -164,11 +166,11 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 "docs/presentation/B71-MCP-DEMO-20261213.md",
             }
             self.assertEqual(main_files - product_files, main_only)
-            self.assertEqual(tracked(ROOT), main_files | product_files)
+            self.assertEqual(tracked(integration_root), main_files | product_files)
             restored = main_only | {"docs/evaluation/answers.md"}
             for path in sorted(restored):
                 with self.subTest(main_restored=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (main_root / path).read_bytes())
+                    self.assertEqual((integration_root / path).read_bytes(), (main_root / path).read_bytes())
             product_delta = {
                 "README.md", "docs/evaluation/EVALUATION_GUIDE.md",
                 "docs/evaluation/evidence.md", "docs/evaluation/answers.md",
@@ -177,7 +179,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
             }
             for path in sorted(product_files - product_delta):
                 with self.subTest(product_preserved=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (product_root / path).read_bytes())
+                    self.assertEqual((integration_root / path).read_bytes(), (product_root / path).read_bytes())
             main_delta = {
                 "docs/evaluation/reproduction.md",
                 "docs/evaluation/traceability.md",
@@ -196,9 +198,9 @@ class EvaluationRepositoryTests(unittest.TestCase):
             }
             for path in sorted(main_files - main_delta):
                 with self.subTest(main_preserved=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (main_root / path).read_bytes())
+                    self.assertEqual((integration_root / path).read_bytes(), (main_root / path).read_bytes())
             original_readme = (main_root / "README.md").read_text(encoding="utf-8")
-            candidate_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+            candidate_readme = (integration_root / "README.md").read_text(encoding="utf-8")
             for start, end in (
                 ("## 13. 장별 따라하기", "## 14. 실행 화면 및 시연"),
                 ("### OCR 평가 체크리스트", "## 17. 트러블슈팅"),
@@ -207,16 +209,87 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 self.assertIn(preserved, candidate_readme)
             for path in ("docs/evaluation/EVALUATION_GUIDE.md", "docs/evaluation/evidence.md"):
                 prior = (main_root / path).read_text(encoding="utf-8").split("\n\n", 1)[1]
-                self.assertIn(prior, (ROOT / path).read_text(encoding="utf-8"))
+                self.assertIn(prior, (integration_root / path).read_text(encoding="utf-8"))
             # The historical deployed-reference contract below remains active.
             allowed_changes.update(restored | {"docs/evaluation/evidence.md"})
-        before, after = tracked(old), tracked(ROOT)
+        before, after = tracked(old), tracked(integration_root)
         self.assertTrue(before, "pinned baseline must be a populated Git checkout")
         self.assertFalse(before - after, "no baseline tracked file may disappear")
         self.assertLessEqual(after - before, allowed_changes, "unexpected new files")
         for path in sorted(before - allowed_changes):
             with self.subTest(path=path):
-                self.assertEqual((ROOT / path).read_bytes(), (old / path).read_bytes())
+                self.assertEqual((integration_root / path).read_bytes(), (old / path).read_bytes())
+
+    def test_quality_candidate_has_only_documentation_and_style_changes(self):
+        """Compare the exact pre-refactor main snapshot with this candidate."""
+        source = os.environ.get("B71_QUALITY_BASE")
+        if not source:
+            self.skipTest("exact quality reference is supplied by KP acceptance CI")
+        old = Path(source).resolve()
+        self.assertEqual(
+            subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=old, text=True
+            ).strip(),
+            "4edc6fa914422dbecd2f522f87c87246893fb098",
+        )
+        modules = {
+            "admin_overview", "api_catalog", "app", "auth",
+            "browser_sessions", "business", "membership", "membership_admin",
+            "provider", "release_backup", "repositories", "settings", "shops",
+            "store",
+        }
+        allowed = {
+            f"src/backend/chatbot/{module}.py" for module in modules
+        } | {
+            ".github/workflows/b71-kp-acceptance.yml",
+            "tests/test_evaluation_repository_boundaries.py",
+            "harness/tasks.json",
+            "harness/validate.cjs",
+            "harness/records/B71-PEP8-DOCSTRINGS-20261218.md",
+        }
+
+        def tracked(root):
+            raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+            return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+
+        before, after = tracked(old), tracked(ROOT)
+        self.assertFalse(before - after)
+        self.assertLessEqual(after - before, allowed)
+        for name in sorted(before - allowed):
+            self.assertEqual((ROOT / name).read_bytes(), (old / name).read_bytes(), name)
+
+        class StripDocstrings(ast.NodeTransformer):
+            def strip(self, node):
+                self.generic_visit(node)
+                if ast.get_docstring(node) is not None:
+                    node.body.pop(0)
+                return node
+
+            visit_Module = strip
+            visit_ClassDef = strip
+            visit_FunctionDef = strip
+            visit_AsyncFunctionDef = strip
+
+        def code(root, path):
+            tree = ast.parse((root / path).read_text(encoding="utf-8"))
+            return ast.dump(StripDocstrings().visit(tree))
+
+        for module in modules:
+            path = f"src/backend/chatbot/{module}.py"
+            self.assertEqual(code(old, path), code(ROOT, path), path)
+
+        def openapi(root):
+            command = (
+                "import json; from pathlib import Path; "
+                "from chatbot.app import create_app; "
+                "from chatbot.settings import Settings; "
+                "print(json.dumps(create_app(Settings(Path('unused.db'))).openapi(),sort_keys=True))"
+            )
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-c", command], cwd=root, text=True
+            ))
+
+        self.assertEqual(openapi(old), openapi(ROOT))
 
 
 if __name__ == "__main__":
