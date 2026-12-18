@@ -13,7 +13,10 @@ from chatbot.store import ChatStore, connect, initialize
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "src/backend/chatbot"
-ROUTE_MODULES = ("app", "business", "admin_overview", "shops", "membership")
+ROUTE_MODULES = (
+    "app", "web_routes", "auth_routes", "admin_routes", "chat_routes",
+    "business", "admin_overview", "shops", "membership",
+)
 
 
 class EvaluationRepositoryTests(unittest.TestCase):
@@ -252,11 +255,21 @@ class EvaluationRepositoryTests(unittest.TestCase):
             raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
             return {os.fsdecode(p) for p in raw.split(b"\0") if p}
 
-        before, after = tracked(old), tracked(ROOT)
+        split_ref = os.environ.get("B71_APP_SPLIT_REFERENCE")
+        quality_candidate = Path(split_ref).resolve() if split_ref else ROOT
+        if split_ref:
+            self.assertEqual(
+                subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"],
+                    cwd=quality_candidate, text=True
+                ).strip(),
+                "65a40a34f726fde557712dadba0130dd1fd8c845",
+            )
+        before, after = tracked(old), tracked(quality_candidate)
         self.assertFalse(before - after)
         self.assertLessEqual(after - before, allowed)
         for name in sorted(before - allowed):
-            self.assertEqual((ROOT / name).read_bytes(), (old / name).read_bytes(), name)
+            self.assertEqual((quality_candidate / name).read_bytes(), (old / name).read_bytes(), name)
 
         class StripDocstrings(ast.NodeTransformer):
             def strip(self, node):
@@ -276,7 +289,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
 
         for module in modules:
             path = f"src/backend/chatbot/{module}.py"
-            self.assertEqual(code(old, path), code(ROOT, path), path)
+            self.assertEqual(code(old, path), code(quality_candidate, path), path)
 
         def openapi(root):
             command = (
@@ -289,7 +302,137 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 [sys.executable, "-c", command], cwd=root, text=True
             ))
 
-        self.assertEqual(openapi(old), openapi(ROOT))
+        self.assertEqual(openapi(old), openapi(quality_candidate))
+
+    def test_app_split_preserves_pinned_behavior_and_protected_files(self):
+        """Prove the moved code is identical to the pinned PR49 candidate."""
+        source = os.environ.get("B71_APP_SPLIT_REFERENCE")
+        if not source:
+            self.skipTest("pinned split reference is supplied by KP acceptance CI")
+        old = Path(source).resolve()
+        self.assertEqual(
+            subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=old, text=True
+            ).strip(),
+            "65a40a34f726fde557712dadba0130dd1fd8c845",
+        )
+        names = {
+            "app_lifespan", "http_support", "http_middleware", "schemas",
+            "web_routes", "auth_routes", "admin_routes", "chat_routes",
+        }
+        allowed = {"src/backend/chatbot/app.py"} | {
+            f"src/backend/chatbot/{name}.py" for name in names
+        } | {
+            ".github/workflows/b71-kp-acceptance.yml",
+            "tests/test_evaluation_repository_boundaries.py",
+            "harness/tasks.json",
+            "harness/validate.cjs",
+            "harness/records/B71-APP-SPLIT-20261218.md",
+            "docs/backend-module-map.md",
+            "README.md",
+        }
+
+        def tracked(root):
+            raw = subprocess.check_output(
+                ["git", "ls-files", "-z"], cwd=root
+            )
+            return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+
+        before, after = tracked(old), tracked(ROOT)
+        self.assertFalse(before - after, "no original file may disappear")
+        self.assertLessEqual(after - before, allowed)
+        for path in sorted(before - allowed):
+            with self.subTest(protected=path):
+                self.assertEqual(
+                    (old / path).read_bytes(), (ROOT / path).read_bytes()
+                )
+        # Add a link without rewriting any existing README text.
+        baseline_readme = (old / "README.md").read_text(encoding="utf-8")
+        candidate_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(
+            candidate_readme.replace(
+                "\n[백엔드 파일별 역할 및 코드 지도](docs/backend-module-map.md)\n",
+                "", 1
+            ),
+            baseline_readme,
+        )
+        source_root = old / "src/backend/chatbot"
+        original = ast.parse(
+            (source_root / "app.py").read_text(encoding="utf-8")
+        )
+        entries = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        definitions = {
+            node.name: ast.dump(node)
+            for node in ast.walk(original)
+            if isinstance(node, entries) and node.name != "create_app"
+        }
+        actual = {}
+        constants = {}
+        for name in sorted(names):
+            module = ast.parse((BACKEND / (name + ".py")).read_text())
+            for node in ast.walk(module):
+                if isinstance(node, entries):
+                    self.assertNotIn(node.name, actual)
+                    actual[node.name] = ast.dump(node)
+            for node in module.body:
+                if isinstance(node, ast.Assign):
+                    for target in node.targets:
+                        if isinstance(target, ast.Name):
+                            constants[target.id] = ast.dump(node)
+        for name, definition in definitions.items():
+            with self.subTest(moved=name):
+                self.assertEqual(actual.get(name), definition)
+        self.assertEqual(len(definitions), 46)
+        self.assertEqual(set(actual) - set(definitions), {
+            "build_lifespan", "register_http_middleware",
+            "register_web_routes", "register_auth_routes",
+            "register_admin_routes", "register_chat_routes",
+        })
+        for node in original.body:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        self.assertEqual(constants[target.id], ast.dump(node))
+        composition = (BACKEND / "app.py").read_text(encoding="utf-8")
+        self.assertLessEqual(len(composition.splitlines()), 100)
+        old_factory = next(
+            n for n in original.body
+            if isinstance(n, ast.FunctionDef) and n.name == "create_app"
+        )
+        new_factory = next(
+            n for n in ast.parse(composition).body
+            if isinstance(n, ast.FunctionDef) and n.name == "create_app"
+        )
+        self.assertEqual(ast.dump(old_factory.args), ast.dump(new_factory.args))
+        chat = ast.parse((BACKEND / "chat_routes.py").read_text())
+        register = next(
+            node for node in chat.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "register_chat_routes"
+        )
+        expected_lock = ast.dump(ast.parse("active_users = set()").body[0])
+        self.assertIn(expected_lock, [ast.dump(n) for n in register.body])
+        self.assertNotIn("active_users", {
+            target.id for node in chat.body if isinstance(node, ast.Assign)
+            for target in node.targets if isinstance(target, ast.Name)
+        })
+
+        def contract(root):
+            command = (
+                "import json; from pathlib import Path; "
+                "from chatbot.app import create_app; "
+                "from chatbot.settings import Settings; "
+                "from chatbot.store import SCHEMA; "
+                "a=create_app(Settings(Path('unused.db'))); "
+                "print(json.dumps({'api':a.openapi(),'schema':SCHEMA,"
+                "'routes': [(r.path,sorted(r.methods or []),r.name,"
+                "r.include_in_schema) for r in a.routes]},sort_keys=True))"
+            )
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-c", command], cwd=root, text=True
+            ))
+
+        self.assertEqual(contract(old), contract(ROOT))
 
 
 if __name__ == "__main__":

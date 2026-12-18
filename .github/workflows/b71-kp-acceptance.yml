@@ -37,10 +37,16 @@ jobs:
           path: product-reference
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: github.head_ref == 'refactor/b71-pep8-docstrings-20261218'
+        if: (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218')
         with:
           ref: 4edc6fa914422dbecd2f522f87c87246893fb098
           path: quality-reference
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: github.head_ref == 'refactor/b71-app-module-split-20261218'
+        with:
+          ref: 65a40a34f726fde557712dadba0130dd1fd8c845
+          path: app-split-reference
           persist-credentials: false
       - name: Install exact product dependencies and browser
         run: |
@@ -49,7 +55,7 @@ jobs:
           /tmp/b71-kp/bin/pip check
           /tmp/b71-kp/bin/python -m playwright install --with-deps chromium
       - name: Python code style (quality candidate)
-        if: github.head_ref == 'refactor/b71-pep8-docstrings-20261218'
+        if: (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218')
         run: |
           /tmp/b71-kp/bin/pip install pycodestyle==2.15.0
           /tmp/b71-kp/bin/python -m pycodestyle --ignore=E121,E123,E126,E226,E24,E704,W503,W504,E501 src/backend/chatbot
@@ -79,7 +85,8 @@ jobs:
           AI_MODE: mock
           B71_LEGACY_STORE: ${{ github.workspace }}/legacy-reference/chatbot/store.py
           B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-kp-screens
-          B71_QUALITY_BASE: ${{ github.head_ref == 'refactor/b71-pep8-docstrings-20261218' && format('{0}/quality-reference', github.workspace) || '' }}
+          B71_QUALITY_BASE: ${{ (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218') && format('{0}/quality-reference', github.workspace) || '' }}
+          B71_APP_SPLIT_REFERENCE: ${{ github.head_ref == 'refactor/b71-app-module-split-20261218' && format('{0}/app-split-reference', github.workspace) || '' }}
           B71_EV22_BASE: ${{ github.workspace }}/ev22-deployed-reference
           B71_MAIN_REFERENCE: ${{ github.base_ref == 'main' && format('{0}/main-reference', github.workspace) || '' }}
           B71_PRODUCT_REFERENCE: ${{ github.base_ref == 'main' && format('{0}/product-reference', github.workspace) || '' }}
