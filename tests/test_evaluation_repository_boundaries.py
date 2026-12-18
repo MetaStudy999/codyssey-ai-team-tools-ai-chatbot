@@ -13,7 +13,7 @@ from chatbot.store import ChatStore, connect, initialize
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "src/backend/chatbot"
-ROUTE_MODULES = ("app", "business", "admin_overview", "shops", "membership")
+ROUTE_MODULES = ("app", "business", "admin_overview", "shops", "membership", "admin_search", "admin_sql")
 
 
 class EvaluationRepositoryTests(unittest.TestCase):
@@ -135,6 +135,37 @@ class EvaluationRepositoryTests(unittest.TestCase):
         def tracked(root):
             raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
             return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+        # Preserve the historical integration verification against its immutable
+        # result, then verify this feature against that same exact integrated tree.
+        feature_base = os.environ.get("B71_ADMIN_SEARCH_BASE")
+        reference = ROOT
+        if feature_base:
+            reference = Path(feature_base).resolve()
+            self.assertEqual(subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=reference, text=True).strip(),
+                "4edc6fa914422dbecd2f522f87c87246893fb098")
+            self.assertEqual(contract(ROOT), contract(reference))
+            feature_paths = {
+                "src/backend/chatbot/app.py",
+                "src/backend/chatbot/admin_search.py",
+                "src/backend/chatbot/admin_sql.py",
+                "tests/test_admin_sql.py",
+                "tests/test_admin_sql_browser.py",
+                "harness/records/B71-ADMIN-SQL-20261218.md",
+                "src/frontend/chat.html",
+                "tests/test_admin_search.py",
+                "tests/test_evaluation_repository_boundaries.py",
+                "harness/tasks.json",
+                "harness/validate.cjs",
+                "harness/records/B71-ADMIN-SEARCH-20261218.md",
+                ".github/workflows/b71-kp-acceptance.yml",
+            }
+            original, candidate = tracked(reference), tracked(ROOT)
+            self.assertFalse(original - candidate, "no existing file may disappear")
+            self.assertLessEqual(candidate - original, feature_paths)
+            changed = {p for p in original & candidate
+                       if (ROOT / p).read_bytes() != (reference / p).read_bytes()}
+            self.assertLessEqual(changed, feature_paths)
         # The expressly approved main integration may restore only the exact
         # main document/asset paths; check both immutable input trees, not just
         # a relaxed allowlist. Product-only PRs retain the original contract.
@@ -164,11 +195,11 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 "docs/presentation/B71-MCP-DEMO-20261213.md",
             }
             self.assertEqual(main_files - product_files, main_only)
-            self.assertEqual(tracked(ROOT), main_files | product_files)
+            self.assertEqual(tracked(reference), main_files | product_files)
             restored = main_only | {"docs/evaluation/answers.md"}
             for path in sorted(restored):
                 with self.subTest(main_restored=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (main_root / path).read_bytes())
+                    self.assertEqual((reference / path).read_bytes(), (main_root / path).read_bytes())
             product_delta = {
                 "README.md", "docs/evaluation/EVALUATION_GUIDE.md",
                 "docs/evaluation/evidence.md", "docs/evaluation/answers.md",
@@ -177,7 +208,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
             }
             for path in sorted(product_files - product_delta):
                 with self.subTest(product_preserved=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (product_root / path).read_bytes())
+                    self.assertEqual((reference / path).read_bytes(), (product_root / path).read_bytes())
             main_delta = {
                 "docs/evaluation/reproduction.md",
                 "docs/evaluation/traceability.md",
@@ -196,9 +227,9 @@ class EvaluationRepositoryTests(unittest.TestCase):
             }
             for path in sorted(main_files - main_delta):
                 with self.subTest(main_preserved=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (main_root / path).read_bytes())
+                    self.assertEqual((reference / path).read_bytes(), (main_root / path).read_bytes())
             original_readme = (main_root / "README.md").read_text(encoding="utf-8")
-            candidate_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+            candidate_readme = (reference / "README.md").read_text(encoding="utf-8")
             for start, end in (
                 ("## 13. 장별 따라하기", "## 14. 실행 화면 및 시연"),
                 ("### OCR 평가 체크리스트", "## 17. 트러블슈팅"),
@@ -207,16 +238,16 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 self.assertIn(preserved, candidate_readme)
             for path in ("docs/evaluation/EVALUATION_GUIDE.md", "docs/evaluation/evidence.md"):
                 prior = (main_root / path).read_text(encoding="utf-8").split("\n\n", 1)[1]
-                self.assertIn(prior, (ROOT / path).read_text(encoding="utf-8"))
+                self.assertIn(prior, (reference / path).read_text(encoding="utf-8"))
             # The historical deployed-reference contract below remains active.
             allowed_changes.update(restored | {"docs/evaluation/evidence.md"})
-        before, after = tracked(old), tracked(ROOT)
+        before, after = tracked(old), tracked(reference)
         self.assertTrue(before, "pinned baseline must be a populated Git checkout")
         self.assertFalse(before - after, "no baseline tracked file may disappear")
         self.assertLessEqual(after - before, allowed_changes, "unexpected new files")
         for path in sorted(before - allowed_changes):
             with self.subTest(path=path):
-                self.assertEqual((ROOT / path).read_bytes(), (old / path).read_bytes())
+                self.assertEqual((reference / path).read_bytes(), (old / path).read_bytes())
 
 
 if __name__ == "__main__":
