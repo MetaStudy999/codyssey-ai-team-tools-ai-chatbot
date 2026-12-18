@@ -9,3 +9,5 @@
 !src/frontend/*.html
 !src/frontend/*.css
 !src/frontend/*.js
+!scripts/
+!scripts/install_swagger_assets.py

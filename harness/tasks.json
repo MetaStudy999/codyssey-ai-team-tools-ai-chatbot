@@ -75,7 +75,8 @@
     "src/backend/chatbot/swagger_docs.py",
     "scripts/install_swagger_assets.py",
     "tests/test_swagger_ui.py",
-    "harness/records/B71-SWAGGER-20261218.md"
+    "harness/records/B71-SWAGGER-20261218.md",
+    ".dockerignore"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -649,7 +650,8 @@
         "src/backend/chatbot/swagger_docs.py",
         "scripts/install_swagger_assets.py",
         "tests/test_swagger_ui.py",
-        "harness/records/B71-SWAGGER-20261218.md"
+        "harness/records/B71-SWAGGER-20261218.md",
+        ".dockerignore"
       ],
       "execution_id": "chatgpt-b71-swagger-20261218",
       "cloud_task_id": null,

@@ -148,6 +148,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 "harness/records/B71-SWAGGER-20261218.md",
             }
             edited = {
+                ".dockerignore",
                 "src/backend/chatbot/app.py",
                 "Dockerfile",
                 "README.md",
