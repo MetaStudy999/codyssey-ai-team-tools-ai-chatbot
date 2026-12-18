@@ -61,7 +61,14 @@
     ".env.example",
     "tests/test_ai_fallback.py",
     "tests/test_ai_fallback_browser.py",
-    "harness/records/B71-AUTO-RESPONSE-20261218.md"
+    "harness/records/B71-AUTO-RESPONSE-20261218.md",
+    "src/backend/chatbot/api_catalog.py",
+    "src/backend/chatbot/auth.py",
+    "src/backend/chatbot/browser_sessions.py",
+    "src/backend/chatbot/membership_admin.py",
+    "src/backend/chatbot/release_backup.py",
+    "src/backend/chatbot/store.py",
+    "harness/records/B71-PEP8-DOCSTRINGS-20261218.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -578,6 +585,44 @@
       "handoff_ready": false,
       "evidence": [
         "harness/records/B71-AUTO-RESPONSE-20261218.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-PEP8-DOCSTRINGS-20261218",
+      "title": "최신 main Python 백엔드 PEP 8 및 문서 문자열 개선",
+      "owner": "A05",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        "src/backend/chatbot/admin_overview.py",
+        "src/backend/chatbot/api_catalog.py",
+        "src/backend/chatbot/app.py",
+        "src/backend/chatbot/auth.py",
+        "src/backend/chatbot/browser_sessions.py",
+        "src/backend/chatbot/business.py",
+        "src/backend/chatbot/membership.py",
+        "src/backend/chatbot/membership_admin.py",
+        "src/backend/chatbot/provider.py",
+        "src/backend/chatbot/release_backup.py",
+        "src/backend/chatbot/repositories.py",
+        "src/backend/chatbot/settings.py",
+        "src/backend/chatbot/shops.py",
+        "src/backend/chatbot/store.py",
+        "tests/test_evaluation_repository_boundaries.py",
+        ".github/workflows/b71-kp-acceptance.yml",
+        "harness/tasks.json",
+        "harness/validate.cjs",
+        "harness/records/B71-PEP8-DOCSTRINGS-20261218.md"
+      ],
+      "execution_id": "chatgpt-b71-quality-20261218",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "harness/records/B71-PEP8-DOCSTRINGS-20261218.md"
       ],
       "review": null
     }
