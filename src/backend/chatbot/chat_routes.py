@@ -9,7 +9,9 @@ from fastapi.concurrency import run_in_threadpool
 
 from .auth import Auth
 from .business import prompt_context, store_exists
-from .http_support import error, event, session_token
+from .http_support import (
+    error, event, session_token, sqlite_failure_fields,
+)
 from .membership import ensure_store_access
 from .provider import (
     ProviderError,
@@ -265,8 +267,11 @@ def register_chat_routes(app, path, settings):
                     submission_id,
                     body.store_id,
                 )
-            except sqlite3.Error:
-                event(request, "db_save_failure", logging.WARNING, user_id=uid)
+            except sqlite3.Error as exc:
+                event(
+                    request, "db_save_failure", logging.WARNING,
+                    user_id=uid, **sqlite_failure_fields(exc),
+                )
                 return error(request, "DB_UNAVAILABLE", 503)
             event(request, "db_save_success", user_id=uid, chat_id=row[0])
             result = {

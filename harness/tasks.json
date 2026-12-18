@@ -87,7 +87,9 @@
     "tests/test_admin_sql.py",
     "tests/test_admin_sql_browser.py",
     "harness/records/B71-ADMIN-SQL-20261218.md",
-    "harness/records/B71-COMBINED-SQL-20261218.md"
+    "harness/records/B71-COMBINED-SQL-20261218.md",
+    "harness/records/B71-ERROR-RECOVERY-20261218.md",
+    "tests/test_error_recovery.py"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -792,6 +794,33 @@
       "handoff_ready": false,
       "evidence": [
         "harness/records/B71-COMBINED-SQL-20261218.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-ERROR-RECOVERY-20261218",
+      "title": "SQLite 잠금·세션 오류 처리와 평가 근거",
+      "owner": "A05",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        "src/backend/chatbot/http_support.py",
+        "src/backend/chatbot/http_middleware.py",
+        "src/backend/chatbot/chat_routes.py",
+        "README.md",
+        "harness/tasks.json",
+        "harness/records/B71-ERROR-RECOVERY-20261218.md",
+        "tests/test_error_recovery.py",
+        ".github/workflows/b71-kp-acceptance.yml"
+      ],
+      "execution_id": "chatgpt-b71-error-recovery-20261218",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "harness/records/B71-ERROR-RECOVERY-20261218.md"
       ],
       "review": null
     }

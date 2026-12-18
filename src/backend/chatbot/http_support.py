@@ -2,6 +2,7 @@
 
 import json
 import logging
+import sqlite3
 from datetime import datetime, timezone
 
 from fastapi.responses import JSONResponse
@@ -38,3 +39,25 @@ def error(request, code, status, headers=None):
         status_code=status,
         headers=headers,
     )
+
+
+def sqlite_failure_fields(exc):
+    """SQLite 오류를 비밀값이나 SQL 원문 없이 분류한다."""
+    code = getattr(exc, "sqlite_errorcode", None)
+    code = code if type(code) is int and 0 <= code <= 65535 else None
+    primary = code & 0xff if code is not None else None
+    categories = {
+        sqlite3.SQLITE_BUSY: "BUSY",
+        sqlite3.SQLITE_LOCKED: "LOCKED",
+        sqlite3.SQLITE_CONSTRAINT: "CONSTRAINT",
+        sqlite3.SQLITE_READONLY: "READONLY",
+        sqlite3.SQLITE_FULL: "FULL",
+        sqlite3.SQLITE_IOERR: "IO_ERROR",
+        sqlite3.SQLITE_CANTOPEN: "CANT_OPEN",
+        sqlite3.SQLITE_CORRUPT: "CORRUPT",
+        sqlite3.SQLITE_NOTADB: "NOT_DATABASE",
+    }
+    return {
+        "db_error_kind": categories.get(primary, "OTHER"),
+        "sqlite_error_code": code,
+    }

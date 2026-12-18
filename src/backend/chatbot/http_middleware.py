@@ -16,7 +16,7 @@ from .browser_sessions import (
     csrf_value,
     same_origin,
 )
-from .http_support import error, event
+from .http_support import error, event, sqlite_failure_fields
 
 
 CSP = (
@@ -47,47 +47,63 @@ def register_http_middleware(app, path, settings):
                 and not request.headers.get('authorization')
                 and request.url.path.startswith('/api/')
             ):
-                info = await run_in_threadpool(
-                    browser_session, path, cookie, settings
-                )
-                if info:
-                    unsafe = request.method not in {'GET', 'HEAD', 'OPTIONS'}
-                    csrf = request.headers.get('x-b71-csrf', '')
-                    if unsafe and (
-                        not same_origin(request)
-                        or not csrf.isascii()
-                        or not hmac.compare_digest(csrf, csrf_value(cookie))
-                    ):
-                        cookie_error = error(request, 'CSRF_FORBIDDEN', 403)
-                    else:
-                        # A background read never renews the idle window.
-                        # Explicit user
-                        # activity is carried separately, bounded by the
-                        # absolute expiry.
-                        if (
-                            request.headers.get('x-b71-activity') == '1'
-                            and request.url.path.rstrip('/') not in {
-                                '/api/admin/data-search',
-                                '/api/admin/data-search/page',
-                                '/api/admin/data-search/editor',
-                                '/api/admin/data-search/sql',
-                            }
-                        ):
-                            info = await run_in_threadpool(
-                                browser_session,
-                                path,
-                                cookie,
-                                settings,
-                                touch=True,
+                try:
+                    info = await run_in_threadpool(
+                        browser_session, path, cookie, settings
+                    )
+                    if info:
+                        unsafe = request.method not in {
+                            'GET', 'HEAD', 'OPTIONS'
+                        }
+                        csrf = request.headers.get('x-b71-csrf', '')
+                        if unsafe and (
+                            not same_origin(request)
+                            or not csrf.isascii()
+                            or not hmac.compare_digest(
+                                csrf, csrf_value(cookie)
                             )
-                        request.state.browser_session = info
-                        request.scope['headers'] = [
-                            *request.scope['headers'],
-                            (
-                                b'authorization',
-                                ('Bearer ' + cookie).encode('ascii'),
-                            ),
-                        ]
+                        ):
+                            cookie_error = error(
+                                request, 'CSRF_FORBIDDEN', 403
+                            )
+                        else:
+                            # A background read never renews the idle window.
+                            # Explicit user
+                            # activity is carried separately, bounded by the
+                            # absolute expiry.
+                            if (
+                                request.headers.get('x-b71-activity') == '1'
+                                and request.url.path.rstrip('/') not in {
+                                    '/api/admin/data-search',
+                                    '/api/admin/data-search/page',
+                                    '/api/admin/data-search/editor',
+                                    '/api/admin/data-search/sql',
+                                }
+                            ):
+                                info = await run_in_threadpool(
+                                    browser_session,
+                                    path,
+                                    cookie,
+                                    settings,
+                                    touch=True,
+                                )
+                            request.state.browser_session = info
+                            request.scope['headers'] = [
+                                *request.scope['headers'],
+                                (
+                                    b'authorization',
+                                    ('Bearer ' + cookie).encode('ascii'),
+                                ),
+                            ]
+                except sqlite3.Error as exc:
+                    # This happens before FastAPI's route exception handler.
+                    event(
+                        request, "db_failure", logging.WARNING,
+                        stage="browser_session",
+                        **sqlite_failure_fields(exc),
+                    )
+                    request.state.browser_session = None
+                    cookie_error = error(request, "DB_UNAVAILABLE", 503)
             local_demo = bool(
                 request.client
                 and request.client.host in {'127.0.0.1', '::1', 'testclient'}
@@ -157,7 +173,10 @@ def register_http_middleware(app, path, settings):
         )
 
     @app.exception_handler(sqlite3.Error)
-    async def db_error(request: Request, _exc):
+    async def db_error(request: Request, exc):
         """DB 오류를 사용자 안내와 추적 로그로 변환한다."""
-        event(request, "db_failure", logging.WARNING)
+        event(
+            request, "db_failure", logging.WARNING,
+            stage="route", **sqlite_failure_fields(exc),
+        )
         return error(request, "DB_UNAVAILABLE", 503)
