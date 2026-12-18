@@ -2,7 +2,7 @@
 
 로그인한 사용자의 질문을 인공지능(AI)으로 처리하고, 상담 이력을 데이터베이스(DB)에 저장·조회하는 웹 서비스다. 서비스 제공, 구현 구조, 기술 이해도에 대한 평가 근거를 실제 소스코드·시험·운영 기록과 함께 제시한다.
 
-**평가자 바로가기:** [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [22문항 근거 보고서](#ocr-평가-체크리스트-22문항) · [최신 소스코드](src/backend/chatbot/) · [시험 결과](#4-검증-결과-및-근거) · [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [학습자용 15장 따라하기](docs/README.md)
+**평가자 바로가기:** [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [22문항 근거 보고서](#ocr-평가-체크리스트-22문항) · [최신 소스코드](src/backend/chatbot/) · [최신 운영 검증](#latest-railway-verification) · [시험 결과](#4-검증-결과-및-근거) · [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [학습자용 15장 따라하기](docs/README.md)
 
 ## 1. 평가 요약
 
@@ -67,10 +67,10 @@ flowchart LR
 | 구분 | 확인된 기준 | 증거 |
 |---|---|---|
 | 현재 main 소스 | 백엔드 `app.py`를 역할별로 분리한 PR #58 병합 완료 | [고정 main 커밋 `bf5b788`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/bf5b788025328162f5ae02b5fc82a1fd727fee26) · [소스](src/backend/chatbot/app.py) |
-| 실제 스테이징 서비스 | 12월 18일 확인된 배포 `df528d66-932b-490e-b020-35a895789be6`; 제품 브랜치 기준 소스 `a8c29dfa...` | [웹 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [배포 기준 소스](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/a8c29dfa702a566dfc0039d670d653b4fd975807) |
+| 실제 스테이징 서비스 | 12월 18일 18:25 KST 수동 배포 `06f98cfe-855f-481d-8985-1304f37bbac2` SUCCESS; 배포 소스 `ff7c9f5...`, 최신 역할별 모듈 적용 | [웹 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [배포 기준 소스](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/ff7c9f5f69ae86e0a41c58a0db662a9f56506a1f) · [운영 검증](#latest-railway-verification) |
 | 최신 main 자동 시험 | PR #58 후보의 기능 시험 148/148 및 재실행 부하 요청 602/602 성공 | [GitHub Actions](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/50225403717) |
 
-**주의:** main의 분할 개선을 운영 배포 완료로 해석하지 않는다. 아래 문항별 보고서와 역사 검증표의 코드 링크는 기존 실제 배포 기준 소스에 고정되어 있다. 이번 README 재구성은 문서 변경만 수행한다.
+**주의:** PR #58의 분할 소스는 12월 18일 18:25 KST에 실제 배포됐다. 아래 22문항 상세 보고서와 역사 검증표에는 기존 오전 배포 기준의 코드와 관측 시점을 그대로 보존했다. 최신 배포의 직접 확인 결과는 [4절 최신 운영 검증](#latest-railway-verification)에서 별도 확인한다. 이번 README 갱신은 문서만 수정하며 재배포하지 않는다.
 
 ## 2. 실제 서비스 및 시연
 [실제 챗봇](https://b7-1-chatbot-staging.up.railway.app/)에서 회원가입/로그인 → 질문·이전 문맥 응답 → 내 로그 조회 순서로 시연한다. 외부 장애를 강제로 주입하지 말고 격리 CI의 오류/타임아웃 결과를 사용한다.
@@ -139,7 +139,7 @@ flowchart TD
     G --> J["provider.py / store.py"]
 ```
 
-[분할 검증 기록](harness/records/B71-APP-SPLIT-MAIN-20261218.md) · [API·코드 보호 시험](tests/test_evaluation_repository_boundaries.py). 아래 22문항 보고서의 근거는 2026-12-18 Railway에서 확인한 기존 배포 소스에 고정된 역사 기록이며, 이 분할은 별도의 main 소스 개선이다. 운영 서비스 재배포는 이번 범위가 아니다.
+[분할 검증 기록](harness/records/B71-APP-SPLIT-MAIN-20261218.md) · [API·코드 보호 시험](tests/test_evaluation_repository_boundaries.py). 아래 22문항 보고서의 근거는 2026-12-18 Railway에서 확인한 기존 오전 배포 소스에 고정된 역사 기록이다. 분할은 최신 수동 배포에 적용되었으며 [4절의 운영 검증](#latest-railway-verification)에서 배포 기록 및 실제 관측을 확인한다.
 
 <a id="naito-5"></a>
 ### 네이토 평가 #5 — DB 확인용 SQL·조회 API 가이드
@@ -277,6 +277,52 @@ PY
 
 ## 4. 검증 결과 및 근거
 
+<a id="latest-railway-verification"></a>
+### 최신 Railway 수동 배포 및 실제 동작 검증 (2026-12-18 KST)
+
+**배포 결과: SUCCESS.** 사용자가 승인한 최신 main의 고정 커밋으로 18:24:50 수동 배포를 시작했고, 18:25:14 성공을 확인했다. 기존 제품 브랜치와 자동 배포 차단 설정은 그대로 유지한 일회성 배포이다. 최신 배포가 이전 배포의 시험·평가 기록을 소급하여 변경하는 것은 아니다.
+
+| 항목 | 관측된 결과 |
+|---|---|
+| 배포 소스 | [`ff7c9f5f69ae86e0a41c58a0db662a9f56506a1f`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/ff7c9f5f69ae86e0a41c58a0db662a9f56506a1f) — PR #58 역할별 모듈 분할 및 PR #60까지 포함 |
+| 최신 배포 | `06f98cfe-855f-481d-8985-1304f37bbac2` · SUCCESS · [Railway 배포·운영 로그](https://railway.com/project/c18789b4-7e45-434a-9c65-904676872877/service/af40c27f-3ac7-4075-8e75-f6418814a3ea?environmentId=6ce2352e-6a13-41dd-a00d-1f065f9d8507) |
+| 복구 대상 | 이전 배포 `df528d66-932b-490e-b020-35a895789be6` / `a8c29dfa...`; Railway에서 복구 가능 상태 확인 (복구 실행은 하지 않음) |
+| 기존 영구 저장소 | `b71-chat-data`, `/app/data`, 500 MB, 동일 볼륨 연결 유지 |
+| 운영 보호 | 서비스 설정·환경 변수 이름 목록·자동 배포 차단 패턴 변경 없음. 환경 변수 비밀값은 조회하거나 공개하지 않음. |
+| DB 안전 확인 | 기동 직전 기존 SQLite 백업 검증 결과 `status: reused`, 18개 테이블, 147456 바이트(18:25:11 운영 로그). 신규 Railway 볼륨 백업 요청이 거부되어 사용자 승인으로 기존 백업과 동일 영구 저장소를 유지함. 기존 백업은 최신 데이터 전체를 포함한다고 보장하지 않음. |
+| 검증 관문 | PR #58 자동 시험 기록을 재사용. 이번 배포에 한해 사용자 별도 승인으로 Codex Cloud 독립 검증 생략; 독립 PASS로 계산하지 않음. |
+
+#### 최신 배포의 실제 접속·로그인·AI·DB 검증
+
+| 시연 항목 | 관측 근거 (KST) | 판정 |
+|---|---|---|
+| 서비스 시작 | 18:25:11 `Application startup complete`, 서버 정상 기동; 비루트 UID 10001 확인 | 확인 |
+| DB 준비 상태 | 18:25:42 [`GET /readyz`](https://b7-1-chatbot-staging.up.railway.app/readyz) HTTP 200, 브라우저 JSON `{"status":"ready"}` | 확인 (DB 읽기) |
+| 웹 접속 | 18:25:46 `GET /` HTTP 200, 실제 고객 로그인 화면 표시 | 확인 |
+| 실제 로그인 | 18:28:40·18:29:37 `POST /api/auth/login` HTTP 200, 실제 최고관리자 화면 및 로그인 성공 표시 | 확인 (최고관리자) |
+| 사용자 정보 | 18:28:41·18:29:38 `GET /api/me` HTTP 200; 최고관리자 권한 표시 확인 | 확인 |
+| 관리자 API 목록 | 18:30:07 `GET /api/admin/api-catalog` HTTP 200, 화면상 36개 API 작업·6개 분류·'실제 AI 설정' 표시 | 확인 (설정 표시 자체는 AI 응답 증거 아님) |
+| 기존 고객 계정 로그인 | 지정된 고객 계정의 보안 인증 입력이 완료되지 않아 고객 역할 화면을 확인하지 못함 | 미검증 |
+| 실제 인공지능 응답 | 신규 질문 전송 0회; 실제 제공자 호출 0회 | 미검증 |
+| 신규 질문·응답 DB 저장 및 재조회 | 신규 시험 대화 0건. 기존 백업 재사용 및 DB 읽기 정상과 구별한다. | 미검증 |
+
+**다음 검증(미실행):** 승인된 고객 계정의 로그인 → 개인정보 없는 시험 질문 1회 → 화면에 '인공지능 응답' 출처 표시 확인 → 사용자 본인 대화 기록 새로고침·재조회 → 동일 요청 ID의 `ai_call_start`, `ai_call_success`, `db_save_success`, HTTP 200 대조. '자동 응답'만 나오면 실제 AI 성공이 아니다. 호출 한도·권한을 변경하지 않고, 계정명·비밀번호·토큰·개인 대화 내용을 공개 저장소에 기록하지 않는다.
+
+```mermaid
+flowchart LR
+    A["최신 배포 SUCCESS"] --> B["웹·DB 읽기 확인"]
+    B --> C["최고관리자 로그인 확인"]
+    C -. "고객 인증 필요" .-> D["고객 로그인"]
+    D --> E["AI 호출·응답"]
+    E --> F["DB 저장·내 기록 조회"]
+    classDef verified fill:#e7f4eb,stroke:#278348,color:#173d27
+    classDef pending fill:#fff2dd,stroke:#aa7925,color:#5f4819
+    class A,B,C verified
+    class D,E,F pending
+```
+
+**평가 해석:** 최신 배포 기준의 접속·로그인·DB 읽기·관리자 API 목록을 직접 확인했다. EV02(고객 질문→AI 응답→저장)는 아직 부분 충족으로 유지한다. 실제 AI 호출 및 신규 DB 저장까지 성공한 것으로 판정하지 않는다. 과거 22문항 보고서·15장 교안 및 네이토 5개 보완 근거는 그대로 보존한다. [최신 채팅 라우트](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/ff7c9f5f69ae86e0a41c58a0db662a9f56506a1f/src/backend/chatbot/chat_routes.py) · [최신 인증 라우트](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/ff7c9f5f69ae86e0a41c58a0db662a9f56506a1f/src/backend/chatbot/auth_routes.py) · [최신 DB 저장 모듈](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/ff7c9f5f69ae86e0a41c58a0db662a9f56506a1f/src/backend/chatbot/store.py).
+
 ### 최신 main 역할별 분할 검증 (PR #58)
 
 | 검증 항목 | 확인 결과 |
@@ -301,7 +347,7 @@ PY
 
 ## 5. 문항별 상세 평가 보고서
 
-> 아래 22개 문항은 사용자 제공 평가 원문으로, 기존 문항 순서·판정·도식·근거 표·소스 링크·실제 웹 및 운영 확인 기록을 그대로 보존했다. 최신 main 분할 소스 및 시험 기록은 위 3~4절과 구별하여 해석한다.
+> 아래 22개 문항은 사용자 제공 평가 원문으로, 기존 문항 순서·판정·도식·근거 표·소스 링크·실제 웹 및 운영 확인 기록을 그대로 보존했다. 이 보고서 내부 '최신 배포'는 당시 오전 검증 기준이며, 실제 최신 18:25 KST 배포의 직접 확인은 [4절 최신 운영 검증](#latest-railway-verification)과 구별한다.
 
 ### OCR 평가 체크리스트 (22문항)
 
