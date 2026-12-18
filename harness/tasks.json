@@ -70,7 +70,12 @@
     "src/backend/chatbot/auth_routes.py",
     "src/backend/chatbot/admin_routes.py",
     "src/backend/chatbot/chat_routes.py",
-    "harness/records/B71-APP-SPLIT-MAIN-20261218.md"
+    "harness/records/B71-APP-SPLIT-MAIN-20261218.md",
+    "Dockerfile",
+    "src/backend/chatbot/swagger_docs.py",
+    "scripts/install_swagger_assets.py",
+    "tests/test_swagger_ui.py",
+    "harness/records/B71-SWAGGER-20261218.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -621,6 +626,36 @@
       "handoff_ready": false,
       "evidence": [
         "harness/records/B71-APP-SPLIT-MAIN-20261218.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-SWAGGER-20261218",
+      "title": "Swagger UI: API 명세와 조회 실습",
+      "owner": "A05",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        "src/backend/chatbot/app.py",
+        "Dockerfile",
+        "README.md",
+        ".github/workflows/b71-kp-acceptance.yml",
+        "tests/test_evaluation_repository_boundaries.py",
+        "harness/tasks.json",
+        "harness/validate.cjs",
+        "src/backend/chatbot/swagger_docs.py",
+        "scripts/install_swagger_assets.py",
+        "tests/test_swagger_ui.py",
+        "harness/records/B71-SWAGGER-20261218.md"
+      ],
+      "execution_id": "chatgpt-b71-swagger-20261218",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "harness/records/B71-SWAGGER-20261218.md"
       ],
       "review": null
     }

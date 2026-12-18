@@ -136,6 +136,33 @@ class EvaluationRepositoryTests(unittest.TestCase):
         def tracked(root):
             raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
             return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+        swagger_ref = os.environ.get("B71_SWAGGER_BASE")
+        if swagger_ref:
+            baseline = Path(swagger_ref).resolve()
+            self.assertEqual(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=baseline, text=True).strip(),
+                             "4175d783d8907c2cf9555f8bfc788de1f5d8f279")
+            added = {
+                "src/backend/chatbot/swagger_docs.py",
+                "scripts/install_swagger_assets.py",
+                "tests/test_swagger_ui.py",
+                "harness/records/B71-SWAGGER-20261218.md",
+            }
+            edited = {
+                "src/backend/chatbot/app.py",
+                "Dockerfile",
+                "README.md",
+                ".github/workflows/b71-kp-acceptance.yml",
+                "tests/test_evaluation_repository_boundaries.py",
+                "harness/tasks.json",
+                "harness/validate.cjs",
+            }
+            previous, current = tracked(baseline), tracked(ROOT)
+            self.assertEqual(current, previous | added)
+            for path in sorted(previous - edited):
+                with self.subTest(protected=path):
+                    self.assertEqual((ROOT / path).read_bytes(), (baseline / path).read_bytes())
+            self.assertEqual(contract(ROOT), contract(baseline))
+            return
         # A later, expressly approved app-only split compares against the actual
         # latest main, while CI separately reruns this historical check on 4edc6fa.
         split_ref = os.environ.get("B71_APP_SPLIT_BASE")
