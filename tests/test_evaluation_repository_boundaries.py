@@ -14,7 +14,7 @@ from chatbot.store import ChatStore, connect, initialize
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "src/backend/chatbot"
 ROUTE_MODULES = ("app", "auth_routes", "admin_routes", "chat_routes", "web_routes",
-                 "business", "admin_overview", "shops", "membership")
+                 "business", "admin_overview", "shops", "membership", "api_catalog", "swagger_docs")
 
 
 class EvaluationRepositoryTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     continue
                 if not any(isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
-                           and isinstance(d.func.value, ast.Name) and d.func.value.id == "app"
+                           and isinstance(d.func.value, ast.Name) and d.func.value.id in {"app", "router"}
                            and d.func.attr in {"get", "post", "put", "patch", "delete"}
                            for d in fn.decorator_list):
                     continue
@@ -90,6 +90,40 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 self.assertEqual(repo.customer_requests(db, 4, sid1), [])
                 self.assertEqual(repo.owner_requests(db, sid2), [])
 
+
+    def test_feature_routers_and_app_isolation(self):
+        from unittest.mock import patch
+        from fastapi import APIRouter, FastAPI
+        from chatbot.app import create_app
+        from chatbot.settings import Settings
+        from chatbot.membership import MemberError
+        from chatbot.auth import AccountStateError
+
+        included = []
+        original = FastAPI.include_router
+
+        def include(app, router, *args, **kwargs):
+            self.assertIsInstance(router, APIRouter)
+            included.append(router)
+            return original(app, router, *args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as work:
+            with patch.object(FastAPI, "include_router", include):
+                first = create_app(Settings(Path(work) / "first.db"))
+                second = create_app(Settings(Path(work) / "second.db"))
+        self.assertEqual(len(included), 20)
+        self.assertEqual([len(r.routes) for r in included[:10]],
+                         [17, 6, 4, 2, 5, 1, 8, 9, 1, 4])
+        self.assertEqual(len({id(r) for r in included}), 20)
+        self.assertTrue(all(left.endpoint is not right.endpoint
+                            for a, b in zip(included[:10], included[10:])
+                            for left, right in zip(a.routes, b.routes)))
+        self.assertEqual(first.openapi(), second.openapi())
+        self.assertIsNot(first.state, second.state)
+        for app in (first, second):
+            self.assertIn(MemberError, app.exception_handlers)
+            self.assertIn(AccountStateError, app.exception_handlers)
+
     def test_pinned_deployed_contract_and_protected_files(self):
         source = os.environ.get("B71_EV22_BASE")
         if not source:
@@ -136,6 +170,58 @@ class EvaluationRepositoryTests(unittest.TestCase):
         def tracked(root):
             raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
             return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+
+        router_ref = os.environ.get("B71_API_ROUTER_BASE")
+        if router_ref:
+            baseline = Path(router_ref).resolve()
+            self.assertEqual(
+                subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=baseline, text=True).strip(),
+                "1fd3fb321c0b36cf60a07fa3480635bd7e76a711",
+            )
+            backend = "src/backend/chatbot/"
+            modules = (
+                "web_routes", "auth_routes", "admin_routes", "chat_routes", "shops",
+                "admin_overview", "membership", "business", "api_catalog", "swagger_docs",
+            )
+            added = {"harness/records/B71-APIROUTER-20261218.md"}
+            edited = {backend + name + ".py" for name in (*modules, "app")} | {
+                "README.md", "tests/test_evaluation_repository_boundaries.py",
+                ".github/workflows/b71-kp-acceptance.yml",
+                "harness/tasks.json", "harness/validate.cjs",
+            }
+            previous, current = tracked(baseline), tracked(ROOT)
+            self.assertEqual(current, previous | added)
+            self.assertTrue(edited <= previous)
+            for path in sorted(previous - edited):
+                with self.subTest(protected=path):
+                    self.assertEqual((ROOT / path).read_bytes(), (baseline / path).read_bytes())
+
+            def endpoints(root, module, receiver):
+                tree = ast.parse((root / backend / (module + ".py")).read_text(encoding="utf-8"))
+                result = []
+                for fn in ast.walk(tree):
+                    if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        continue
+                    for dec in fn.decorator_list:
+                        if (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)
+                                and isinstance(dec.func.value, ast.Name)
+                                and dec.func.value.id == receiver
+                                and dec.func.attr in {"get", "post", "put", "patch", "delete"}):
+                            # Only the decorator receiver may change; URL, method,
+                            # handler signature and complete body must remain identical.
+                            dec.func.value.id = "route"
+                            result.append(ast.dump(fn, include_attributes=False))
+                return result
+
+            for module in modules:
+                with self.subTest(module=module):
+                    prior = endpoints(baseline, module, "app")
+                    self.assertTrue(prior)
+                    self.assertEqual(endpoints(ROOT, module, "app"), [])
+                    self.assertEqual(endpoints(ROOT, module, "router"), prior)
+            self.assertEqual(contract(ROOT), contract(baseline))
+            return
+
         swagger_ref = os.environ.get("B71_SWAGGER_BASE")
         if swagger_ref:
             baseline = Path(swagger_ref).resolve()

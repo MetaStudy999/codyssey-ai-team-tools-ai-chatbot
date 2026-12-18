@@ -76,7 +76,9 @@
     "scripts/install_swagger_assets.py",
     "tests/test_swagger_ui.py",
     "harness/records/B71-SWAGGER-20261218.md",
-    ".dockerignore"
+    ".dockerignore",
+    "src/backend/chatbot/api_catalog.py",
+    "harness/records/B71-APIROUTER-20261218.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -658,6 +660,42 @@
       "handoff_ready": false,
       "evidence": [
         "harness/records/B71-SWAGGER-20261218.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-APIROUTER-20261218",
+      "title": "FastAPI APIRouter 10개 기능별 분리",
+      "owner": "A05",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        "src/backend/chatbot/web_routes.py",
+        "src/backend/chatbot/auth_routes.py",
+        "src/backend/chatbot/admin_routes.py",
+        "src/backend/chatbot/chat_routes.py",
+        "src/backend/chatbot/shops.py",
+        "src/backend/chatbot/admin_overview.py",
+        "src/backend/chatbot/membership.py",
+        "src/backend/chatbot/business.py",
+        "src/backend/chatbot/api_catalog.py",
+        "src/backend/chatbot/swagger_docs.py",
+        "src/backend/chatbot/app.py",
+        "tests/test_evaluation_repository_boundaries.py",
+        ".github/workflows/b71-kp-acceptance.yml",
+        "README.md",
+        "harness/records/B71-APIROUTER-20261218.md",
+        "harness/tasks.json",
+        "harness/validate.cjs"
+      ],
+      "execution_id": "chatgpt-b71-apirouter-20261218",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "harness/records/B71-APIROUTER-20261218.md"
       ],
       "review": null
     }

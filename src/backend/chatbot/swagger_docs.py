@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from fastapi import APIRouter
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
 ASSETS = Path(__file__).resolve().parents[2] / "frontend" / "swagger-assets"
@@ -28,21 +29,24 @@ INIT = """SwaggerUIBundle({
 });"""
 
 
-def register_swagger_docs(app):
-    """Expose API documentation and read-only interactive requests."""
+def create_swagger_router():
+    """Create API documentation and read-only interactive requests."""
+    router = APIRouter()
 
-    @app.get("/docs", include_in_schema=False)
+    @router.get("/docs", include_in_schema=False)
     def swagger_ui():
         return HTMLResponse(HTML)
 
-    @app.get("/docs-assets/init.js", include_in_schema=False)
+    @router.get("/docs-assets/init.js", include_in_schema=False)
     def swagger_init():
         return Response(INIT, media_type="application/javascript")
 
-    @app.get("/docs-assets/swagger-ui-bundle.js", include_in_schema=False)
+    @router.get("/docs-assets/swagger-ui-bundle.js", include_in_schema=False)
     def swagger_bundle():
         return FileResponse(ASSETS / "swagger-ui-bundle.js", media_type="application/javascript")
 
-    @app.get("/docs-assets/swagger-ui.css", include_in_schema=False)
+    @router.get("/docs-assets/swagger-ui.css", include_in_schema=False)
     def swagger_css():
         return FileResponse(ASSETS / "swagger-ui.css", media_type="text/css")
+
+    return router

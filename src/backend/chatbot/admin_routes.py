@@ -2,7 +2,7 @@
 
 import hmac
 
-from fastapi import Header, Path as ApiPath, Query, Request
+from fastapi import APIRouter, Header, Path as ApiPath, Query, Request
 
 from . import repositories as repo
 from .auth import Auth
@@ -12,9 +12,10 @@ from .schemas import AdminClaim, Approval, Limit
 from .store import connect, effective_cap, is_admin
 
 
-def register_admin_routes(app, path, settings):
-    """Register administrator access and AI budget endpoints."""
-    @app.post("/api/admin/claim")
+def create_admin_router(app, path, settings):
+    """Create administrator access and AI budget endpoints."""
+    router = APIRouter()
+    @router.post("/api/admin/claim")
     def claim(body: AdminClaim, request: Request, authorization: str | None = Header(default=None)):
         if app.state.membership_enabled:
             return error(request, 'MEMBER_BOOTSTRAP_REQUIRED', 403)
@@ -30,7 +31,7 @@ def register_admin_routes(app, path, settings):
             event(request, "admin_claimed", user_id=uid)
             return {"is_admin": True}
 
-    @app.get("/api/admin/users")
+    @router.get("/api/admin/users")
     def admin_users(request: Request, after: int = Query(default=0, ge=0, le=9223372036854775807),
                     authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -46,7 +47,7 @@ def register_admin_routes(app, path, settings):
                     "next_after": rows[99][0] if len(rows)>100 else None, "mode":settings.mode,
                     "hard_cap": settings.live_max_calls, "cap":cap, "used":used}
 
-    @app.post("/api/admin/users/{target}/approval")
+    @router.post("/api/admin/users/{target}/approval")
     def approval(body: Approval, request: Request, target: int = ApiPath(gt=0, le=9223372036854775807),
                  authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -60,7 +61,7 @@ def register_admin_routes(app, path, settings):
             event(request, "ai_approval_changed", user_id=uid, target_id=target, allowed=body.allowed)
             return {"user_id":target, "live_allowed":body.allowed}
 
-    @app.post("/api/admin/limit")
+    @router.post("/api/admin/limit")
     def admin_limit(body: Limit, request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
@@ -72,3 +73,5 @@ def register_admin_routes(app, path, settings):
             repo.set_ai_cap(db, body.cap)
             event(request, "ai_cap_changed", user_id=uid, cap=body.cap)
             return {"cap":body.cap}
+
+    return router

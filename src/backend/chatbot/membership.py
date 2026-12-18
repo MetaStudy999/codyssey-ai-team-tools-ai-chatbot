@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timezone
 from typing import Literal, NamedTuple
 
-from fastapi import Header, Query, Request, Path as ApiPath
+from fastapi import APIRouter, Header, Query, Request, Path as ApiPath
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import repositories as repo
@@ -173,7 +173,8 @@ def audit(db, actor, target, action, previous, current, reason, request_id):
                (actor, target, action, json.dumps(previous, ensure_ascii=False), json.dumps(current, ensure_ascii=False), reason, request_id, now()))
 
 
-def register_membership_routes(app, path, settings, session_token, error):
+def register_membership_exception_handlers(app, error):
+    """Register application-wide handlers for membership failures."""
     @app.exception_handler(MemberError)
     async def member_error(request, exc):
         return error(request, exc.code, exc.status)
@@ -181,6 +182,11 @@ def register_membership_routes(app, path, settings, session_token, error):
     @app.exception_handler(AccountStateError)
     async def state_error(request, exc):
         return error(request, 'ACCOUNT_NOT_APPROVED', 403)
+
+
+def create_membership_router(app, path, settings, session_token, error):
+    """Create membership routes for this application's configuration."""
+    router = APIRouter()
 
     def enabled():
         if not app.state.membership_enabled:
@@ -191,7 +197,7 @@ def register_membership_routes(app, path, settings, session_token, error):
         uid = Auth(db).require_user(session_token(authorization), allow_pending=pending)
         return account(db, uid)
 
-    @app.get('/api/auth/registration-options')
+    @router.get('/api/auth/registration-options')
     def options(after: int = Query(default=0, ge=0, le=MAX_ID)):
         if not app.state.membership_enabled:
             return {'enabled': False, 'stores': [], 'next_after': None}
@@ -200,13 +206,13 @@ def register_membership_routes(app, path, settings, session_token, error):
             return {'enabled': True, 'stores': [{'store_id': r[0], 'name': r[1]} for r in rows[:100]],
                     'next_after': rows[99][0] if len(rows)>100 else None}
 
-    @app.get('/api/me/membership')
+    @router.get('/api/me/membership')
     def my_membership(authorization: str | None = Header(default=None)):
         with connect(path) as db:
             me = actor(db, authorization, True)
             return {**me, 'requests': request_rows(db, me['user_id'])}
 
-    @app.put('/api/me/member-profile')
+    @router.put('/api/me/member-profile')
     def my_profile(body: ProfileEdit, request: Request, authorization: str | None = Header(default=None)):
         if not body.display_name.strip():
             raise MemberError('INVALID_INPUT', 422)
@@ -217,7 +223,7 @@ def register_membership_routes(app, path, settings, session_token, error):
             audit(db, me['user_id'], me['user_id'], 'profile', me, account(db, me['user_id']), '', request.state.request_id)
         return {'saved': True}
 
-    @app.post('/api/me/role-request', status_code=201)
+    @router.post('/api/me/role-request', status_code=201)
     def role_request(body: RoleApplication, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             db.execute('BEGIN IMMEDIATE')
@@ -232,7 +238,7 @@ def register_membership_routes(app, path, settings, session_token, error):
             validate_application(db, body)
             return {'application_id': add_application(db, me['user_id'], body), 'state': 'pending'}
 
-    @app.get('/api/members')
+    @router.get('/api/members')
     def members(after: int = Query(default=0, ge=0, le=MAX_ID), q: str = Query(default='', max_length=64),
                 role: Literal['','customer','store_owner','system_admin','super_admin'] = '',
                 status: Literal['','pending','approved','rejected','suspended'] = '',
@@ -255,7 +261,7 @@ def register_membership_routes(app, path, settings, session_token, error):
                                'can_decide':decision, 'live_allowed': access == (1,)})
             return {'members':result, 'next_after':ids[49][0] if len(ids)>50 else None}
 
-    @app.post('/api/member-requests/{rid}/decision')
+    @router.post('/api/member-requests/{rid}/decision')
     def decide(body: Decision, request: Request, rid: int = ApiPath(gt=0, le=MAX_ID),
                authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -291,7 +297,7 @@ def register_membership_routes(app, path, settings, session_token, error):
             audit(db,me['user_id'],application.user_id,desired,before,account(db,application.user_id),body.reason.strip(),request.state.request_id)
             return {'state':desired,'replayed':False}
 
-    @app.patch('/api/members/{uid}')
+    @router.patch('/api/members/{uid}')
     def edit(body: MemberEdit, request: Request, uid: int = ApiPath(gt=0, le=MAX_ID),
              authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -308,7 +314,7 @@ def register_membership_routes(app, path, settings, session_token, error):
             audit(db,me['user_id'],uid,'edit',target,account(db,uid),body.reason.strip(),request.state.request_id)
             return account(db,uid)
 
-    @app.get('/api/members/{uid}/audit')
+    @router.get('/api/members/{uid}/audit')
     def history(uid: int = ApiPath(gt=0, le=MAX_ID), authorization: str | None = Header(default=None)):
         with connect(path) as db:
             me=actor(db,authorization)
@@ -317,3 +323,5 @@ def register_membership_routes(app, path, settings, session_token, error):
                 raise MemberError('MEMBER_FORBIDDEN')
             rows=repo.member_audit(db, uid)
             return {'events':[dict(zip(('actor_id','action','previous','current','reason','request_id','created_at'),r)) for r in rows]}
+
+    return router

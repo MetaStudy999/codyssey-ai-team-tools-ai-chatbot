@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Header, Path as ApiPath, Query, Request
+from fastapi import APIRouter, Header, Path as ApiPath, Query, Request
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, StrictInt, StringConstraints, model_validator
 
 from .auth import Auth
@@ -148,7 +148,9 @@ def request_record(row):
             "details": json.loads(row[4]), "created_at": row[5], "updated_at": row[6]}
 
 
-def register_business_routes(app, path, settings, session_token, error, event):
+def create_business_router(path, settings, session_token, error, event):
+    """Create this feature's API router."""
+    router = APIRouter()
     def user(db, authorization):
         return Auth(db).require_user(session_token(authorization))
 
@@ -157,7 +159,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             return None
         return shop_for_owner(db, uid)
 
-    @app.get("/api/stores/{sid}/catalog")
+    @router.get("/api/stores/{sid}/catalog")
     def catalog_read(sid: RouteId, request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             db.execute("BEGIN")
@@ -165,7 +167,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             data = public_catalog(db, sid)
             return data if data is not None else error(request, "STORE_NOT_FOUND", 404)
 
-    @app.get("/api/owner/catalog")
+    @router.get("/api/owner/catalog")
     def owner_catalog(request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             db.execute("BEGIN")
@@ -175,7 +177,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             revision, data = get_catalog(db, row[0])
             return {"store_id": row[0], "revision": revision, **data.model_dump()}
 
-    @app.put("/api/owner/catalog")
+    @router.put("/api/owner/catalog")
     def save_catalog(body: CatalogWrite, request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -192,7 +194,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
         event(request, "store_catalog_updated", user_id=uid, store_id=sid)
         return {"store_id": sid, "revision": revision+1, **data}
 
-    @app.post("/api/stores/{sid}/requests", status_code=201)
+    @router.post("/api/stores/{sid}/requests", status_code=201)
     def create_request(sid: RouteId, body: RequestBody, request: Request,
                        authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -229,7 +231,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
         event(request, "store_request_created", store_id=sid, user_id=uid, request_kind=body.kind, operation_id=rid)
         return result
 
-    @app.get("/api/me/store-requests")
+    @router.get("/api/me/store-requests")
     def customer_requests(sid: Annotated[int, Query(gt=0, le=9223372036854775807)],
                           authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -237,7 +239,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             rows = repo.customer_requests(db, uid, sid)
             return {"requests": [request_record(r) for r in rows[:100]], "truncated": len(rows)>100}
 
-    @app.post("/api/me/store-requests/{rid}/cancel")
+    @router.post("/api/me/store-requests/{rid}/cancel")
     def cancel_request(rid: RouteId, request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -254,7 +256,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
         event(request,"store_request_cancelled",user_id=uid,operation_id=rid)
         return result
 
-    @app.get("/api/owner/requests")
+    @router.get("/api/owner/requests")
     def owner_requests(request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             db.execute("BEGIN")
@@ -264,7 +266,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
             rows = repo.owner_requests(db, row[0])
             return {"requests":[request_record(r) for r in rows[:100]],"truncated":len(rows)>100}
 
-    @app.put("/api/owner/requests/{rid}")
+    @router.put("/api/owner/requests/{rid}")
     def transition_request(rid: RouteId, body: Transition, request: Request,
                            authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -285,7 +287,7 @@ def register_business_routes(app, path, settings, session_token, error, event):
         event(request,"store_request_transition",user_id=uid,store_id=shop[0],operation_id=rid,state=body.state)
         return result
 
-    @app.get("/api/owner/activity")
+    @router.get("/api/owner/activity")
     def owner_activity(request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             db.execute("BEGIN")
@@ -300,3 +302,5 @@ def register_business_routes(app, path, settings, session_token, error, event):
                     "reservations_today":requests.get("reservation",0),"orders_today":requests.get("order",0),
                     "ai_response_rate":None,"daily_saved_chats":[{"date":d,"count":counts.get(d,0)} for d in days],
                     "recent":[{"id":r[0],"created_at":r[1],"question":r[2],"answer":r[3]} for r in recent]}
+
+    return router
