@@ -13,7 +13,7 @@ from chatbot.store import ChatStore, connect, initialize
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "src/backend/chatbot"
-ROUTE_MODULES = ("app", "business", "admin_overview", "shops", "membership", "admin_search")
+ROUTE_MODULES = ("app", "business", "admin_overview", "shops", "membership", "admin_search", "admin_sql")
 
 
 class EvaluationRepositoryTests(unittest.TestCase):
@@ -148,6 +148,10 @@ class EvaluationRepositoryTests(unittest.TestCase):
             feature_paths = {
                 "src/backend/chatbot/app.py",
                 "src/backend/chatbot/admin_search.py",
+                "src/backend/chatbot/admin_sql.py",
+                "tests/test_admin_sql.py",
+                "tests/test_admin_sql_browser.py",
+                "harness/records/B71-ADMIN-SQL-20261218.md",
                 "src/frontend/chat.html",
                 "tests/test_admin_search.py",
                 "tests/test_evaluation_repository_boundaries.py",

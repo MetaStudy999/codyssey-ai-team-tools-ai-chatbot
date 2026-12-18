@@ -21,6 +21,7 @@ from .browser_sessions import browser_session, cookie_options, csrf_value, login
 from .business import register_business_routes, prompt_context, store_exists
 from .admin_overview import register_admin_overview
 from .admin_search import register_admin_search
+from .admin_sql import register_admin_sql
 from .api_catalog import register_api_catalog
 from .provider import AsyncProvider, ProviderError, mock_response, automatic_response, RESPONSE_LABELS
 from .settings import Settings
@@ -146,7 +147,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                         # activity is carried separately, bounded by the absolute expiry.
                         if (request.headers.get('x-b71-activity') == '1'
                                 and request.url.path.rstrip('/') not in {
-                                    '/api/admin/data-search', '/api/admin/data-search/page'
+                                    '/api/admin/data-search', '/api/admin/data-search/page',
+                                    '/api/admin/data-search/editor', '/api/admin/data-search/sql'
                                 }):
                             info = await run_in_threadpool(browser_session, path, cookie, settings, touch=True)
                         request.state.browser_session = info
@@ -541,6 +543,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     register_shop_routes(app, path, settings, session_token, error, event)
     register_admin_overview(app, path, settings, session_token, error)
     register_admin_search(app, path, settings, session_token, error)
+    register_admin_sql(app, path, settings, session_token, error)
     register_membership_routes(app, path, settings, session_token, error)
     register_business_routes(app, path, settings, session_token, error, event)
     register_api_catalog(app, path, settings, session_token, error)

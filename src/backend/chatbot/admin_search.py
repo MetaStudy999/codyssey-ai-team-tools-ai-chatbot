@@ -196,6 +196,8 @@ def render(data):
             f'<pre>{escape(data["sql"])}</pre>'
             f'<p class="muted">원본 일시는 저장된 값 그대로 표시합니다.</p></section>'
         )
+    editor_link = ('<p><a href="/api/admin/data-search/editor">SQL 직접 입력 편집기</a></p>'
+                   if data["scope"] == "detail" else "")
     return (
         '<!doctype html><html lang="ko"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -205,7 +207,7 @@ def render(data):
         f'<h1>운영 데이터 검색</h1><p>관리자 전용 · 읽기 전용 · {scope}</p>'
         '<p class="muted">비밀번호, 인증 토큰, 대화 원문, 주문 상세 내용은 표시하지 않습니다. '
         '최고 관리자는 상세 조회, 시스템 관리자는 통계 조회가 가능합니다.</p>'
-        f'</header><nav aria-label="상황별 검색">{links}</nav>{result}</main></body></html>'
+        f'{editor_link}</header><nav aria-label="상황별 검색">{links}</nav>{result}</main></body></html>'
     )
 
 
