@@ -2,7 +2,7 @@
 
 로그인한 사용자의 질문을 인공지능(AI)으로 처리하고, 상담 이력을 데이터베이스(DB)에 저장·조회하는 웹 서비스다. 서비스 제공, 구현 구조, 기술 이해도에 대한 평가 근거를 실제 소스코드·시험·운영 기록과 함께 제시한다.
 
-**평가자 바로가기:** [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [22문항 근거 보고서](#ocr-평가-체크리스트-22문항) · [최신 소스코드](src/backend/chatbot/) · [최신 운영 검증](#latest-railway-verification) · [시험 결과](#4-검증-결과-및-근거) · [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [학습자용 15장 따라하기](docs/README.md)
+**평가자 바로가기:** [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [22문항 근거 보고서](#ocr-평가-체크리스트-22문항) · [최신 소스코드](src/backend/chatbot/) · [Railway DB 파일 위치](#railway-db-path) · [최신 운영 검증](#latest-railway-verification) · [시험 결과](#4-검증-결과-및-근거) · [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [학습자용 15장 따라하기](docs/README.md)
 
 ## 1. 평가 요약
 
@@ -148,11 +148,37 @@ flowchart TD
 
 | 확인 대상 | 실제 구현 및 확인 방법 |
 |---|---|
-| SQLite 파일 | 기본 `data/chatbot.sqlite3`, Docker 기본 `/app/data/chatbot.sqlite3`. 실제 위치는 서버의 `CHAT_DB_PATH` 설정이 우선한다. |
+| Railway 운영 SQLite 파일 (절대 경로) | **`/app/data/chatbot.sqlite3`** — 사용자 확인 경로이며 Dockerfile 기본 경로 및 Railway 영구 볼륨 `/app/data`와 일치한다. |
+| 로컬 실습 SQLite 파일 | `data/chatbot.sqlite3` (별도 설정이 없을 때). `CHAT_DB_PATH` 환경 변수로 위치를 지정한다. |
 | `chats` | `id`(대화 ID), `user_id`(사용자 ID), `created_at`(시간), `question`(질문), `answer`(응답) |
 | `users` | 사용자 ID와 대화의 외래키(FK) 연결 |
 | `store_chat_context` | 매장별 대화 범위. 매장 미지정 조회는 이 테이블에서 매장 연결이 없는 일반 대화만 반환한다. |
 | `GET /api/me/chats` | 로그인 사용자의 ID를 서버에서 확인해 본인 대화만 반환한다. `store_id`를 지정하면 접근 가능한 해당 매장으로 범위를 제한한다. |
+
+<a id="railway-db-path"></a>
+#### Railway 데이터베이스 파일 위치 (평가자 확인용)
+
+**전체 경로: `/app/data/chatbot.sqlite3`**
+
+| 구분 | 위치 |
+|---|---|
+| Railway 프로젝트·환경 | `codyssey-ai-chatbot` / `staging` |
+| 서비스 | `b7-1-chatbot` |
+| 영구 볼륨 이름 | `b71-chat-data` |
+| 볼륨 연결 경로 | `/app/data` |
+| SQLite 파일명 | `chatbot.sqlite3` |
+| 환경 변수 | `CHAT_DB_PATH=/app/data/chatbot.sqlite3` |
+
+[Railway 서비스 관리 화면](https://railway.com/project/c18789b4-7e45-434a-9c65-904676872877/service/af40c27f-3ac7-4075-8e75-f6418814a3ea?environmentId=6ce2352e-6a13-41dd-a00d-1f065f9d8507) · [Dockerfile 경로 설정](Dockerfile). Railway 서비스에 연결된 기존 영구 볼륨과 Docker 기본 경로를 확인했다. 실제 파일 경로는 사용자가 제공한 값이며, 이번 문서 수정에서는 서버 콘솔에서 파일 자체를 열거나 운영 데이터를 조회하지 않았다.
+
+**Railway 서버 콘솔에서 파일 위치 확인 및 읽기 전용 열기** (승인된 관리자, `sqlite3` 설치 환경):
+
+```bash
+ls -l /app/data/chatbot.sqlite3
+test -f /app/data/chatbot.sqlite3 && sqlite3 -readonly /app/data/chatbot.sqlite3
+```
+
+SQLite 프롬프트에서 `.tables`로 테이블 목록을, `.schema chats`로 대화 테이블 구조를 확인하고 `.quit`으로 종료한다. 파일이 없으면 경로를 확인하고 중단한다. `sqlite3` 명령행 도구만 없는 경우에는 운영 환경에 패키지를 설치하지 말고 아래 Python 읽기 전용 조회 방법을 사용한다.
 
 관련 파일: [스키마·ChatStore.list_for_user()](src/backend/chatbot/store.py), [history()](src/backend/chatbot/chat_routes.py), [로그인 처리](src/backend/chatbot/auth_routes.py), [ERD·데이터 사전](docs/knowledge/database.md), [DB 기본 경로](Dockerfile).
 
@@ -287,7 +313,7 @@ PY
 | 배포 소스 | [`ff7c9f5f69ae86e0a41c58a0db662a9f56506a1f`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/ff7c9f5f69ae86e0a41c58a0db662a9f56506a1f) — PR #58 역할별 모듈 분할 및 PR #60까지 포함 |
 | 최신 배포 | `06f98cfe-855f-481d-8985-1304f37bbac2` · SUCCESS · [Railway 배포·운영 로그](https://railway.com/project/c18789b4-7e45-434a-9c65-904676872877/service/af40c27f-3ac7-4075-8e75-f6418814a3ea?environmentId=6ce2352e-6a13-41dd-a00d-1f065f9d8507) |
 | 복구 대상 | 이전 배포 `df528d66-932b-490e-b020-35a895789be6` / `a8c29dfa...`; Railway에서 복구 가능 상태 확인 (복구 실행은 하지 않음) |
-| 기존 영구 저장소 | `b71-chat-data`, `/app/data`, 500 MB, 동일 볼륨 연결 유지 |
+| 기존 영구 저장소 | `b71-chat-data`, `/app/data`, 500 MB, 동일 볼륨 연결 유지. SQLite 파일의 사용자 확인 절대 경로: [`/app/data/chatbot.sqlite3`](#railway-db-path) |
 | 운영 보호 | 서비스 설정·환경 변수 이름 목록·자동 배포 차단 패턴 변경 없음. 환경 변수 비밀값은 조회하거나 공개하지 않음. |
 | DB 안전 확인 | 기동 직전 기존 SQLite 백업 검증 결과 `status: reused`, 18개 테이블, 147456 바이트(18:25:11 운영 로그). 신규 Railway 볼륨 백업 요청이 거부되어 사용자 승인으로 기존 백업과 동일 영구 저장소를 유지함. 기존 백업은 최신 데이터 전체를 포함한다고 보장하지 않음. |
 | 검증 관문 | PR #58 자동 시험 기록을 재사용. 이번 배포에 한해 사용자 별도 승인으로 Codex Cloud 독립 검증 생략; 독립 PASS로 계산하지 않음. |
