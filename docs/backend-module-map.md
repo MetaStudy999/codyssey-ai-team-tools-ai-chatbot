@@ -60,3 +60,13 @@ flowchart TD
 ## 4. 검증
 
 [개선 기록](../harness/records/B71-APP-SPLIT-20261218.md)과 [계약 및 구조 시험](../tests/test_evaluation_repository_boundaries.py)을 확인합니다. 기존 PR #49의 PEP 8 후보와 새 분리 후보의 독립 검증을 각각 확인하며, 운영 데이터·배포는 변경하지 않습니다.
+
+## 5. 관리자 읽기 전용 검색 통합 후보
+
+PR #50을 별도 통합 후보에서 연결합니다. 기존 분리 후보 #51의 51줄은 고정 이력입니다. 이 통합 후보의 app.py는 53줄로, 검색 모듈 import 및 등록 2줄을 추가합니다.
+
+| 파일 | 역할 | 연결 함수 |
+|---|---|---|
+| [admin_search.py](../src/backend/chatbot/admin_search.py) | 관리자 전용 읽기 전용 고정 SQL 검색과 HTML 화면 | `register_admin_search(app, path, settings, session_token, error)` |
+
+공개 OpenAPI는 변경하지 않고 내부 검색 경로 2개와 스타일 경로 1개를 추가합니다. `http_middleware.py`는 검색 요청에서 세션 만료 시간을 갱신하지 않는 PR #50 규칙을 유지합니다. 고정 후보 및 기존 검증 근거는 변경하지 않습니다. 통합 검증 및 독립 인수 후에만 main 병합합니다.

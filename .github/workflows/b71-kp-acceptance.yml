@@ -37,16 +37,28 @@ jobs:
           path: product-reference
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218')
+        if: (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218' || github.head_ref == 'integrate/b71-quality-admin-search-20261218')
         with:
           ref: 4edc6fa914422dbecd2f522f87c87246893fb098
           path: quality-reference
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: github.head_ref == 'refactor/b71-app-module-split-20261218'
+        if: (github.head_ref == 'refactor/b71-app-module-split-20261218' || github.head_ref == 'integrate/b71-quality-admin-search-20261218')
         with:
           ref: 65a40a34f726fde557712dadba0130dd1fd8c845
           path: app-split-reference
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: github.head_ref == 'integrate/b71-quality-admin-search-20261218'
+        with:
+          ref: 52ea79d2b9bab476a80c9b12ecbf32db8f05b861
+          path: combined-split-reference
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: github.head_ref == 'integrate/b71-quality-admin-search-20261218'
+        with:
+          ref: 17533feafece1c4e4e1ea9c17691d56dcf4695d7
+          path: combined-admin-reference
           persist-credentials: false
       - name: Install exact product dependencies and browser
         run: |
@@ -55,14 +67,17 @@ jobs:
           /tmp/b71-kp/bin/pip check
           /tmp/b71-kp/bin/python -m playwright install --with-deps chromium
       - name: Python code style (quality candidate)
-        if: (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218')
+        if: (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218' || github.head_ref == 'integrate/b71-quality-admin-search-20261218')
         run: |
           /tmp/b71-kp/bin/pip install pycodestyle==2.15.0
-          /tmp/b71-kp/bin/python -m pycodestyle --ignore=E121,E123,E126,E226,E24,E704,W503,W504,E501 src/backend/chatbot
+          /tmp/b71-kp/bin/python -m pycodestyle --exclude=admin_search.py --ignore=E121,E123,E126,E226,E24,E704,W503,W504,E501 src/backend/chatbot
           /tmp/b71-kp/bin/python - <<'PYCODE'
           import ast
           from pathlib import Path
           for path in Path("src/backend/chatbot").glob("*.py"):
+              # PR50's new module is preserved byte-for-byte and independently tested.
+              if path.name == "admin_search.py":
+                  continue
               text = path.read_text(encoding="utf-8")
               schema = set()
               if path.name == "store.py":
@@ -85,14 +100,26 @@ jobs:
           AI_MODE: mock
           B71_LEGACY_STORE: ${{ github.workspace }}/legacy-reference/chatbot/store.py
           B71_EVIDENCE_DIR: ${{ runner.temp }}/b71-kp-screens
-          B71_QUALITY_BASE: ${{ (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218') && format('{0}/quality-reference', github.workspace) || '' }}
-          B71_APP_SPLIT_REFERENCE: ${{ github.head_ref == 'refactor/b71-app-module-split-20261218' && format('{0}/app-split-reference', github.workspace) || '' }}
+          B71_QUALITY_BASE: ${{ (github.head_ref == 'refactor/b71-pep8-docstrings-20261218' || github.head_ref == 'refactor/b71-app-module-split-20261218' || github.head_ref == 'integrate/b71-quality-admin-search-20261218') && format('{0}/quality-reference', github.workspace) || '' }}
+          B71_APP_SPLIT_REFERENCE: ${{ (github.head_ref == 'refactor/b71-app-module-split-20261218' || github.head_ref == 'integrate/b71-quality-admin-search-20261218') && format('{0}/app-split-reference', github.workspace) || '' }}
+          B71_COMBINED_SPLIT_REFERENCE: ${{ github.head_ref == 'integrate/b71-quality-admin-search-20261218' && format('{0}/combined-split-reference', github.workspace) || '' }}
+          B71_COMBINED_ADMIN_REFERENCE: ${{ github.head_ref == 'integrate/b71-quality-admin-search-20261218' && format('{0}/combined-admin-reference', github.workspace) || '' }}
           B71_EV22_BASE: ${{ github.workspace }}/ev22-deployed-reference
           B71_MAIN_REFERENCE: ${{ github.base_ref == 'main' && format('{0}/main-reference', github.workspace) || '' }}
           B71_PRODUCT_REFERENCE: ${{ github.base_ref == 'main' && format('{0}/product-reference', github.workspace) || '' }}
         run: |
           set -o pipefail
           /tmp/b71-kp/bin/python -m unittest discover -s tests -v 2>&1 | tee "$RUNNER_TEMP/b71-kp-tests.txt"
+      - name: Preserve exact PR50 historical boundary acceptance
+        if: github.head_ref == 'integrate/b71-quality-admin-search-20261218'
+        working-directory: combined-admin-reference
+        env:
+          AI_MODE: mock
+          B71_ADMIN_SEARCH_BASE: ${{ github.workspace }}/quality-reference
+          B71_EV22_BASE: ${{ github.workspace }}/ev22-deployed-reference
+          B71_MAIN_REFERENCE: ${{ github.workspace }}/main-reference
+          B71_PRODUCT_REFERENCE: ${{ github.workspace }}/product-reference
+        run: /tmp/b71-kp/bin/python -m unittest discover -s tests -p test_evaluation_repository_boundaries.py -v
       - name: Instruction and frontend checks
         run: |
           python3 scripts/check_instruction_policy.py

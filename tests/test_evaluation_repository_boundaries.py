@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "src/backend/chatbot"
 ROUTE_MODULES = (
     "app", "web_routes", "auth_routes", "admin_routes", "chat_routes",
-    "business", "admin_overview", "shops", "membership",
+    "business", "admin_overview", "shops", "membership", "admin_search",
 )
 
 
@@ -338,17 +338,27 @@ class EvaluationRepositoryTests(unittest.TestCase):
             )
             return {os.fsdecode(p) for p in raw.split(b"\0") if p}
 
-        before, after = tracked(old), tracked(ROOT)
+        combined_split_ref = os.environ.get("B71_COMBINED_SPLIT_REFERENCE")
+        candidate = Path(combined_split_ref).resolve() if combined_split_ref else ROOT
+        if combined_split_ref:
+            self.assertEqual(
+                subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], cwd=candidate, text=True
+                ).strip(),
+                "52ea79d2b9bab476a80c9b12ecbf32db8f05b861",
+            )
+        candidate_backend = candidate / "src/backend/chatbot"
+        before, after = tracked(old), tracked(candidate)
         self.assertFalse(before - after, "no original file may disappear")
         self.assertLessEqual(after - before, allowed)
         for path in sorted(before - allowed):
             with self.subTest(protected=path):
                 self.assertEqual(
-                    (old / path).read_bytes(), (ROOT / path).read_bytes()
+                    (old / path).read_bytes(), (candidate / path).read_bytes()
                 )
         # Add a link without rewriting any existing README text.
         baseline_readme = (old / "README.md").read_text(encoding="utf-8")
-        candidate_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        candidate_readme = (candidate / "README.md").read_text(encoding="utf-8")
         self.assertEqual(
             candidate_readme.replace(
                 "\n[백엔드 파일별 역할 및 코드 지도](docs/backend-module-map.md)\n",
@@ -369,7 +379,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
         actual = {}
         constants = {}
         for name in sorted(names):
-            module = ast.parse((BACKEND / (name + ".py")).read_text())
+            module = ast.parse((candidate_backend / (name + ".py")).read_text())
             for node in ast.walk(module):
                 if isinstance(node, entries):
                     self.assertNotIn(node.name, actual)
@@ -393,7 +403,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 for target in node.targets:
                     if isinstance(target, ast.Name):
                         self.assertEqual(constants[target.id], ast.dump(node))
-        composition = (BACKEND / "app.py").read_text(encoding="utf-8")
+        composition = (candidate_backend / "app.py").read_text(encoding="utf-8")
         self.assertLessEqual(len(composition.splitlines()), 100)
         old_factory = next(
             n for n in original.body
@@ -404,7 +414,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
             if isinstance(n, ast.FunctionDef) and n.name == "create_app"
         )
         self.assertEqual(ast.dump(old_factory.args), ast.dump(new_factory.args))
-        chat = ast.parse((BACKEND / "chat_routes.py").read_text())
+        chat = ast.parse((candidate_backend / "chat_routes.py").read_text())
         register = next(
             node for node in chat.body
             if isinstance(node, ast.FunctionDef)
@@ -432,7 +442,130 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 [sys.executable, "-c", command], cwd=root, text=True
             ))
 
-        self.assertEqual(contract(old), contract(ROOT))
+        self.assertEqual(contract(old), contract(candidate))
+
+    def test_combined_candidate_preserves_both_pinned_feature_trees(self):
+        """Verify exact approved union, preserving each reviewed feature."""
+        split = os.environ.get("B71_COMBINED_SPLIT_REFERENCE")
+        search = os.environ.get("B71_COMBINED_ADMIN_REFERENCE")
+        if not (split and search):
+            self.skipTest("combined candidate needs both exact CI checkouts")
+        split, search = Path(split), Path(search)
+        for root, sha in (
+            (split, "52ea79d2b9bab476a80c9b12ecbf32db8f05b861"),
+            (search, "17533feafece1c4e4e1ea9c17691d56dcf4695d7"),
+        ):
+            self.assertEqual(
+                subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], cwd=root, text=True
+                ).strip(), sha,
+            )
+
+        def tracked(root):
+            raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+            return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+
+        split_files, search_files = tracked(split), tracked(search)
+        changed = {
+            ".github/workflows/b71-kp-acceptance.yml",
+            "harness/tasks.json",
+            "harness/validate.cjs",
+            "harness/records/B71-COMBINED-20261218.md",
+            "docs/backend-module-map.md",
+            "src/backend/chatbot/app.py",
+            "src/backend/chatbot/http_middleware.py",
+            "tests/test_evaluation_repository_boundaries.py",
+        }
+        # Existing protected files remain byte-identical to the split candidate.
+        # All exclusive search files are taken from the original search commit.
+        record = "harness/records/B71-COMBINED-20261218.md"
+        self.assertEqual(tracked(ROOT), split_files | search_files | {record})
+        for path in sorted(split_files - changed - {
+            "src/frontend/chat.html",
+        }):
+            self.assertEqual(
+                (ROOT / path).read_bytes(), (split / path).read_bytes(), path,
+            )
+        for path in sorted((search_files - split_files) | {
+            "src/frontend/chat.html",
+        }):
+            self.assertEqual(
+                (ROOT / path).read_bytes(), (search / path).read_bytes(), path,
+            )
+        # The only composition change is the approved module import/registration.
+        backend = "src/backend/chatbot/"
+        app_old = (split / (backend + "app.py")).read_text(encoding="utf-8")
+        app_expected = app_old.replace(
+            "from .admin_routes import register_admin_routes\n",
+            "from .admin_routes import register_admin_routes\n"
+            "from .admin_search import register_admin_search\n", 1,
+        ).replace(
+            "    register_admin_overview(app, path, settings, session_token, error)\n",
+            "    register_admin_overview(app, path, settings, session_token, error)\n"
+            "    register_admin_search(app, path, settings, session_token, error)\n", 1,
+        )
+        self.assertEqual(
+            (ROOT / (backend + "app.py")).read_text(encoding="utf-8"),
+            app_expected,
+        )
+        # Keep PR50's read-only search requests from refreshing the idle session.
+        mw_old = (split / (backend + "http_middleware.py")).read_text(encoding="utf-8")
+        mw_expected = mw_old.replace(
+            "                        if request.headers.get('x-b71-activity') == '1':\n",
+            "                        if (\n"
+            "                            request.headers.get('x-b71-activity') == '1'\n"
+            "                            and request.url.path.rstrip('/') not in {\n"
+            "                                '/api/admin/data-search',\n"
+            "                                '/api/admin/data-search/page',\n"
+            "                            }\n"
+            "                        ):\n", 1,
+        )
+        self.assertEqual(
+            (ROOT / (backend + "http_middleware.py")).read_text(encoding="utf-8"),
+            mw_expected,
+        )
+
+        def contract(root):
+            command = (
+                "import json; from pathlib import Path; "
+                "from chatbot.app import create_app; "
+                "from chatbot.settings import Settings; "
+                "from chatbot.store import SCHEMA; "
+                "a=create_app(Settings(Path('unused.db'))); "
+                "print(json.dumps({'api':a.openapi(),'schema':SCHEMA,"
+                "'routes': [(r.path,sorted(r.methods or []),r.name,"
+                "r.include_in_schema) for r in a.routes]},sort_keys=True))"
+            )
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-c", command], cwd=root, text=True,
+            ))
+
+        combined, original_split, original_search = (
+            contract(ROOT), contract(split), contract(search)
+        )
+        self.assertEqual(combined["api"], original_split["api"])
+        self.assertEqual(combined["schema"], original_split["schema"])
+        self.assertEqual(combined, original_search)
+        self.assertEqual(
+            [route for route in combined["routes"]
+             if route not in original_split["routes"]],
+            [route for route in original_search["routes"]
+             if route not in original_split["routes"]],
+        )
+        self.assertEqual(
+            [route for route in combined["routes"]
+             if route in original_split["routes"]],
+            original_split["routes"],
+        )
+        # Preserve the original approved ledger rows (not just their IDs).
+        def tasks(root):
+            data = json.loads((root / "harness/tasks.json").read_text())
+            return {task["id"]: task for task in data["tasks"]}
+
+        final = tasks(ROOT)
+        for prior in (tasks(split), tasks(search)):
+            for key, value in prior.items():
+                self.assertEqual(final[key], value, key)
 
 
 if __name__ == "__main__":

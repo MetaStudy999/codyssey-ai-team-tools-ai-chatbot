@@ -64,7 +64,13 @@ def register_http_middleware(app, path, settings):
                         # Explicit user
                         # activity is carried separately, bounded by the
                         # absolute expiry.
-                        if request.headers.get('x-b71-activity') == '1':
+                        if (
+                            request.headers.get('x-b71-activity') == '1'
+                            and request.url.path.rstrip('/') not in {
+                                '/api/admin/data-search',
+                                '/api/admin/data-search/page',
+                            }
+                        ):
                             info = await run_in_threadpool(
                                 browser_session,
                                 path,

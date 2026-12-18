@@ -78,7 +78,11 @@
     "src/backend/chatbot/admin_routes.py",
     "src/backend/chatbot/chat_routes.py",
     "harness/records/B71-APP-SPLIT-20261218.md",
-    "docs/backend-module-map.md"
+    "docs/backend-module-map.md",
+    "src/backend/chatbot/admin_search.py",
+    "tests/test_admin_search.py",
+    "harness/records/B71-ADMIN-SEARCH-20261218.md",
+    "harness/records/B71-COMBINED-20261218.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -668,6 +672,61 @@
       "handoff_ready": false,
       "evidence": [
         "harness/records/B71-APP-SPLIT-20261218.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-ADMIN-SEARCH-20261218",
+      "title": "관리자 전용 운영 데이터 상황별 읽기 전용 검색",
+      "owner": "A07",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        "src/backend/chatbot/app.py",
+        "src/backend/chatbot/admin_search.py",
+        "src/frontend/chat.html",
+        "tests/test_admin_search.py",
+        "tests/test_evaluation_repository_boundaries.py",
+        "harness/tasks.json",
+        "harness/validate.cjs",
+        "harness/records/B71-ADMIN-SEARCH-20261218.md",
+        ".github/workflows/b71-kp-acceptance.yml"
+      ],
+      "execution_id": "chatgpt-b71-admin-search-20261218",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "harness/records/B71-ADMIN-SEARCH-20261218.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-COMBINED-20261218",
+      "title": "PR 49·50·51의 통합 후보 및 고정 참조 검증",
+      "owner": "A01",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        ".github/workflows/b71-kp-acceptance.yml",
+        "harness/tasks.json",
+        "harness/validate.cjs",
+        "harness/records/B71-COMBINED-20261218.md",
+        "docs/backend-module-map.md",
+        "src/backend/chatbot/app.py",
+        "src/backend/chatbot/http_middleware.py",
+        "tests/test_evaluation_repository_boundaries.py"
+      ],
+      "execution_id": "chatgpt-b71-combined-20261218",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "harness/records/B71-COMBINED-20261218.md"
       ],
       "review": null
     }
