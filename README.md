@@ -249,36 +249,758 @@ python -W error::ResourceWarning -m unittest discover -s tests -p test_live_tran
 
 사용자가 제공한 문자 인식(OCR, Optical Character Recognition) 결과를 기준으로 원문과 순서를 유지한다. 기존 평가 원문 및 47개 내부 추적 ID와 별도로 관리한다. 체크 표시는 실제 평가 또는 검증 근거를 확인한 뒤 적용하며, 빈 체크박스는 합격·불합격 판정이 아니다.
 
+#### 문항별 근거 보고서 (평가자 열람용)
+
+**보고서 목적:** 미션 7-1 소상공인 챗봇의 평가 기준 22문항에 대해 실제 구현, 처리 흐름, 확인된 시험·운영 증거를 평가자가 직접 찾고 이해할 수 있도록 정리한다. 각 문항의 번호(1.1~3.7)와 기존 내부 식별자(EV01~EV22)를 함께 표기한다.
+
+| 평가 영역 | 문항 수 | 충족 | 부분 충족 |
+|---|---:|---:|---:|
+| [1. 서비스 기능 및 동작 평가](#1-서비스-기능-및-동작-평가-7문항) | 7 | 6 | 1 |
+| [2. 소스코드 구조 및 구현 평가](#2-소스코드-구조-및-구현-평가-8문항) | 8 | 8 | 0 |
+| [3. 설계 원리 및 기술 이해도 평가](#3-설계-원리-및-기술-이해도-평가-7문항) | 7 | 6 | 1 |
+| **합계** | **22** | **20** | **2** |
+
+**사전 검증: 20/22 충족(90.9%).** 부분 충족은 1.2(EV02) 최신 실제 AI 전체 흐름 시연과 3.7(EV22) 실제 팀원별 기여 증거이다. 공식 점수나 합격 판정은 아니다.
+
+**읽는 방법:** 문항 원문과 판정 → 서술형 설명 → 처리 흐름도 → 근거 표(구현·검증·한계·시연)를 순서대로 읽는다. 각 도식은 실제 구현의 핵심 구조를 단순화한 설명 그림이며 실행 화면 또는 시험 결과 자체가 아니다.
+
+**근거 기준:** 코드 링크는 확인된 배포 소스 [`a8c29dfa702a566dfc0039d670d653b4fd975807`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/a8c29dfa702a566dfc0039d670d653b4fd975807)에 고정돼 있다. [회귀시험 148개 결과](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/50163116675/job/154691109881)와 [Railway 배포 대시보드](https://railway.com/project/c18789b4-7e45-434a-9c65-904676872877/service/af40c27f-3ac7-4075-8e75-f6418814a3ea)의 2026-12-18 12:47(KST)까지 확인된 기록을 사용한다. 격리 시험, 이전 운영 기록, 최신 운영 기록, 미배포 개발 후보를 분리해 서술했다. 이번 편집은 문서 가독성 개선으로 신규 제품 시험이나 장애 유발·DB 변경·AI 호출·배포를 포함하지 않는다.
+
 #### 1. 서비스 기능 및 동작 평가 (7문항)
 
+##### 1.1 웹 질문 입력과 응답 출력 (EV01)
+
 - [ ] 웹 UI에서 질문 입력이 가능하고, 응답이 화면에 출력된다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+웹 사용자 인터페이스(User Interface, UI)는 고객이 질문을 입력하고 답변을 읽는 화면이다. 질문을 보내면 서버의 상담 결과를 받아 화면에 출력하며, 인공지능 응답과 자동 응답도 구분해 표시한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["고객: 질문 입력"] --> B["전송 버튼"]
+    B --> C["POST /api/chat"]
+    C --> D["showChat: 응답 표시"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `chat.html`: 입력창·전송 버튼. `chat.js`: 전송 이벤트와 `showChat`으로 응답 표시. |
+| 검증 결과 | 격리 브라우저 시험에서 질문 전송·응답 출처 표시·새로고침 후 기록 유지 확인. 12월 13일 이전 모의 AI 배포의 웹 화면도 확인. |
+| 확인 범위·한계 | 12월 18일 최신 고객 화면에서 직접 새 질문을 전송한 증거는 1.2에서 별도로 판단한다. |
+| 평가 시 설명·시연 | 고객 화면의 질문 입력창, 전송 버튼, 답변 표시 영역을 순서대로 보여 준다. |
+| 코드·문서 근거 | [chat.html:100–104](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.html#L100-L104) · [chat.js:438–476](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L438-L476) · [chat.js:182–207](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L182-L207) |
+| 시험 자료 | [test_ai_fallback_browser.py:56–85](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_ai_fallback_browser.py#L56-L85) |
+
+---
+
+##### 1.2 질문부터 AI 응답까지 전체 흐름 (EV02)
+
 - [ ] 질문 입력 → 서버 처리 → AI API 호출 → 응답 출력 흐름이 끊김 없이 동작한다.
+
+**사전 판정: 부분 충족**
+
+**서술형 설명**
+
+화면에서 받은 질문을 서버가 인증·검증한 뒤 외부 인공지능 응용 프로그램 인터페이스(AI API)에 전달한다. 응답을 데이터베이스(DB)에 저장한 후 화면으로 돌려보낸다. 서버의 성공 로그와 고객 화면의 실제 출력이 함께 있어야 전체 흐름의 증명이 된다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["고객 질문"] --> B["서버: 인증·검증"]
+    B --> C["AI 제공자"]
+    C --> D["DB 저장"]
+    D --> E["고객 화면 출력"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `POST /api/chat` → `AsyncProvider` → 대화 저장 → `showChat`. 요청 식별자(Request ID)로 처리 단계를 연결한다. |
+| 검증 결과 | 격리 HTTPS 시험 통과. 12월 17일 이전 배포에서 실제 AI 성공·DB 저장 확인. 12월 18일 10:38:19, 12:47:07, 12:47:15, 12:47:27(KST) 채팅 HTTP 200 네 건과 동일 요청 ID의 AI 시작·성공·DB 저장 성공 확인. |
+| 확인 범위·한계 | 최신 운영 로그에는 실제/모의 AI 구분값과 고객 화면 출력 증거가 없다. 따라서 부분 충족이며 자동 응답은 실제 AI 성공으로 계산하지 않는다. |
+| 평가 시 설명·시연 | 승인된 고객 계정으로 한 번 질문하고 ‘인공지능 응답’ 표시, 내 대화 기록, 동일 요청의 AI 및 DB 성공 로그를 함께 확인한다. |
+| 코드·문서 근거 | [chat.js:438–476](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L438-L476) · [app.py:443–535](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L535) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) |
+| 시험 자료 | [test_live_transport.py:88–136](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_live_transport.py#L88-L136) |
+
+---
+
+##### 1.3 질문과 답변의 데이터베이스 저장 (EV03)
+
 - [ ] 사용자 질문/AI 응답이 DB에 저장된다(최소: 사용자/시간/질문/응답 추적 가능).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+대화 내용은 화면에만 남겨 두면 나중에 조회하기 어렵다. 파일 기반 데이터베이스(SQLite)에 사용자, 작성 시각, 질문, 답변을 함께 저장하여 다시 조회할 수 있도록 설계했다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["사용자 질문 + 답변"] --> B["save_chat"]
+    B --> C["SQLite: chats"]
+    C --> D["사용자·시각·질문·답변"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `chats`: `id`, `user_id`, `created_at`(UTC), `question`, `answer`. `save_chat`은 관련 데이터를 하나의 작업 단위(Transaction)로 저장하고 성공 후 응답한다. |
+| 검증 결과 | 격리 시험에서 사용자별 저장·분리·재시작 후 기록 유지·시간 값 확인. 최신 배포의 4건은 `db_save_success` 기록이 남았다. |
+| 확인 범위·한계 | 이번 문서 변경 중 실제 운영 DB에 SQL을 실행하거나 새 행을 생성하지 않았다. |
+| 평가 시 설명·시연 | 내 대화 기록의 질문·답변·시간과 `chats` 테이블 정의를 함께 보여 준다. |
+| 코드·문서 근거 | [store.py:25–31](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L25-L31) · [store.py:162–177](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L162-L177) · [app.py:513–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L513-L533) |
+| 시험 자료 | [test_app.py:124–144](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L124-L144) |
+
+---
+
+##### 1.4 사용자별 대화 기록 조회 (EV04)
+
 - [ ] 사용자 기준으로 대화 로그 조회/추적이 가능하다(내 로그 화면/조회 API/관리자 조회/제공 스크립트 중 1개 이상).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+로그인한 사용자가 이전 상담을 다시 확인하는 기능이다. 서버가 인증된 사용자 번호와 매장 범위를 기준으로 조회하기 때문에 다른 사람의 기록이 섞이지 않도록 한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["내 대화 기록 요청"] --> B["세션: 사용자 확인"]
+    B --> C["ChatStore: 사용자·매장 범위"]
+    C --> D["허용된 대화만 반환"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `GET /api/me/chats`와 `ChatStore.list_for_user`를 사용하며 내 기록 화면에 결과를 표시한다. |
+| 검증 결과 | 격리 시험에서 두 사용자 기록의 분리와 재시작 후 조회를 확인. 12월 18일 12:47:23(KST) 내 기록 조회 HTTP 200 관측. |
+| 확인 범위·한계 | 운영 요청의 응답 본문이나 개인정보는 열람·공개하지 않았다. |
+| 평가 시 설명·시연 | 내 기록 화면을 열고 타인 데이터 분리 원리는 합성 계정 시험을 근거로 설명한다. |
+| 코드·문서 근거 | [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [store.py:120–147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L120-L147) · [chat.js:279–285](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L279-L285) |
+| 시험 자료 | [test_app.py:124–144](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L124-L144) |
+
+---
+
+##### 1.5 AI API 실패·시간 초과 대응 (EV05)
+
 - [ ] AI API 실패/타임아웃 상황에서 서비스가 비정상 종료되지 않는다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+외부 AI가 지연되거나 실패해도 서버 전체가 멈추면 안 된다. 정해진 시간 안에 응답이 없으면 예외를 처리하고, 정책에 따라 자동 안내 또는 정상적인 오류 응답을 반환한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["AI 호출"] --> B{"정상 응답?"}
+    B -->|예| C["AI 응답"]
+    B -->|아니오| D{"대체 응답 허용?"}
+    D -->|예| E["자동 응답"]
+    D -->|아니오| F["오류 안내"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `provider.py`: 시간 제한(Timeout), 오류를 `ProviderError`로 변환. `app.py`: 허용된 공개 매장 정보 기반 자동 응답 또는 오류 응답. 인증·입력·DB 오류는 대체 답변으로 숨기지 않는다. |
+| 검증 결과 | 격리 시험: 시간 초과·한도 초과·잘못된 응답·제공자 장애·후속 정상 요청 복구 확인. 12월 17일 이전 배포 HTTP 502 및 `ai_call_failure` 확인. |
+| 확인 범위·한계 | 최신 운영 서비스에 인위적 장애를 넣어 시험한 결과는 아니다. |
+| 평가 시 설명·시연 | 기존 실패 시험 및 응답 출처 표시를 제시하고 서버가 요청 단위로 예외를 처리한다고 설명한다. |
+| 코드·문서 근거 | [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) · [app.py:475–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L475-L533) |
+| 시험 자료 | [test_app.py:146–163](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L146-L163) · [test_ai_fallback.py:63–143](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_ai_fallback.py#L63-L143) |
+
+---
+
+##### 1.6 오류 안내 메시지와 상태 코드 (EV06)
+
 - [ ] 오류 발생 시 사용자에게 오류 안내(메시지/상태코드 등)가 제공된다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+오류가 발생하면 이용자는 해결할 방법을 알아야 하고, 운영자는 문제가 생긴 요청을 찾아야 한다. 서버는 오류 코드와 요청 ID를 반환하며 브라우저는 이해하기 쉬운 메시지로 표시한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["오류 발생"] --> B["서버: 오류 분류"]
+    B --> C["HTTP 상태 + 오류 코드"]
+    C --> D["사용자 안내"]
+    B --> E["요청 ID: 로그 추적"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `detail`, `request_id` 공통 구조. 대표 상태: 401 미인증, 403 권한 부족, 422 입력 오류, 502 제공자 장애, 503 DB 장애, 504 시간 초과. |
+| 검증 결과 | 격리 브라우저 시험에서 시간 초과 안내·자동 응답 라벨 확인. 실제 12월 18일 로그인 전 세션 요청 401, 12월 17일 이전 채팅 502 관측. |
+| 확인 범위·한계 | [PR #55](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/55)의 임시 SQLite 잠금·제약·세션 오류 재현 4건 및 관련 회귀 40건은 후보 자체 시험 결과이며 당시 미병합·미배포였다. |
+| 평가 시 설명·시연 | 빈 입력 또는 미로그인 보호 API 사례로 상태 코드와 화면 안내를 연결해 설명한다. 운영 DB에 장애를 만들지 않는다. |
+| 코드·문서 근거 | [app.py:124–190](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L124-L190) · [app.py:475–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L475-L533) · [chat.js:108–153](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L108-L153) |
+| 시험 자료 | [test_browser.py:110–149](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_browser.py#L110-L149) · [test_ai_fallback_browser.py:56–85](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_ai_fallback_browser.py#L56-L85) |
+
+---
+
+##### 1.7 사용자 입력 검증 (EV07)
+
 - [ ] 사용자 입력 검증(빈 입력/길이 제한 등) 로직이 최소 1개 이상 존재한다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+빈 질문이나 너무 긴 질문이 AI에 전달되지 않도록 화면과 서버에서 검사한다. 화면 검사는 편의를 위한 첫 단계이며 서버에서는 직접 API를 호출하는 요청도 검증한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["질문 입력"] --> B["브라우저 검사"]
+    B --> C{"서버 검사: 1~2000자"}
+    C -->|유효| D["AI 처리"]
+    C -->|오류| E["422: 입력 오류"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `chat.html`의 필수 입력·최대 길이, Pydantic `Question` 모델의 1~2,000자 제한·추가 필드 거부, 공백 제거 후 `INVALID_INPUT` 검사. |
+| 검증 결과 | 격리 시험: 빈 문자열·공백·2,001자·미허용 필드 거부, AI 제공자 호출 없음. |
+| 확인 범위·한계 | 문서 작업 중 비정상 요청을 운영 서비스에 추가 전송하지 않았다. |
+| 평가 시 설명·시연 | 정상 입력과 잘못된 입력의 시험 결과를 비교하고 서버 검사가 필요한 이유를 설명한다. |
+| 코드·문서 근거 | [app.py:59–64](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L59-L64) · [app.py:443–475](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L475) · [chat.html:100–104](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.html#L100-L104) |
+| 시험 자료 | [test_app.py:89–109](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L89-L109) |
+
+---
 
 #### 2. 소스코드 구조 및 구현 평가 (8문항)
 
+##### 2.1 FastAPI 프로젝트의 역할 분리 (EV08)
+
 - [ ] FastAPI 프로젝트 구조가 역할 단위로 구분되어 있다(예: router/api, service, model/schema 등).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+한 파일에 모든 기능을 넣으면 수정이나 시험이 어렵다. 웹 서버 프레임워크(FastAPI)를 중심으로 인증, AI 통신, 데이터 접근의 책임을 분리하여 유지보수하기 쉽게 구성했다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["app.py: 요청 처리"] --> B["auth.py: 인증"]
+    A --> C["provider.py: AI 통신"]
+    A --> D["store.py / repositories.py: DB"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `app.py`: 앱 생성·경로 등록. `auth.py`: 인증·세션. `provider.py`: AI 호출. `store.py`, `repositories.py`: 저장·조회. 매장·회원·업무·관리 기능은 관련 모듈 등록. |
+| 검증 결과 | 고정 배포 소스에서 각 파일의 책임을 확인했고 동일 트리 회귀 148개 시험 통과. |
+| 확인 범위·한계 | 주요 인증·채팅 라우트는 `app.py`에 함께 존재한다. [PR #51](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/51) 모듈 분리 후보를 배포 완료로 계산하지 않는다. |
+| 평가 시 설명·시연 | 소스 트리를 열고 각 파일의 책임을 한 문장으로 설명한다. |
+| 코드·문서 근거 | [app.py:91–120](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L91-L120) · [app.py:537–541](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L537-L541) · [auth.py:12–81](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/auth.py#L12-L81) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) · [store.py:120–147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L120-L147) · [repositories.py:8–51](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/repositories.py#L8-L51) |
+
+---
+
+##### 2.2 기능별 API 라우트 분리 (EV09)
+
 - [ ] API 라우트가 목적에 맞게 분리되어 있다(예: auth, chat, logs 등).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+라우트(Route)는 서버의 주소와 처리 기능을 연결하는 규칙이다. 로그인, 새 대화 처리, 대화 기록 조회의 주소를 분리하여 요청 목적을 쉽게 알 수 있도록 한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["사용자 요청"] --> B["/api/auth/... : 인증"]
+    A --> C["POST /api/chat : 상담"]
+    A --> D["GET /api/me/chats : 기록"]
+    A --> E["관리자·매장·회원 기능"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | 인증·채팅·기록 조회 및 관리자·업무 기능별 주소와 처리 함수가 등록된다. |
+| 검증 결과 | 격리 API 목록 시험에서 실제 등록 경로·계약 일치 확인. 실제 12월 18일 09:52:42(KST) 관리자 API 목록 200: 36개 작업, 32개 주소, 6개 범주. |
+| 확인 범위·한계 | 수치는 해당 관리자 목록 관측 범위이며 모든 내부 경로 수가 아니다. 같은 파일에 정의된 경로도 존재한다. |
+| 평가 시 설명·시연 | 관리자 API 목록에서 인증·채팅·조회 주소와 메서드를 비교한다. |
+| 코드·문서 근거 | [app.py:262–336](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L262-L336) · [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [app.py:443–535](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L535) · [app.py:537–541](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L537-L541) |
+| 시험 자료 | [test_api_catalog.py:23–58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_api_catalog.py#L23-L58) |
+
+---
+
+##### 2.3 요청·응답 데이터 형식의 일관성 (EV10)
+
 - [ ] 요청/응답 스키마를 사용하거나, 입력/출력 형식을 일관되게 관리한다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+데이터 형식(스키마, Schema)을 정하면 화면과 서버가 어떤 값을 주고받는지 미리 알 수 있다. 입력 오류를 일관되게 막고 성공과 실패 응답을 같은 규칙으로 처리할 수 있다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["질문 JSON"] --> B["Question 요청 모델"]
+    B --> C{"입력 형식 유효?"}
+    C -->|예| D["answer · chat_id · request_id"]
+    C -->|아니오| E["detail · request_id"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `Question`은 질문과 선택적 제출·매장 ID의 형식과 제한을 선언한다. 정상 응답: `answer`, `chat_id`, `chat`, `request_id`. 오류: `detail`, `request_id`. JSON은 구조화된 데이터 교환 형식이다. |
+| 검증 결과 | 격리 입력 검증 시험에서 비정상 요청 거부 및 정상 처리, API 목록 시험에서 계약 확인. |
+| 확인 범위·한계 | 모든 응답이 별도의 Pydantic 응답 모델로 선언된 것은 아니다. 요청 모델과 일관된 응답 구조가 근거다. |
+| 평가 시 설명·시연 | 가상의 질문 요청과 성공·오류 응답 필드 이름을 비교한다. |
+| 코드·문서 근거 | [app.py:59–64](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L59-L64) · [app.py:73–88](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L73-L88) · [app.py:513–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L513-L533) |
+| 시험 자료 | [test_app.py:89–109](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L89-L109) · [test_api_catalog.py:23–58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_api_catalog.py#L23-L58) |
+
+---
+
+##### 2.4 인증 처리의 분리와 재사용 (EV11)
+
 - [ ] 인증 처리 로직이 코드 상에서 분리/재사용 가능하게 구성되어 있다(예: dependency, middleware 등).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+인증(Authentication)은 사용자가 누구인지 확인하는 절차이다. 공통 인증 로직을 여러 보호 기능에서 재사용하면 중복 코드를 줄이고 같은 보안 기준을 적용할 수 있다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["로그인 · 채팅 · 기록 요청"] --> B["공통 인증: Auth"]
+    B --> C{"세션 유효?"}
+    C -->|예| D["사용자 확인 후 기능 실행"]
+    C -->|아니오| E["401: 접근 거부"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `auth.py`의 `Auth`(비밀번호·세션), `browser_sessions.py`(쿠키 세션), `app.py`의 공통 요청 처리(Middleware)와 보호 API의 사용자 확인 함수. |
+| 검증 결과 | 격리 시험에서 미인증 거부·세션 만료·폐기 확인. 실제 12월 18일 로그인 전 세션 요청 401, 로그인 요청 200. |
+| 확인 범위·한계 | 인증 코드를 재사용한다는 근거이며 모든 이용자 유형의 최신 시연을 완료한 것은 아니다. |
+| 평가 시 설명·시연 | 로그인 처리와 보호 API에서 같은 사용자 확인 기능을 호출하는 코드를 보여 준다. |
+| 코드·문서 근거 | [auth.py:12–81](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/auth.py#L12-L81) · [browser_sessions.py:10–58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/browser_sessions.py#L10-L58) · [app.py:124–190](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L124-L190) |
+| 시험 자료 | [test_app.py:89–109](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L89-L109) |
+
+---
+
+##### 2.5 데이터베이스 접근 로직의 분리 (EV12)
+
 - [ ] DB 접근 로직이 라우터에 과도하게 섞이지 않고 분리되어 있다(모델/CRUD/리포지토리 등 형태 자유).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+라우터는 요청 처리 순서를 결정하고, 저장소 계층(Repository)은 데이터를 조회하고 저장한다. 책임을 나누면 저장 방식이 바뀌거나 시험을 해야 할 때 수정 범위를 줄일 수 있다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["채팅 라우터: 업무 흐름"] --> B["save_chat / ChatStore"]
+    B --> C["저장소 접근 함수"]
+    C --> D["SQLite: 읽기·쓰기"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `repositories.py`의 공통 조회·수정 함수, `store.py`의 `ChatStore` 저장·조회. 일부 트랜잭션 시작·연결 제어는 업무 계층에 남는다. |
+| 검증 결과 | PR #43 병합: 직접 SQL 접근 분리. 격리 시험에서 SQL 경계·롤백·사용자/매장 범위·기존 API 계약 확인. |
+| 확인 범위·한계 | 모든 SQL이 하나의 파일에 존재한다는 뜻은 아니다. 라우터에 데이터 접근이 과도하게 섞이지 않도록 분리한 것이 근거다. |
+| 평가 시 설명·시연 | 채팅의 `save_chat` 호출과 `ChatStore.save` 저장 코드를 나란히 열어 설명한다. |
+| 코드·문서 근거 | [repositories.py:8–51](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/repositories.py#L8-L51) · [repositories.py:75–249](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/repositories.py#L75-L249) · [store.py:120–147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L120-L147) |
+| 시험 자료 | [test_evaluation_repository_boundaries.py:20–44](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_evaluation_repository_boundaries.py#L20-L44) · [test_evaluation_repository_boundaries.py:46–91](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_evaluation_repository_boundaries.py#L46-L91) · [test_evaluation_repository_boundaries.py:92–149](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_evaluation_repository_boundaries.py#L92-L149) · [PR #43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43) |
+
+---
+
+##### 2.6 환경 변수를 이용한 민감정보 보호 (EV13)
+
 - [ ] 민감정보(API 키 등)가 코드에 하드코딩되어 있지 않다(환경 변수 기반).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+실제 API 인증 키를 소스코드에 직접 적는 것(하드코딩)은 저장소 공유 시 유출 위험이 있다. 실행 환경의 별도 설정값인 환경 변수(Environment Variable)를 사용하여 키와 소스를 분리한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["실행 환경: AI_API_KEY"] --> B["settings.py"]
+    B --> C["서버 provider.py"]
+    C --> D["외부 AI API 인증"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `settings.py`가 `AI_API_KEY` 등을 읽고 `provider.py`에서 요청 인증에 사용한다. 모의 시험의 `offline-fixture`는 실제 유료 키가 아니다. |
+| 검증 결과 | 고정 소스의 키 로딩·서버 사용 경로와 배포 환경 변수 이름 확인. |
+| 확인 범위·한계 | 실제 키 값을 열람·출력하지 않았으며 Git 전체 과거 커밋의 비밀정보 전수 검사 결과는 아니다. |
+| 평가 시 설명·시연 | 설정 변수 이름과 코드만 보여 주고 실제 키는 가린다. |
+| 코드·문서 근거 | [settings.py:12–34](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/settings.py#L12-L34) · [settings.py:72–107](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/settings.py#L72-L107) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) |
+
+---
+
+##### 2.7 환경 변수 예시와 Git 제외 설정 (EV14)
+
 - [ ] .env 예시 제공 및 .gitignore 적용으로 민감정보가 저장소에 노출되지 않는다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+새로운 개발자에게 설정 방법은 알려 주되 실제 비밀값은 공유하지 않아야 한다. 예시 환경 파일은 저장소에 남기고 실제 환경 파일은 Git 추적에서 제외한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["환경 파일"] --> B[".env.example: 설정 예시"]
+    B --> C["Git에 공유"]
+    A --> D[".env: 실제 설정값"]
+    D --> E[".gitignore: 추적 제외"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `.env.example`: 설정 항목 안내. `.gitignore`: 실제 환경 파일 등 버전 관리 제외. |
+| 검증 결과 | 고정 배포 커밋에서 두 파일 존재 및 실제 `.env` 추적 파일 없음 확인. |
+| 확인 범위·한계 | `.gitignore`는 이미 커밋된 비밀값을 자동 삭제하지 않는다. 과거 이력 전체 비밀 검사는 완료로 표시하지 않는다. |
+| 평가 시 설명·시연 | 두 파일의 예시와 제외 규칙을 보여 주고 실제 `.env` 값은 공개하지 않는다. |
+| 코드·문서 근거 | [.env.example:1–22](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/.env.example#L1-L22) · [.gitignore:1–7](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/.gitignore#L1-L7) |
+
+---
+
+##### 2.8 브랜치 및 PR 병합 이력 (EV15)
+
 - [ ] PR 기반 머지 기록이 존재하고, 작업 브랜치 흐름이 확인된다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+작업 브랜치(Branch)에서 수정한 후 병합 요청(Pull Request, PR)으로 변경 내역과 시험 결과를 검토하고 병합한다. 이 과정을 기록하면 언제 어떤 기능이 합쳐졌는지 추적할 수 있다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["기능 작업 브랜치"] --> B["PR: 변경·시험 검토"]
+    B --> C["승인 후 병합"]
+    C --> D["승인된 배포: 별도 단계"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | PR #26 초기 제품 병합, #43 DB 접근 개선, #45 AI 대체 응답, #48 제품·main 통합 이력이 존재한다. |
+| 검증 결과 | #45 병합 소스 `a8c29dfa...`와 확인 당시 Railway 배포 커밋 일치. #48 통합 커밋 `4edc6fa9...` 병합 확인. |
+| 확인 범위·한계 | 미병합 후보는 완료된 제품 이력으로 계산하지 않는다. 병합은 자동으로 배포됐다는 뜻이 아니다. |
+| 평가 시 설명·시연 | GitHub PR #43 또는 #45의 변경 파일·시험 결과·병합 커밋을 보여 준다. |
+| 코드·문서 근거 | [PR #26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26) · [#43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43) · [#45](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/45) |
+
+---
 
 #### 3. 설계 원리 및 기술 이해도 평가 (7문항)
 
+##### 3.1 REST 방식의 API 설계 (EV16)
+
 - [ ] REST 관점에서 API가 목적에 맞는 엔드포인트/메서드로 설계되어 있다(일관성/예측 가능성).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+자원 중심 웹 API 설계 방식(Representational State Transfer, REST)은 주소와 HTTP 요청 방법의 의미를 함께 사용한다. GET은 자료 조회, POST는 새 상담 처리와 같이 목적을 나누면 이용자가 동작을 예측하기 쉽다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["대화 관련 요청"] --> B["GET /api/me/chats"]
+    B --> C["기존 기록 읽기"]
+    A --> D["POST /api/chat"]
+    D --> E["새 질문 처리·기록 생성"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `GET /api/me/chats`: 내 기록 조회. `POST /api/chat`: 질문·응답 처리 및 저장. 회원등록과 로그인도 별도 POST 경로. |
+| 검증 결과 | 격리 API 등록·계약 시험. 12월 18일 운영에서 관리자 API 목록·대화 조회·채팅 처리 200 기록 확인. |
+| 확인 범위·한계 | 인증처럼 명령 성격을 가진 API도 있다. 모든 주소가 엄격한 자원명 중심 REST 형식이라는 주장은 하지 않는다. |
+| 평가 시 설명·시연 | 관리자 API 목록에서 두 메서드와 수행하는 작업을 설명한다. |
+| 코드·문서 근거 | [app.py:262–336](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L262-L336) · [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [app.py:443–535](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L535) · [api_catalog.py:232–331](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/api_catalog.py#L232-L331) |
+| 시험 자료 | [test_api_catalog.py:23–58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_api_catalog.py#L23-L58) |
+
+---
+
+##### 3.2 인증·인가와 비로그인 접근 제한 (EV17)
+
 - [ ] 인증/인가가 “왜 필요한지”가 서비스 흐름에 반영되어 있다(비로그인 접근 제한 근거가 동작으로 확인).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+인증(Authentication)은 사용자가 누구인지 확인하고, 인가(Authorization)는 확인된 사용자에게 어떤 기능과 데이터 접근을 허용할지 판단한다. 화면 메뉴를 숨기는 것뿐 아니라 서버에서 권한을 검증해야 한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["보호 기능 요청"] --> B{"로그인 확인?"}
+    B -->|아니오| C["401: 접근 거부"]
+    B -->|예| D{"권한·범위 허용?"}
+    D -->|아니오| E["권한 거부"]
+    D -->|예| F["허용 기능·데이터"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | 세션 인증, 사용자·매장 범위 조건, 역할 및 승인 상태 검사를 서버에서 적용한다. |
+| 검증 결과 | 격리 시험에서 비로그인 보호 API 401 및 사용자별 기록 분리 검증. 실제 12월 18일 로그인 전 세션 401, 인증된 최고관리자 API 목록 200. |
+| 확인 범위·한계 | 다른 사람의 운영 대화 원문은 조회하지 않았고 최신 고객 전체 시연은 1.2와 구분한다. |
+| 평가 시 설명·시연 | 로그인 전 접근 제한과 승인된 권한으로 가능한 기능을 비교한다. |
+| 코드·문서 근거 | [auth.py:61–74](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/auth.py#L61-L74) · [app.py:124–190](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L124-L190) · [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [app.py:443–475](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L475) |
+| 시험 자료 | [test_app.py:89–109](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L89-L109) · [test_app.py:124–144](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L124-L144) |
+
+---
+
+##### 3.3 서버에서 AI API 호출 및 키 보호 (EV18)
+
 - [ ] AI API 호출이 서버에서 수행되어 클라이언트에 키가 노출되지 않는다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+브라우저가 외부 AI에 직접 인증 키를 보내면 이용자가 키를 볼 수 있다. 따라서 브라우저는 자체 서버에 질문만 전달하고 서버가 외부 AI에게 인증 정보를 붙여 요청한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["브라우저: 질문만 전달"] --> B["자체 챗봇 API"]
+    B --> C["서버: 인증 키 사용"]
+    C --> D["외부 AI API"]
+    D --> B
+    B --> E["브라우저: 상담 결과"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `app.py`에서 AI 클라이언트를 구성하고 `provider.py`의 `AsyncProvider`가 서버 측 인증 헤더로 외부 서비스와 통신한다. |
+| 검증 결과 | 격리 외부 통신 모의 시험에서 인증 헤더와 응답 계약 확인. 브라우저 소스와 서버 통신 경로 대조. |
+| 확인 범위·한계 | 실제 키 값을 공개하거나 브라우저에서 비밀값을 새로 수집하지 않았다. 최신 실제 AI 전체 시연은 1.2와 구분한다. |
+| 평가 시 설명·시연 | 브라우저 요청 코드와 `AsyncProvider`의 호출 코드를 보여 주되 키 내용은 가린다. |
+| 코드·문서 근거 | [chat.js:30–64](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L30-L64) · [app.py:91–120](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L91-L120) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) |
+| 시험 자료 | [test_app.py:268–293](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L268-L293) |
+
+---
+
+##### 3.4 AI 호출 실패·지연 대응 정책 (EV19)
+
 - [ ] AI 호출 실패/지연을 고려한 정책이 코드/동작으로 확인된다(타임아웃, 예외 처리, 사용자 안내).
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+외부 AI가 느리거나 사용할 수 없을 때 얼마 동안 기다리고 어떤 응답을 보낼지를 미리 결정해야 한다. 무한 대기를 막고 사용자에게 상황을 알리며 반복 호출로 인한 비용도 제한한다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["AI 공급자 요청"] --> B{"정상 응답?"}
+    B -->|예| C["AI 응답"]
+    B -->|실패·지연| D{"대체 정책 허용?"}
+    D -->|예| E["공개 정보 자동 안내"]
+    D -->|아니오| F["상태 코드·메시지"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | 설정의 시간 제한, `provider.py`의 429 호출 제한·통신·시간 초과 구분, 자동 대체 정책 및 호출 한도 적용. 실패 요청을 무조건 자동 재호출하지 않는다. |
+| 검증 결과 | 격리 시험에서 실패·시간 초과·키 누락·한도 제한·후속 복구·호출 횟수 제한 확인. 이전 실제 배포 502 기록. |
+| 확인 범위·한계 | 최신 운영 설정 변경 또는 고의 장애 시험은 하지 않았다. 자동 안내와 실제 AI 응답은 구분한다. |
+| 평가 시 설명·시연 | 시간 제한 → 예외 처리 → 대체 정책 → 사용자 표시 순서로 설명한다. |
+| 코드·문서 근거 | [settings.py:43–69](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/settings.py#L43-L69) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) · [app.py:475–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L475-L533) · [chat.js:108–153](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L108-L153) |
+| 시험 자료 | [test_ai_fallback.py:63–143](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_ai_fallback.py#L63-L143) · [test_live_guard.py:53–97](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_live_guard.py#L53-L97) |
+
+---
+
+##### 3.5 대화 로그 저장 목적과 활용 (EV20)
+
 - [ ] 대화 로그를 왜 저장하는지(추적/운영/개선) 목적이 문서 또는 기능(로그 조회/확인 절차)로 이어진다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+대화 기록을 남기면 고객은 이전 상담을 다시 볼 수 있고, 운영자는 권한 범위에서 문의 처리와 문제를 확인할 수 있다. 상담 자체의 기록과 서비스 오류를 추적하는 운영 사건 로그는 목적이 서로 다르다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["상담 완료"] --> B["대화 DB: 질문·답변·시각"]
+    B --> C["내 기록 조회: 상담 추적"]
+    A --> D["운영 사건 로그"]
+    D --> E["운영 문제 추적"]
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `docs/service.md`에 기록 목적 명시. `chats`, `GET /api/me/chats` 및 내 기록 화면을 통해 저장 목적을 기능으로 연결한다. |
+| 검증 결과 | 격리 저장·재시작·사용자 분리 확인. 12월 17일 및 18일 운영 내 기록 조회 API 200. |
+| 확인 범위·한계 | 운영자가 모든 사용자 원문을 무제한 볼 수 있다는 증거는 아니다. 개인정보와 데이터 조회 권한을 구분한다. |
+| 평가 시 설명·시연 | 내 기록 화면 및 서비스 기술 문서와 별도 운영 로그의 차이를 설명한다. |
+| 코드·문서 근거 | [service.md:1–4](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/docs/service.md#L1-L4) · [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [store.py:120–147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L120-L147) · [chat.js:279–285](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L279-L285) |
+| 시험 자료 | [test_app.py:124–144](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L124-L144) |
+
+---
+
+##### 3.6 요청·AI·DB 사건 로그와 원인 추적 (EV21)
+
 - [ ] 로그에 “운영 추적에 필요한 사건(요청/AI/DB)”이 남아, 문제 발생 시 원인 추적이 가능하다.
+
+**사전 판정: 충족**
+
+**서술형 설명**
+
+운영 로그(Log)는 서버에서 발생한 사건을 기록한다. 같은 요청 ID로 AI 호출과 DB 저장을 연결하면 어느 처리 단계에서 문제가 발생했는지 구분할 수 있다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["request_received"] --> B["ai_call_start"]
+    B --> C{"AI 결과"}
+    C -->|성공| D["ai_call_success"]
+    C -->|실패| E["ai_call_failure"]
+    E --> J{"자동 대체 허용?"}
+    J -->|예| K["자동 응답"]
+    J -->|아니오| L["오류 응답"]
+    D --> F{"DB 저장 결과"}
+    K --> F
+    F -->|성공| G["db_save_success"]
+    F -->|실패| H["db_save_failure"]
+    G --> I["request_finished"]
+    H --> I
+    L --> I
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | 공통 요청 처리의 Request ID, `event` 함수의 요청·AI·DB·종료 사건 기록. 상담 본문이나 인증 키 자체를 운영 로그로 남기려는 설계가 아니다. |
+| 검증 결과 | 12월 17일 이전 실제 AI 성공·DB 저장·별도 AI 실패 확인. 12월 18일 1.2의 4건에서도 동일 요청 ID의 AI 시작·성공·DB 저장 성공 확인. |
+| 확인 범위·한계 | 기존 25명·50명 동시 부하 조건에서 503 네 건 발생 후 재실행은 성공했으나 원인은 미확정. PR #55 오류 구분은 당시 미배포 후보. |
+| 평가 시 설명·시연 | Railway 로그에서 요청 ID를 일부 가린 뒤 사건을 시간순으로 비교하고 AI 구간과 DB 구간을 구분한다. |
+| 코드·문서 근거 | [app.py:73–88](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L73-L88) · [app.py:124–190](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L124-L190) · [app.py:497–528](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L497-L528) |
+
+---
+
+##### 3.7 협업 산출물과 실제 Git 이력 (EV22)
+
 - [ ] 협업 산출물(문서의 역할/작업 요약)이 Git 이력(커밋/PR)과 크게 모순되지 않는다.
+
+**사전 판정: 부분 충족**
+
+**서술형 설명**
+
+역할 목록만 작성했다고 협업이 증명되는 것은 아니다. 실제 맡은 작업과 변경 파일, 시험 기록, 커밋·PR을 연결해야 누가 무엇을 수행했는지 확인할 수 있다.
+
+**처리 흐름도**
+
+```mermaid
+flowchart LR
+    A["team.json: 역할 정의"] --> B["tasks.json: 작업·증거"]
+    B --> C["progress.md: 진행 기록"]
+    B --> D["Git: 커밋·PR"]
+    C --> E["기여 대조"]
+    D --> E
+```
+
+**구현 및 평가 근거**
+
+| 구분 | 확인 내용 |
+|---|---|
+| 구현 근거 | `harness/team.json`(역할), `harness/tasks.json`(작업·증거), `docs/progress.md`(상태), 실제 Git 이력. PR #43 DB 접근, #45 자동 응답, #48 통합에 대응한다. |
+| 검증 결과 | 논리적 AI 역할·작업 증거와 PR #26, #43, #45, #48 실제 병합 확인. |
+| 확인 범위·한계 | 일부 문서는 이전 개발 시점 상태이며 실제 사람 팀원별 수행 내역과 커밋·PR의 일대일 연결 자료가 부족하다. AI의 논리적 역할을 별개 사람 팀원으로 계산하지 않는다. |
+| 평가 시 설명·시연 | 본인 또는 실제 팀원별 담당 역할과 해당 변경·시험·PR을 사실에 맞게 확인해 설명한다. |
+| 코드·문서 근거 | [team.json](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/harness/team.json) · [tasks.json](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/harness/tasks.json) · [progress.md](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/docs/progress.md) · [PR #26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26) · [#28](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/28) · [#32](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/32) · [#39](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/39) · [#43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43) · [#45](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/45) |
+
+---
+
+**종합 판단:** 서비스 기능 6/7, 소스코드 구조 8/8, 설계 원리 6/7의 사전 판정을 유지한다. 1.2와 3.7은 보완 증거가 확보되기 전까지 부분 충족으로 남긴다. 아래에는 기존의 상세 검증표와 실제 운영 확인 기록을 원래 내용대로 보존한다.
 
 ### 22문항 실제 구현·웹 서비스 검증 (2026-12-18 KST)
 
@@ -347,380 +1069,6 @@ python -W error::ResourceWarning -m unittest discover -s tests -p test_live_tran
 
 이 확인은 2026-12-18 시점의 증거를 기준으로 한다. 위쪽에 보존된 과거 릴리스·진행 기록의 날짜와 이번 최신 배포의 날짜를 혼동하지 않는다. 서비스 코드, Railway 설정, 운영 데이터 및 자동 배포 정책을 변경하지 않았다.
 
-
-#### 문항별 근거 보고서 (평가자 열람용)
-
-이 보고서는 위 OCR 체크리스트 22문항을 **원문·순서·판정 그대로** 해설한다. 평가자가 빠르게 읽을 수 있도록 문항별 평가 목적, 실제 구현 근거, 시험·운영 확인 결과 및 제한, 설명·시연 방법을 구분했다. 코드 링크는 확인한 배포 소스 `a8c29dfa702a566dfc0039d670d653b4fd975807`에 고정한다. 위 검증표는 12월 18일 오전 검증 기록이며 아래 보고서에는 같은 배포의 12:47경까지 읽기 전용으로 추가 확인한 채팅·운영 기록도 포함한다. [배포 대시보드](https://railway.com/project/c18789b4-7e45-434a-9c65-904676872877/service/af40c27f-3ac7-4075-8e75-f6418814a3ea)에서 승인된 범위의 로그를 확인할 수 있다. 전체 회귀 148/148의 근거는 [배포 후보 시험 로그](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/50163116675/job/154691109881)이며, 실제 운영 확인·격리 시험·미배포 개발 후보를 구분한다. 새로운 AI 호출, 운영 데이터 변경, 장애 발생 또는 공식 점수 산정은 이번 문서 작업에서 하지 않았다.
-
-##### EV01. 웹 질문 입력 및 응답 출력
-
-**평가 원문:** 웹 UI에서 질문 입력이 가능하고, 응답이 화면에 출력된다.
-
-**판정: 충족**
-
-**평가 목적.** 사용자가 웹 브라우저에서 별도 터미널 명령 없이 질문을 입력하고 결과를 읽을 수 있어야 한다. 화면의 입력 기능과 서버의 응답 기능이 연결되어야 의미가 있다.
-
-**실제 구현 근거.** 웹 사용자 인터페이스(UI)는 `chat.html`의 질문 입력창과 전송 버튼으로 구성된다. `chat.js`의 전송 이벤트가 질문을 수집해 `POST /api/chat`으로 보내고, 서버가 반환한 대화 데이터를 `showChat`을 통해 화면에 표시한다. 응답 출처에 따라 인공지능 응답 또는 자동 응답을 표시하며 저장한 대화를 다시 읽을 수 있다.
-
-**검증 결과 및 확인 범위.** 격리 브라우저 시험에서 질문 전송, 인공지능 응답/자동 응답 표시, 새로고침 후 기록 유지가 확인되었다. 12월 13일에는 이전 모의 AI 배포의 실제 웹 화면도 확인했다. 12월 18일 최신 배포에서 고객 화면을 직접 조작해 새로 질문을 전송한 증거는 아직 없으므로 그 부분은 EV02와 구분한다.
-
-**평가 시 설명 및 시연.** 시연 시 승인된 고객 계정으로 들어가 질문 입력창·전송 버튼·응답 영역을 순서대로 보여 준다. “화면에서 입력한 질문은 우리 서버로 전송되고, 받은 응답을 자바스크립트가 화면에 표시하는 구조입니다.”라고 설명한다.
-
-**근거 자료:** [chat.html:100–104](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.html#L100-L104) · [chat.js:438–476](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L438-L476) · [chat.js:182–207](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L182-L207)  
-**시험 자료:** [test_ai_fallback_browser.py:56–85](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_ai_fallback_browser.py#L56-L85)
-
-##### EV02. 질문부터 AI 응답까지 전체 흐름
-
-**평가 원문:** 질문 입력 → 서버 처리 → AI API 호출 → 응답 출력 흐름이 끊김 없이 동작한다.
-
-**판정: 부분 충족**
-
-**평가 목적.** 화면, 서버, 외부 인공지능 응용 프로그램 인터페이스(AI API), 응답 출력이 하나의 서비스 흐름으로 정상 연결되는지를 확인하는 항목이다. 서버가 정상 실행 중이라는 사실만으로는 전체 흐름이 통과한 것으로 볼 수 없다.
-
-**실제 구현 근거.** 브라우저가 `POST /api/chat`을 호출하면 서버는 사용자 인증·입력 검증·대화 문맥 조회를 하고 `AsyncProvider`로 AI 제공자에 요청한다. 정상 응답을 사용자별 대화로 저장한 다음 응답과 요청 식별자(Request ID)를 반환한다. 브라우저는 `showChat`으로 결과를 출력한다. 자동 대체 응답은 실제 AI 호출 성공과 구분한다.
-
-**검증 결과 및 확인 범위.** 격리 HTTPS 연동 시험을 통과했다. 12월 17일 이전 배포에서는 실제 AI 성공 및 DB 저장 이벤트를 확인했다. 12월 18일 12:47경까지 최신 배포 `df528d66-932b-490e-b020-35a895789be6`의 Railway 기록을 읽기 전용으로 추가 확인한 결과, 10:38:19, 12:47:07, 12:47:15, 12:47:27(KST)의 `POST /api/chat` HTTP 200 기록 4건과 AI 호출 시작·성공 및 DB 저장 성공이 각각 같은 요청 식별자로 연결된 4건을 확인했다. 다만 해당 로그에는 실제/모의 AI 모드 값이 직접 기록되지 않고, 이번 기록만으로 고객 화면에 실제 인공지능 응답 표시까지 확인했다고 말할 수 없다. 따라서 부분 충족을 유지한다.
-
-**평가 시 설명 및 시연.** 승인된 고객 시험 계정으로 로그인 후 승인 범위 안에서 질문을 한 번 전송한다. 화면의 ‘인공지능 응답’ 표시, 내 대화 기록 및 동일 요청의 AI 성공·DB 저장 로그를 함께 확인하면 부족한 최신 전체 흐름 증거를 보완할 수 있다. 자동 응답만 표시되면 실제 AI 성공으로 판정하지 않는다.
-
-**근거 자료:** [chat.js:438–476](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L438-L476) · [app.py:443–535](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L535) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92)  
-**시험 자료:** [test_live_transport.py:88–136](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_live_transport.py#L88-L136)
-
-##### EV03. 질문과 응답의 데이터베이스 저장
-
-**평가 원문:** 사용자 질문/AI 응답이 DB에 저장된다(최소: 사용자/시간/질문/응답 추적 가능).
-
-**판정: 충족**
-
-**평가 목적.** 대화를 화면에서만 보여 주면 브라우저를 닫거나 서버가 다시 시작할 때 사라질 수 있다. 사용자, 질문, 답변, 작성 시간을 데이터베이스에 기록하여 이후 추적할 수 있어야 한다.
-
-**실제 구현 근거.** 파일 기반 데이터베이스(SQLite)의 `chats` 테이블은 `id`, `user_id`, `created_at`, `question`, `answer`를 저장한다. 서버의 `save_chat`이 대화와 제출 정보 등을 하나의 트랜잭션(Transaction, 작업 단위)으로 저장하며, 저장 완료 후에 성공 응답을 반환한다. `created_at`은 협정 세계시(UTC) 기준으로 기록한다.
-
-**검증 결과 및 확인 범위.** 격리 자동 시험에서 서로 다른 사용자의 대화 저장과 분리, 앱 재시작 후 기록 유지, 시간 값을 확인했다. 최신 배포의 앞서 확인한 4건에도 `db_save_success`가 남아 있다. 이는 저장 함수가 성공했다는 증거이며 이번 보고서 작성을 위해 운영 DB에 직접 SQL을 실행하거나 새 행을 생성한 것은 아니다.
-
-**평가 시 설명 및 시연.** 시연 시 승인된 계정으로 저장된 대화 기록을 열고 작성 시간·질문·답변을 보여 준다. 이어 `chats` 테이블 정의를 제시하며 “사용자 번호와 생성 시각을 함께 저장해 누가 언제 어떤 상담을 했는지 승인된 범위에서 추적할 수 있습니다.”라고 설명한다.
-
-**근거 자료:** [store.py:25–31](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L25-L31) · [store.py:162–177](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L162-L177) · [app.py:513–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L513-L533)  
-**시험 자료:** [test_app.py:124–144](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L124-L144)
-
-##### EV04. 사용자별 대화 기록 조회
-
-**평가 원문:** 사용자 기준으로 대화 로그 조회/추적이 가능하다(내 로그 화면/조회 API/관리자 조회/제공 스크립트 중 1개 이상).
-
-**판정: 충족**
-
-**평가 목적.** 로그인한 사람이 자신의 상담 이력을 다시 찾을 수 있고, 다른 이용자의 개인정보가 섞이지 않아야 한다.
-
-**실제 구현 근거.** `GET /api/me/chats`는 요청자의 세션을 확인하고 인증된 사용자 ID를 얻는다. 데이터 조회 함수 `ChatStore.list_for_user`는 사용자 및 매장 범위 조건을 사용해 본인에게 허용된 기록만 반환한다. 브라우저는 내 기록 영역에 조회 결과를 표시한다. 사용자가 임의의 다른 사용자 ID로 전체 대화를 조회하도록 설계하지 않았다.
-
-**검증 결과 및 확인 범위.** 자동 시험에서 두 사용자의 저장 이력이 분리되고 재시작 이후에도 조회되는 것을 확인했다. 최신 배포에서 12월 18일 12:47:23(KST) `GET /api/me/chats` HTTP 200을 포함해 조회 성공 기록이 관측되었다. 실제 운영 요청의 응답 본문이나 개인정보는 읽거나 공개하지 않았다.
-
-**평가 시 설명 및 시연.** 내 대화 기록 화면과 읽기 API를 보여 주고, “서버가 로그인한 사용자 ID를 기준으로 조건을 적용하기 때문에 다른 사용자의 기록을 조회하지 못하게 합니다.”라고 설명한다. 타인 데이터 분리는 합성 계정 시험 근거로 설명한다.
-
-**근거 자료:** [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [store.py:120–147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L120-L147) · [chat.js:279–285](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L279-L285)  
-**시험 자료:** [test_app.py:124–144](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L124-L144)
-
-##### EV05. AI API 실패 및 시간 초과 대응
-
-**평가 원문:** AI API 실패/타임아웃 상황에서 서비스가 비정상 종료되지 않는다.
-
-**판정: 충족**
-
-**평가 목적.** 외부 AI 서비스는 통신 장애나 응답 지연, 이용 한도 초과가 발생할 수 있다. 하나의 AI 호출이 실패해도 챗봇 서버 전체가 비정상 종료되지 않아야 한다.
-
-**실제 구현 근거.** `provider.py`의 비동기 호출은 실행 시간 제한(Timeout)을 적용하고 HTTP 오류나 잘못된 응답을 `ProviderError`로 변환한다. `app.py`는 오류 종류에 따라 정상적인 HTTP 오류 응답을 반환하거나, 대체 응답 기능이 활성화된 경우 허용된 공개 매장 정보를 이용한 자동 응답으로 전환한다. 인증·입력·DB 오류까지 자동 답변으로 숨기지는 않는다.
-
-**검증 결과 및 확인 범위.** 자동 시험에서 시간 초과, 이용 한도 초과, 잘못된 응답, 제공자 장애 및 이후 정상 요청 복구를 검증했다. 12월 17일 이전 배포의 실제 HTTP 502와 `ai_call_failure`도 확인했다. 이는 장애 발생 기록이며 최신 배포에서 의도적으로 AI 장애를 발생시킨 결과는 아니다.
-
-**평가 시 설명 및 시연.** 평가 시 격리 환경에서 실패 테스트의 결과와 대체 응답을 제시한다. “AI가 응답하지 않더라도 예외 처리가 요청 단위로 작동해 서버 전체가 중단되지 않고, 가능한 경우 자동 안내를 제공합니다.”라고 설명한다. 운영 키를 바꾸거나 실서비스 장애를 강제로 만들지 않는다.
-
-**근거 자료:** [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) · [app.py:475–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L475-L533)  
-**시험 자료:** [test_app.py:146–163](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L146-L163) · [test_ai_fallback.py:63–143](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_ai_fallback.py#L63-L143)
-
-##### EV06. 오류 안내 및 상태 코드
-
-**평가 원문:** 오류 발생 시 사용자에게 오류 안내(메시지/상태코드 등)가 제공된다.
-
-**판정: 충족**
-
-**평가 목적.** 이용자가 오류의 원인을 알아야 다시 로그인하거나 입력을 수정할 수 있고, 운영자는 문제 발생 구간을 찾을 수 있다.
-
-**실제 구현 근거.** 서버는 `detail` 오류 코드와 `request_id`를 포함하는 공통 오류 응답으로 처리한다. 대표 예시는 비인증 HTTP 401, 권한 부족 403, 입력 오류 422, 제공자 장애 502, DB 장애 503, 시간 초과 504이다. 브라우저는 이를 읽기 쉬운 사용자 안내로 바꾸며 응답 출처도 구분한다. 대체 가능한 AI 오류는 활성화된 정책에 따라 자동 응답이 될 수 있다.
-
-**검증 결과 및 확인 범위.** 이전 격리 브라우저 시험에서 시간 초과 안내와 자동 응답 라벨을 확인했다. 12월 18일 초기 웹 검증에서 로그인 전 세션 API 401, 12월 17일 이전 배포에서 채팅 502를 확인했다. 별도 [PR #55](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/55)에서는 실제 임시 SQLite 잠금·제약조건·세션 오류 재현 4건과 기존 관련 회귀 40건이 자체 시험에 통과했지만 아직 미병합 후보이므로 배포 완료 증거는 아니다.
-
-**평가 시 설명 및 시연.** 빈 입력, 미로그인 보호 주소 등 안전한 사례를 설명하고, 서버의 오류 코드→화면 안내→요청 ID 순으로 연결한다. 실제 외부 AI 장애나 운영 DB 잠금을 새로 일으키지 않고 기존 시험과 로그로 증명한다.
-
-**근거 자료:** [app.py:124–190](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L124-L190) · [app.py:475–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L475-L533) · [chat.js:108–153](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L108-L153)  
-**시험 자료:** [test_browser.py:110–149](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_browser.py#L110-L149) · [test_ai_fallback_browser.py:56–85](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_ai_fallback_browser.py#L56-L85)
-
-##### EV07. 사용자 입력 검증
-
-**평가 원문:** 사용자 입력 검증(빈 입력/길이 제한 등) 로직이 최소 1개 이상 존재한다.
-
-**판정: 충족**
-
-**평가 목적.** 빈 문자열이나 지나치게 긴 질문을 바로 AI에 전달하면 자원을 낭비하고 일관성 없는 동작이 생길 수 있다. 화면과 서버 모두 유효한 입력만 받도록 제한해야 한다.
-
-**실제 구현 근거.** `chat.html` 입력 필드에 필수 입력과 최대 길이를 설정한다. 서버의 Pydantic 요청 모델 `Question`은 질문을 1~2,000자로 제한하며 정의하지 않은 추가 입력 필드도 거부한다. `chat` 처리 함수는 공백을 제거한 후 내용이 없는 경우 `INVALID_INPUT`과 HTTP 422를 반환한다.
-
-**검증 결과 및 확인 범위.** 격리 API 시험에서 빈 문자열, 공백만 있는 질문, 2,001자 입력, 허용하지 않은 필드가 거부되고 AI 제공자 호출이 발생하지 않는 것을 확인했다. 이번 문서 작성 과정에 운영 서비스로 비정상 요청을 추가 전송하지 않았다.
-
-**평가 시 설명 및 시연.** 시험 코드를 열어 정상 입력과 잘못된 입력의 기대 결과를 비교한다. “브라우저 검사는 편의를 위한 첫 단계이고, 서버 검사는 브라우저를 우회한 요청도 검사하는 마지막 방어 단계입니다.”라고 설명한다.
-
-**근거 자료:** [app.py:59–64](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L59-L64) · [app.py:443–475](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L475) · [chat.html:100–104](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.html#L100-L104)  
-**시험 자료:** [test_app.py:89–109](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L89-L109)
-
-##### EV08. FastAPI 역할별 소스코드 구조
-
-**평가 원문:** FastAPI 프로젝트 구조가 역할 단위로 구분되어 있다(예: router/api, service, model/schema 등).
-
-**판정: 충족**
-
-**평가 목적.** 웹 서버, 인증, AI 통신, 데이터베이스 코드를 책임에 따라 나누었는지 확인한다. 한 파일에 모든 SQL과 통신·비밀번호 처리를 섞으면 이해와 유지보수가 어려워진다.
-
-**실제 구현 근거.** 백엔드 FastAPI 앱은 `app.py`가 생성하고 기능별 경로를 등록한다. `auth.py`는 비밀번호 해시·세션 확인, `provider.py`는 AI API 통신, `store.py`와 `repositories.py`는 SQLite 저장·조회와 데이터 접근을 담당한다. 매장·회원·업무·관리 화면 기능은 해당 모듈을 등록하는 구조다.
-
-**검증 결과 및 확인 범위.** 배포 고정 커밋에서 파일별 책임과 실제 호출 연결을 확인했다. 배포 소스와 같은 트리에서 148개 회귀 시험이 통과했다. 다만 주요 인증·채팅 라우트는 아직 `app.py`에 같이 정의되어 있어 모든 라우터를 별도 파일로 완전히 분리했다고 말하지 않는다. 추가 모듈 분리 [PR #51](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/51)은 개발 후보로 구분한다.
-
-**평가 시 설명 및 시연.** 소스 트리에서 `app.py`, `auth.py`, `provider.py`, `store.py`, `repositories.py`를 열고 각 파일의 역할을 한 문장씩 설명한다. “사용자 요청 처리와 데이터 접근·외부 AI 통신의 책임을 나눠 변경 영향을 줄였습니다.”라고 말한다.
-
-**근거 자료:** [app.py:91–120](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L91-L120) · [app.py:537–541](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L537-L541) · [auth.py:12–81](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/auth.py#L12-L81) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) · [store.py:120–147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L120-L147) · [repositories.py:8–51](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/repositories.py#L8-L51)
-
-##### EV09. 목적에 따른 API 라우트 분리
-
-**평가 원문:** API 라우트가 목적에 맞게 분리되어 있다(예: auth, chat, logs 등).
-
-**판정: 충족**
-
-**평가 목적.** API 라우트(Route)는 요청을 받아 어떤 기능을 수행할지 결정하는 서버 주소와 처리 함수의 연결이다. 기능별 요청 경로가 목적을 분명히 드러내야 한다.
-
-**실제 구현 근거.** 로그인·회원 등록은 `/api/auth/...`, 대화 처리 요청은 `POST /api/chat`, 내 대화 조회는 `GET /api/me/chats` 등 목적에 따라 구분된다. 관리자·회원·매장 업무는 관련 등록 함수에 의해 연결된다. 주요 인증·대화 경로가 같은 파일에 있어도 주소와 처리 책임은 구분되어 있다.
-
-**검증 결과 및 확인 범위.** 격리 API 목록 시험에서 실제 등록된 라우트와 목록의 일치 및 계약을 확인했다. 12월 18일 09:52:42(KST) 실제 관리자 API 목록은 HTTP 200으로 열렸으며 36개 작업, 32개 주소, 6개 범주가 표시되었다. 이 수치는 해당 관리자 목록에서 관측한 범위이며 전체 프레임워크 내부 경로 수와 혼동하지 않는다.
-
-**평가 시 설명 및 시연.** 관리자 권한으로 API 목록을 보여 주고 인증, 채팅, 대화 기록의 예시 주소를 각각 설명한다. “URL의 목적을 구별하고 HTTP 메서드로 수행하려는 작업을 명확히 합니다.”라고 답변한다.
-
-**근거 자료:** [app.py:262–336](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L262-L336) · [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [app.py:443–535](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L535) · [app.py:537–541](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L537-L541)  
-**시험 자료:** [test_api_catalog.py:23–58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_api_catalog.py#L23-L58)
-
-##### EV10. 요청·응답 데이터 형식의 일관성
-
-**평가 원문:** 요청/응답 스키마를 사용하거나, 입력/출력 형식을 일관되게 관리한다.
-
-**판정: 충족**
-
-**평가 목적.** 요청과 응답이 일정한 데이터 형식을 사용하면 클라이언트와 서버가 어떤 값을 주고받는지 예측할 수 있고, 오류도 같은 방법으로 대응할 수 있다.
-
-**실제 구현 근거.** 요청 모델 `Question`은 질문과 선택적인 제출 ID·매장 ID 등에 자료형과 조건을 선언한다. 서버는 Pydantic을 이용해 요청을 검증하며 질문 저장 성공 시 `answer`, `chat_id`, `chat`, `request_id` 등의 일관된 응답을 반환한다. 오류 응답 역시 `detail`, `request_id` 구조를 사용한다.
-
-**검증 결과 및 확인 범위.** 입력 유효성 시험에서 잘못된 요청이 거부되고 정상 요청이 처리되는 것을 확인했다. API 목록 시험에서 등록 경로와 계약도 확인했다. 모든 응답 형식이 독립된 Pydantic 응답 모델로 선언되어 있는 것은 아니며, 구현된 입력 모델과 공통 응답 형식을 근거로 평가한다.
-
-**평가 시 설명 및 시연.** 가상의 질문 요청 JSON 예시와 서버가 반환하는 성공·오류 필드 이름을 설명한다. “정해진 스키마를 사용하면 클라이언트와 서버의 계약(Contract)이 명확해져 입력 오류와 응답 처리 혼선을 줄일 수 있습니다.”라고 답변한다.
-
-**근거 자료:** [app.py:59–64](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L59-L64) · [app.py:73–88](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L73-L88) · [app.py:513–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L513-L533)  
-**시험 자료:** [test_app.py:89–109](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L89-L109) · [test_api_catalog.py:23–58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_api_catalog.py#L23-L58)
-
-##### EV11. 인증 처리 로직 분리 및 재사용
-
-**평가 원문:** 인증 처리 로직이 코드 상에서 분리/재사용 가능하게 구성되어 있다(예: dependency, middleware 등).
-
-**판정: 충족**
-
-**평가 목적.** 같은 인증 로직을 여러 기능에 각각 복사하면 보안 기준이 서로 달라지기 쉽다. 공통 인증 기능을 재사용하여 일관되게 접근을 제한하는 것이 목적이다.
-
-**실제 구현 근거.** `auth.py`의 `Auth`는 비밀번호 검증, 세션 발급·만료, 사용자 확인을 담당한다. `browser_sessions.py`는 브라우저 쿠키 세션 처리 기능을 제공하고, `app.py`의 공통 요청 처리(미들웨어, Middleware)는 세션과 요청 추적을 연결한다. 보호 API는 공통 사용자 확인 함수를 통해 인증을 수행한다.
-
-**검증 결과 및 확인 범위.** 격리 자동 시험에서 인증 정보가 없는 호출을 거부하고 세션별 만료·폐기를 검증했다. 12월 18일 초기 실제 웹 확인에서도 로그인 전 세션 요청이 401, 인증 로그인 요청이 200이었다. 인증 기능을 공유하는 실제 코드와 실행 결과가 모두 근거다.
-
-**평가 시 설명 및 시연.** 로그인 절차와 보호 API에서 공통 인증 기능을 호출하는 코드를 함께 보여 준다. “인증을 분리했기 때문에 각 API가 서로 다른 비밀번호 인증 로직을 갖지 않고 같은 기준으로 검증합니다.”라고 설명한다.
-
-**근거 자료:** [auth.py:12–81](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/auth.py#L12-L81) · [browser_sessions.py:10–58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/browser_sessions.py#L10-L58) · [app.py:124–190](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L124-L190)  
-**시험 자료:** [test_app.py:89–109](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L89-L109)
-
-##### EV12. 데이터베이스 접근 로직 분리
-
-**평가 원문:** DB 접근 로직이 라우터에 과도하게 섞이지 않고 분리되어 있다(모델/CRUD/리포지토리 등 형태 자유).
-
-**판정: 충족**
-
-**평가 목적.** 라우트 함수는 사용자 요청을 처리하고 어떤 업무를 시킬지 조정하는 역할이며, SQL 조회·저장 명령은 가능한 한 데이터 접근 계층에서 관리해야 한다.
-
-**실제 구현 근거.** `repositories.py`에는 공통 조회·수정 함수가 있으며 `store.py`의 `ChatStore`는 대화 저장과 조회를 제공한다. 채팅 라우터는 인증과 문맥·AI 응답 처리 흐름을 담당하고 저장 작업을 호출한다. 데이터 저장의 원자성(Atomicity)을 위해 일부 트랜잭션 시작 및 연결 제어는 업무 처리 계층에 남아 있다.
-
-**검증 결과 및 확인 범위.** PR #43 병합으로 직접 SQL 접근을 데이터 접근 계층으로 분리했다. 격리 시험에서 라우트의 직접 SQL 경계, 트랜잭션 롤백, 사용자·매장 범위, 기존 API 계약을 확인했다. 모든 SQL이 한 파일에만 존재한다는 의미는 아니며 요구사항은 데이터 접근의 과도한 혼합을 방지하는 것이다.
-
-**평가 시 설명 및 시연.** 채팅 라우트의 `save_chat` 호출과 `ChatStore.save`의 실제 저장 부분을 나란히 보여 준다. “라우터가 업무 흐름을 조정하고, 저장소 함수가 데이터를 읽고 써서 수정 범위와 시험 범위를 줄일 수 있습니다.”라고 설명한다.
-
-**근거 자료:** [repositories.py:8–51](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/repositories.py#L8-L51) · [repositories.py:75–249](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/repositories.py#L75-L249) · [store.py:120–147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L120-L147)  
-**시험 자료:** [test_evaluation_repository_boundaries.py:20–44](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_evaluation_repository_boundaries.py#L20-L44) · [test_evaluation_repository_boundaries.py:46–91](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_evaluation_repository_boundaries.py#L46-L91) · [test_evaluation_repository_boundaries.py:92–149](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_evaluation_repository_boundaries.py#L92-L149) · [PR #43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43)
-
-##### EV13. 환경 변수를 이용한 민감정보 보호
-
-**평가 원문:** 민감정보(API 키 등)가 코드에 하드코딩되어 있지 않다(환경 변수 기반).
-
-**판정: 충족**
-
-**평가 목적.** API 인증 키가 소스에 그대로 적혀 있으면 저장소 복제나 소스 공유 시 유출될 수 있다. 실제 인증 정보는 코드와 분리되어야 한다.
-
-**실제 구현 근거.** `settings.py`는 `AI_API_KEY` 등의 환경 변수(Environment Variable)에서 실행 설정을 읽는다. `provider.py`는 서버 내부에서 제공자 요청에 인증 정보를 사용한다. 모의 시험의 `offline-fixture`와 같은 값은 실제 유료 API 키가 아니다. 실행 환경의 비밀값은 공개 소스에 입력하지 않는 구조다.
-
-**검증 결과 및 확인 범위.** 고정 배포 소스의 키 로딩과 서버 내부 사용 경로 및 배포 환경 변수 이름을 확인했다. 실제 키 값 자체를 읽거나 출력하지 않았고, Git의 모든 과거 커밋에 포함된 비밀정보를 전수 검사한 것은 아니다. 현재 코드 구조에 대한 충족 판정이다.
-
-**평가 시 설명 및 시연.** 환경 변수 이름과 로딩 코드를 보여 주되 실제 값은 가린다. “환경마다 다른 비밀값을 주입하고 소스코드에 키를 넣지 않아 배포와 보안 관리를 분리했습니다.”라고 설명한다.
-
-**근거 자료:** [settings.py:12–34](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/settings.py#L12-L34) · [settings.py:72–107](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/settings.py#L72-L107) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92)
-
-##### EV14. 환경 변수 예시와 Git 제외 설정
-
-**평가 원문:** .env 예시 제공 및 .gitignore 적용으로 민감정보가 저장소에 노출되지 않는다.
-
-**판정: 충족**
-
-**평가 목적.** 새로운 개발자가 어떤 설정이 필요한지 알아야 하지만 실제 키가 담긴 파일까지 Git에 등록해서는 안 된다.
-
-**실제 구현 근거.** `.env.example`은 필요한 실행 환경 변수 이름과 예시를 제공하는 설정 안내 파일이다. `.gitignore`는 실제 환경 파일 등 버전 관리에서 제외할 경로를 지정한다. 예시 파일은 공개할 수 있지만 실제 키·암호를 넣는 환경 파일은 저장소에 추적되도록 하지 않는다.
-
-**검증 결과 및 확인 범위.** 고정 배포 커밋에서 `.env.example`과 `.gitignore`가 존재하고 실제 `.env` 추적 파일이 없는 것을 확인했다. Git 제외 설정은 아직 추적되지 않은 파일의 추가를 방지하는 규칙이며 이미 커밋된 비밀을 자동 삭제하는 기능은 아니다. 전체 과거 이력 비밀 검사까지 완료했다고 주장하지 않는다.
-
-**평가 시 설명 및 시연.** 저장소의 두 파일을 열어 설정 이름과 제외 규칙을 보여 준다. “예시는 공유하고 실제 환경 파일은 Git에 올리지 않도록 분리합니다.”라고 설명하며 실제 `.env` 내용은 공개하지 않는다.
-
-**근거 자료:** [.env.example:1–22](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/.env.example#L1-L22) · [.gitignore:1–7](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/.gitignore#L1-L7)
-
-##### EV15. 브랜치 및 PR 병합 이력
-
-**평가 원문:** PR 기반 머지 기록이 존재하고, 작업 브랜치 흐름이 확인된다.
-
-**판정: 충족**
-
-**평가 목적.** 한 번에 기본 브랜치(main)를 직접 수정하는 것보다 작업 브랜치에서 변경을 관리하고 검토를 거쳐 병합하는 흐름이 확인되어야 한다.
-
-**실제 구현 근거.** 작업 브랜치에서 코드를 작성한 뒤 병합 요청(Pull Request, PR)에 변경 내용과 시험 결과를 기록했다. 실제 병합 요청으로 초기 제품 병합 #26, 데이터 접근 개선 #43, 자동 대체 응답 #45 및 최신 제품과 기본 브랜치 통합 #48이 존재한다.
-
-**검증 결과 및 확인 범위.** GitHub의 실제 병합 기록을 확인했다. #45 병합 소스 `a8c29dfa...`가 확인 당시 Railway 배포 커밋과 일치했고, #48은 제품과 기존 main 문서를 통합하여 `4edc6fa9...`에 병합되었다. 미병합 개선 후보를 완료된 제품 이력으로 계산하지 않는다.
-
-**평가 시 설명 및 시연.** GitHub의 PR #43 또는 #45에서 변경 파일, 검증 결과, 병합 이력과 커밋을 직접 열어 보여 준다. “기능 브랜치 → PR 검토 → 병합 → 승인된 배포의 순서로 변경 이력을 추적할 수 있습니다.”라고 설명한다.
-
-**근거 자료:** [PR #26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26) · [#43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43) · [#45](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/45)
-
-##### EV16. REST 방식의 API 설계
-
-**평가 원문:** REST 관점에서 API가 목적에 맞는 엔드포인트/메서드로 설계되어 있다(일관성/예측 가능성).
-
-**판정: 충족**
-
-**평가 목적.** 자원 중심 웹 API 설계 방식(REST)은 서버 주소와 HTTP 메서드의 의미를 함께 사용해 읽기와 변경을 구분하고 예측 가능한 인터페이스를 만드는 방식이다.
-
-**실제 구현 근거.** 이 서비스는 `GET /api/me/chats`로 내 대화 기록을 읽고, `POST /api/chat`으로 새 질문을 처리하여 응답과 기록을 생성한다. 회원 등록·로그인도 목적에 맞는 POST 경로로 분리한다. REST의 자원 접근 의미와 함께 인증처럼 명령 성격이 있는 API도 목적을 구분하여 설계했다.
-
-**검증 결과 및 확인 범위.** 격리 API 목록 및 실제 등록 계약 시험을 확인했다. 12월 18일 관리자 API 목록 200, 대화 기록 조회 200 및 채팅 처리 200이 운영 기록에 남아 있다. 모든 엔드포인트가 엄격한 자원명 중심의 REST만 사용한다고 과장하지 않는다.
-
-**평가 시 설명 및 시연.** 두 경로를 비교해 “GET은 기록을 읽고, POST는 질문을 전달해 새로운 상담 결과를 생성하는 데 사용했습니다.”라고 설명한다. 관리자 API 목록에서 메서드와 주소를 확인할 수 있다.
-
-**근거 자료:** [app.py:262–336](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L262-L336) · [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [app.py:443–535](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L535) · [api_catalog.py:232–331](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/api_catalog.py#L232-L331)  
-**시험 자료:** [test_api_catalog.py:23–58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_api_catalog.py#L23-L58)
-
-##### EV17. 인증·인가와 비로그인 접근 제한
-
-**평가 원문:** 인증/인가가 “왜 필요한지”가 서비스 흐름에 반영되어 있다(비로그인 접근 제한 근거가 동작으로 확인).
-
-**판정: 충족**
-
-**평가 목적.** 인증(Authentication)은 사용자가 누구인지 확인하는 과정이며, 인가(Authorization)는 그 사용자가 해당 기능이나 데이터에 접근할 권한이 있는지를 확인하는 과정이다.
-
-**실제 구현 근거.** 서버는 세션으로 요청자를 인증하고 인증되지 않은 접근을 제한한다. 대화 기록 조회와 채팅 처리에서 사용자 확인 후 사용자·매장 범위를 적용하며, 역할별 기능은 승인 상태와 권한을 확인한다. 화면에서 메뉴를 가리는 것에만 의존하지 않고 서버에서 검사한다.
-
-**검증 결과 및 확인 범위.** 시험에서 비로그인 보호 API의 401 반환과 사용자별 대화 분리를 검증했다. 12월 18일 실제 사이트에서 로그인 전에 세션 API가 401, 인증된 최고관리자의 API 목록은 200이었다. 실제 타인 대화 내용을 열어 보거나 고객 권한의 최신 전체 시연을 한 것은 아니다.
-
-**평가 시 설명 및 시연.** 로그인 전 보호 기능 접근이 거부되는 상황과 로그인 후 승인된 기능의 접근을 안전하게 시연한다. “인증은 신원을 확인하고, 인가는 그 신원에 허용된 데이터와 기능만 열어 주기 때문에 개인정보와 업무 권한을 보호합니다.”라고 설명한다.
-
-**근거 자료:** [auth.py:61–74](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/auth.py#L61-L74) · [app.py:124–190](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L124-L190) · [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [app.py:443–475](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L443-L475)  
-**시험 자료:** [test_app.py:89–109](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L89-L109) · [test_app.py:124–144](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L124-L144)
-
-##### EV18. 서버 측 AI API 호출 및 키 보호
-
-**평가 원문:** AI API 호출이 서버에서 수행되어 클라이언트에 키가 노출되지 않는다.
-
-**판정: 충족**
-
-**평가 목적.** 브라우저에서 AI 제공자를 직접 호출하면서 인증 키를 넣으면 이용자가 개발자 도구에서 키를 확인할 수 있다. 외부 AI 비밀값은 서버가 관리해야 한다.
-
-**실제 구현 근거.** 브라우저는 자체 챗봇 API만 요청한다. `app.py`가 서버 내부 AI 제공자 클라이언트를 구성하고 `provider.py`의 `AsyncProvider`가 서버에서 인증 헤더를 붙여 외부 AI API와 통신한다. 응답에는 상담 결과와 필요한 식별 정보만 반환하도록 구현되어 있다.
-
-**검증 결과 및 확인 범위.** 격리 외부 통신 모의 시험에서 서버 측 인증 헤더 사용과 응답 처리 계약을 확인했다. 브라우저 코드와 서버 통신 경로를 대조했다. 실제 API 키의 값을 공개하거나 고객의 브라우저에서 비밀값을 새로 수집한 것은 아니며 최신 실제 AI 전체 시연 판정은 EV02와 구분한다.
-
-**평가 시 설명 및 시연.** 브라우저 요청 코드와 서버 `AsyncProvider` 코드를 비교해 “클라이언트는 질문을 우리 서버에 보내며 외부 AI의 인증 키는 서버 통신에만 사용됩니다.”라고 설명한다. 키 내용은 절대 화면에 표시하지 않는다.
-
-**근거 자료:** [chat.js:30–64](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L30-L64) · [app.py:91–120](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L91-L120) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92)  
-**시험 자료:** [test_app.py:268–293](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L268-L293)
-
-##### EV19. AI 호출 실패·지연 대응 정책
-
-**평가 원문:** AI 호출 실패/지연을 고려한 정책이 코드/동작으로 확인된다(타임아웃, 예외 처리, 사용자 안내).
-
-**판정: 충족**
-
-**평가 목적.** AI가 느리거나 실패할 것을 예상해 얼마나 기다리고, 어떤 오류는 대체 안내를 제공하며, 언제 사용자가 오류를 알아야 하는지 명시한 근거를 평가한다.
-
-**실제 구현 근거.** 실행 설정에는 AI 응답 시간 제한이 있으며, `provider.py`는 시간 초과·429 호출 제한·외부 통신 오류 등을 구분한다. 대체 정책이 활성화되면 허용된 상황에서 공개 매장 사실을 이용해 자동 안내하고, 대체하지 않는 오류에는 상태 코드와 메시지를 반환한다. 유료 AI 호출 한도를 유지하며 실패한 제공자 요청을 무조건 자동 재호출하지 않는다.
-
-**검증 결과 및 확인 범위.** 격리 시험에서 실패·시간 초과·키 누락·한도 제한·후속 복구와 호출 횟수 제한을 확인했다. 실제 이전 배포의 502 장애 기록도 있다. 최신 운영 설정 변경 또는 의도적인 장애 시험은 하지 않았다. 정상 AI 응답과 자동 대체 안내는 서로 다른 결과다.
-
-**평가 시 설명 및 시연.** 오류 종류→예외 변환→대체 정책 판단→응답 표시의 흐름을 설명한다. “무한 대기를 막기 위해 시간 제한을 두고, 실패 시 사용자 안내와 안전한 대체 응답을 제공하며 비용을 발생시키는 반복 호출은 하지 않습니다.”라고 답변한다.
-
-**근거 자료:** [settings.py:43–69](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/settings.py#L43-L69) · [provider.py:57–92](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/provider.py#L57-L92) · [app.py:475–533](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L475-L533) · [chat.js:108–153](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L108-L153)  
-**시험 자료:** [test_ai_fallback.py:63–143](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_ai_fallback.py#L63-L143) · [test_live_guard.py:53–97](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_live_guard.py#L53-L97)
-
-##### EV20. 대화 기록 저장 목적과 활용
-
-**평가 원문:** 대화 로그를 왜 저장하는지(추적/운영/개선) 목적이 문서 또는 기능(로그 조회/확인 절차)로 이어진다.
-
-**판정: 충족**
-
-**평가 목적.** 대화 기록은 단순 저장 목적뿐 아니라 이용자가 이전 상담을 다시 확인하고, 운영자가 적절한 권한과 범위 안에서 문제를 확인할 수 있도록 필요하다.
-
-**실제 구현 근거.** `docs/service.md`에는 사용자 대화 및 운영 추적 목적이 기록되어 있다. `chats`에 질문·답변·시각·사용자 식별 정보를 저장하고, `GET /api/me/chats` 및 내 기록 화면을 통해 사용자가 재조회할 수 있다. 서비스 동작 실패를 찾는 요청 사건 로그는 저장된 상담 본문과 구분한다.
-
-**검증 결과 및 확인 범위.** 격리 시험에서 대화 이력 저장·재시작·사용자 분리를 확인했다. 12월 17일 및 12월 18일 운영 환경의 내 대화 조회 API 200 기록이 있다. 본문을 무제한으로 수집하거나 운영자가 모든 사용자 원문을 볼 수 있다는 증거는 아니며 개인정보와 조회 권한을 구분한다.
-
-**평가 시 설명 및 시연.** 내 기록 화면과 `docs/service.md`의 목적을 연결한 뒤 “사용자 문의가 해결되었는지 기록을 통해 확인할 수 있고, 운영 문제는 별도 요청 사건 로그를 사용해 추적합니다.”라고 설명한다.
-
-**근거 자료:** [service.md:1–4](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/docs/service.md#L1-L4) · [app.py:398–406](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L398-L406) · [store.py:120–147](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/store.py#L120-L147) · [chat.js:279–285](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/frontend/chat.js#L279-L285)  
-**시험 자료:** [test_app.py:124–144](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/tests/test_app.py#L124-L144)
-
-##### EV21. 요청·AI·DB 운영 기록과 원인 추적
-
-**평가 원문:** 로그에 “운영 추적에 필요한 사건(요청/AI/DB)”이 남아, 문제 발생 시 원인 추적이 가능하다.
-
-**판정: 충족**
-
-**평가 목적.** 서비스에 문제가 생겼을 때 요청을 받았는지, AI 단계에서 실패했는지, DB 저장이 완료되었는지를 구분할 수 있는 운영 로그가 있어야 원인을 찾을 수 있다.
-
-**실제 구현 근거.** 공통 요청 처리에서 요청 식별자(Request ID)를 부여하고 `event` 함수가 구조화된 기록을 남긴다. 대표 사건은 `request_received`, `ai_call_start`, `ai_call_success`/`ai_call_failure`, `db_save_success`/`db_save_failure`, `request_finished`이다. 질문·답변 원문이나 키를 운영 로그에 기록하는 기능으로 설계한 것이 아니다.
-
-**검증 결과 및 확인 범위.** 12월 17일 이전 배포에서 AI 성공·DB 저장 및 별도 AI 실패 사건을 확인했다. 12월 18일 최신 배포에서도 (EV02에 기재한 4건) 동일 요청 ID의 AI 시작→성공→DB 저장 성공 연결을 확인했다. 25명·50명 동시 조건의 이전 부하 시험에서 HTTP 503 4건이 발생했으나 재실행은 성공했고 정확한 원인은 미확정이다. PR #55의 DB 오류 코드·잠금 종류 구분은 아직 운영 배포 전 후보이다.
-
-**평가 시 설명 및 시연.** Railway 로그에서 실제 요청 식별자의 일부만 가림 처리해 사건 순서를 보여 준다. “AI 성공 로그가 없으면 AI 구간을, AI 성공 후 DB 저장 실패가 있으면 데이터 저장 구간을 의심할 수 있습니다. 같은 요청 ID로 연결하기 때문에 여러 요청을 구분할 수 있습니다.”라고 설명한다.
-
-**근거 자료:** [app.py:73–88](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L73-L88) · [app.py:124–190](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L124-L190) · [app.py:497–528](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/src/backend/chatbot/app.py#L497-L528)
-
-##### EV22. 협업 산출물과 실제 Git 이력
-
-**평가 원문:** 협업 산출물(문서의 역할/작업 요약)이 Git 이력(커밋/PR)과 크게 모순되지 않는다.
-
-**판정: 부분 충족**
-
-**평가 목적.** 협업 기록이 단순 역할 명칭 목록에 그치지 않고 실제 수행한 코드 수정, 시험과 Git 커밋·PR에 연결되어야 한다.
-
-**실제 구현 근거.** `harness/team.json`은 전문 역할과 책임을 정의하고 `harness/tasks.json`은 작업별 담당과 증거를 연결하며 `docs/progress.md`는 진행 상태를 기록한다. GitHub PR #26, #43, #45, #48 등의 실제 변경·검증 이력과 주요 기능 개발 내용은 대응한다.
-
-**검증 결과 및 확인 범위.** 논리적 AI 역할과 작업 증거, 실제 병합 이력은 확인되었다. 그러나 일부 진행 문서는 이전 개발 시점의 상태를 포함하고 있으며, 실제 사람 팀원별 수행 내역과 커밋/PR을 일대일로 연결한 확인 자료가 부족하다. 독립 Codex Cloud 실행과 단일 AI의 논리적 역할을 별개의 사람 팀원으로 계산하지 않는다. 부분 충족을 유지한다.
-
-**평가 시 설명 및 시연.** 실제 팀원 또는 본인의 역할을 확인 후 해당 PR·커밋·시험 증거에 연결한다. 예: PR #43은 DB 접근 분리, #45는 AI 대체 응답, #48은 기본 브랜치 통합을 증명하지만 특정 사람이 이를 모두 독립적으로 수행했다는 증거는 아니다. 개인별 실제 기여·직접 설명·시연 여부는 확인된 사실만 평가자에게 제출한다.
-
-**근거 자료:** [team.json](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/harness/team.json) · [tasks.json](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/harness/tasks.json) · [progress.md](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/docs/progress.md) · [PR #26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26) · [#28](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/28) · [#32](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/32) · [#39](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/39) · [#43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43) · [#45](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/45)
-
-**보고서 결론:** 서비스 기능 및 동작 6/7, 소스코드 구조 및 구현 8/8, 설계 원리 및 기술 이해도 6/7로 20/22 충족, 2/22 부분 충족의 사전 판정을 유지한다. 남은 부분은 EV02 고객 화면의 최신 실제 AI 전체 시연 증거와 EV22 실제 팀원별 기여 연결 증거이다. 공식 평가 및 학습자 직접 수행은 별도 판정이다.
 
 ## 17. 트러블슈팅
 화면의 요청 ID로 서버 이벤트를 조회한다. API 429/타임아웃, 네트워크 단절, DB 오류, 인증·쿠키, 중복 요청을 [서비스 기술 문서](docs/service.md) 및 위 22문항 검증표의 실제 관측/격리 시험과 구분하여 확인한다.
