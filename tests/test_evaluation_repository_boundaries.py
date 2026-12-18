@@ -13,7 +13,8 @@ from chatbot.store import ChatStore, connect, initialize
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "src/backend/chatbot"
-ROUTE_MODULES = ("app", "business", "admin_overview", "shops", "membership")
+ROUTE_MODULES = ("app", "auth_routes", "admin_routes", "chat_routes", "web_routes",
+                 "business", "admin_overview", "shops", "membership")
 
 
 class EvaluationRepositoryTests(unittest.TestCase):
@@ -135,6 +136,73 @@ class EvaluationRepositoryTests(unittest.TestCase):
         def tracked(root):
             raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
             return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+        # A later, expressly approved app-only split compares against the actual
+        # latest main, while CI separately reruns this historical check on 4edc6fa.
+        split_ref = os.environ.get("B71_APP_SPLIT_BASE")
+        if split_ref:
+            baseline = Path(split_ref).resolve()
+            self.assertEqual(
+                subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=baseline, text=True).strip(),
+                "f709c71c116b62ff433cd3de404eb01074a282c8",
+            )
+            modules = (
+                "app_lifespan", "http_support", "http_middleware", "schemas",
+                "web_routes", "auth_routes", "admin_routes", "chat_routes",
+            )
+            backend = "src/backend/chatbot/"
+            added = {backend + name + ".py" for name in modules} | {
+                "harness/records/B71-APP-SPLIT-MAIN-20261218.md",
+            }
+            edited = {
+                backend + "app.py", "README.md",
+                "tests/test_evaluation_repository_boundaries.py",
+                ".github/workflows/b71-kp-acceptance.yml",
+                "harness/tasks.json", "harness/validate.cjs",
+            }
+            previous, current = tracked(baseline), tracked(ROOT)
+            self.assertEqual(current, previous | added)
+            self.assertTrue(edited <= previous)
+            for path in sorted(previous - edited):
+                with self.subTest(protected=path):
+                    self.assertEqual((ROOT / path).read_bytes(), (baseline / path).read_bytes())
+            # Keep the 22 evaluation items and their historical evidence intact.
+            original_readme = (baseline / "README.md").read_text(encoding="utf-8")
+            candidate_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+            for start, end in (
+                ("## 13. 장별 따라하기", "## 14. 실행 화면 및 시연"),
+                ("### OCR 평가 체크리스트", "## 17. 트러블슈팅"),
+            ):
+                self.assertIn(original_readme[original_readme.index(start):original_readme.index(end)],
+                              candidate_readme)
+            # Preserve every existing function/class body, decorator and signature.
+            def definitions(tree):
+                return {node.name: ast.dump(node, include_attributes=False)
+                        for node in ast.walk(tree)
+                        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+            old_app = ast.parse((baseline / (backend + "app.py")).read_text(encoding="utf-8"))
+            expected_defs = definitions(old_app)
+            expected_defs.pop("create_app")
+            moved = {}
+            for module in modules:
+                moved.update(definitions(ast.parse((BACKEND / (module + ".py")).read_text(encoding="utf-8"))))
+            self.assertEqual(len(expected_defs), 46)
+            for name, body in expected_defs.items():
+                with self.subTest(moved_definition=name):
+                    self.assertEqual(moved.get(name), body)
+            self.assertLessEqual(len((BACKEND / "app.py").read_text().splitlines()), 80)
+            self.assertEqual(contract(ROOT), contract(baseline))
+            def registrations(root):
+                code = ("import json; from pathlib import Path; from chatbot.app import create_app; "
+                        "from chatbot.settings import Settings; "
+                        "a=create_app(Settings(Path('unused.db'))); "
+                        "print(json.dumps([(r.path, sorted(r.methods or []), r.name, "
+                        "getattr(r,'include_in_schema',None)) for r in a.routes]))")
+                return json.loads(subprocess.check_output([sys.executable, "-c", code], cwd=root, text=True))
+            current_routes = registrations(ROOT)
+            self.assertEqual(len(current_routes), 54)
+            self.assertEqual(current_routes, registrations(baseline))
+            self.assertEqual(len(contract(ROOT)["paths"]), 35)
+            return
         # The expressly approved main integration may restore only the exact
         # main document/asset paths; check both immutable input trees, not just
         # a relaxed allowlist. Product-only PRs retain the original contract.

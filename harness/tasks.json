@@ -61,7 +61,16 @@
     ".env.example",
     "tests/test_ai_fallback.py",
     "tests/test_ai_fallback_browser.py",
-    "harness/records/B71-AUTO-RESPONSE-20261218.md"
+    "harness/records/B71-AUTO-RESPONSE-20261218.md",
+    "src/backend/chatbot/app_lifespan.py",
+    "src/backend/chatbot/http_support.py",
+    "src/backend/chatbot/http_middleware.py",
+    "src/backend/chatbot/schemas.py",
+    "src/backend/chatbot/web_routes.py",
+    "src/backend/chatbot/auth_routes.py",
+    "src/backend/chatbot/admin_routes.py",
+    "src/backend/chatbot/chat_routes.py",
+    "harness/records/B71-APP-SPLIT-MAIN-20261218.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -578,6 +587,40 @@
       "handoff_ready": false,
       "evidence": [
         "harness/records/B71-AUTO-RESPONSE-20261218.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-APP-SPLIT-MAIN",
+      "title": "최신 main app.py 역할별 모듈 분리",
+      "owner": "A05",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        "src/backend/chatbot/app.py",
+        "src/backend/chatbot/app_lifespan.py",
+        "src/backend/chatbot/http_support.py",
+        "src/backend/chatbot/http_middleware.py",
+        "src/backend/chatbot/schemas.py",
+        "src/backend/chatbot/web_routes.py",
+        "src/backend/chatbot/auth_routes.py",
+        "src/backend/chatbot/admin_routes.py",
+        "src/backend/chatbot/chat_routes.py",
+        "README.md",
+        "tests/test_evaluation_repository_boundaries.py",
+        ".github/workflows/b71-kp-acceptance.yml",
+        "harness/tasks.json",
+        "harness/validate.cjs",
+        "harness/records/B71-APP-SPLIT-MAIN-20261218.md"
+      ],
+      "execution_id": "chatgpt-b71-app-split-main-20261218",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "harness/records/B71-APP-SPLIT-MAIN-20261218.md"
       ],
       "review": null
     }

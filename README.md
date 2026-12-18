@@ -54,6 +54,39 @@ Python 3.12·FastAPI가 HTTP를 처리하고 SQLite가 계정·대화를 보관�
 
 [승인 디자인 원본](docs/design/README.md) · [공식 평가 및 근거](docs/evaluation/EVALUATION_GUIDE.md).
 
+### 백엔드 역할별 파일 분리 — 평가 2.1·2.2 근거
+
+기존 main의 `app.py`는 542줄(27,885바이트, 줄 끝 포함)이었으며, 역할별 8개 모듈로 분리하여 53줄(2,255바이트)로 줄였다. `create_app`은 앱 생성과 경로 등록만 조정한다. 46개 기존 함수·클래스의 본문·인자·데코레이터를 그대로 이동했고 프런트엔드·DB 스키마·기존 API는 수정하지 않았다.
+
+| 파일 | 역할 |
+|---|---|
+| [app.py](src/backend/chatbot/app.py) | 앱 생성 및 모듈 연결 |
+| [app_lifespan.py](src/backend/chatbot/app_lifespan.py) | 시작·종료, DB 초기화·백업, AI 클라이언트 |
+| [http_support.py](src/backend/chatbot/http_support.py) | 요청 식별자, 공통 오류 응답, 로그 |
+| [http_middleware.py](src/backend/chatbot/http_middleware.py) | 세션·위조 요청 방어(CSRF)·보안 헤더·예외 처리 |
+| [schemas.py](src/backend/chatbot/schemas.py) | 요청 데이터 형식·입력 조건 |
+| [web_routes.py](src/backend/chatbot/web_routes.py) | 화면 파일 및 서비스 상태 |
+| [auth_routes.py](src/backend/chatbot/auth_routes.py) | 가입·로그인·세션·프로필 |
+| [admin_routes.py](src/backend/chatbot/admin_routes.py) | 관리자 승인·AI 사용 한도 |
+| [chat_routes.py](src/backend/chatbot/chat_routes.py) | 사용자 기록·AI 호출·예외·저장 |
+
+```mermaid
+flowchart TD
+    A["app.py: create_app"] --> B["app_lifespan.py"]
+    A --> C["http_middleware.py"]
+    A --> D["web_routes.py"]
+    A --> E["auth_routes.py"]
+    A --> F["admin_routes.py"]
+    A --> G["chat_routes.py"]
+    C --> H["http_support.py"]
+    E --> I["schemas.py"]
+    F --> I
+    G --> I
+    G --> J["provider.py / store.py"]
+```
+
+[분할 검증 기록](harness/records/B71-APP-SPLIT-MAIN-20261218.md) · [API·코드 보호 시험](tests/test_evaluation_repository_boundaries.py). 아래 22문항 보고서의 근거는 2026-12-18 Railway에서 확인한 기존 배포 소스에 고정된 역사 기록이며, 이 분할은 별도의 main 소스 개선이다. 운영 서비스 재배포는 이번 범위가 아니다.
+
 ## 11. 개발환경
 Python 3.12로 확인했다. FastAPI 등 고정한 직접 의존성은 [requirements.txt](requirements.txt)에 있다.
 
