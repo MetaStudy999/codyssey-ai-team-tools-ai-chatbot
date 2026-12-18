@@ -52,7 +52,16 @@
     "harness/records/B71-EV22-20261217.md",
     "harness/tasks.json",
     "harness/validate.cjs",
-    "harness/validate.test.cjs"
+    "harness/validate.test.cjs",
+    "src/backend/chatbot/provider.py",
+    "src/backend/chatbot/settings.py",
+    "src/frontend/chat.js",
+    "src/frontend/chat.css",
+    "src/frontend/chat.html",
+    ".env.example",
+    "tests/test_ai_fallback.py",
+    "tests/test_ai_fallback_browser.py",
+    "harness/records/B71-AUTO-RESPONSE-20261218.md"
   ],
   "cloud_dispatch": "NOT_DISPATCHED",
   "runtime": "NOT_VERIFIED",
@@ -537,6 +546,38 @@
       "evidence": [
         "harness/records/B71-EV22-20261217.md",
         "docs/evaluation/b71-22-item-readiness-20261217.md"
+      ],
+      "review": null
+    },
+    {
+      "id": "B71-AUTO-RESPONSE-20261218",
+      "title": "실제 인공지능 응답과 자동 대체 응답 표시",
+      "owner": "A06",
+      "kind": "development",
+      "executor": "CHATGPT",
+      "reviewer": "A09",
+      "depends_on": [],
+      "state": "REVIEW",
+      "write_paths": [
+        "src/backend/chatbot/app.py",
+        "src/backend/chatbot/provider.py",
+        "src/backend/chatbot/settings.py",
+        "src/frontend/chat.js",
+        "src/frontend/chat.css",
+        "src/frontend/chat.html",
+        ".env.example",
+        "tests/test_ai_fallback.py",
+        "tests/test_ai_fallback_browser.py",
+        "tests/test_evaluation_repository_boundaries.py",
+        "harness/tasks.json",
+        "harness/validate.cjs",
+        "harness/records/B71-AUTO-RESPONSE-20261218.md"
+      ],
+      "execution_id": "chatgpt-b71-auto-response-20261218",
+      "cloud_task_id": null,
+      "handoff_ready": false,
+      "evidence": [
+        "harness/records/B71-AUTO-RESPONSE-20261218.md"
       ],
       "review": null
     }

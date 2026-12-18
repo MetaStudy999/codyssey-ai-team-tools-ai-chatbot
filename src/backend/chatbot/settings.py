@@ -25,6 +25,13 @@ class Settings:
     demo_mode: bool = False
     browser_idle_seconds: int = 1800
     browser_absolute_seconds: int = 28800
+    fallback_enabled: bool = False
+
+    @property
+    def key_ready(self):
+        """Validate only key format, not remote authentication or available quota."""
+        return bool(self.key and self.key.isascii() and self.key.isprintable()
+                    and not any(char.isspace() for char in self.key))
 
     def __post_init__(self):
         if self.membership_enabled and not self.admin_managed:
@@ -58,8 +65,7 @@ class Settings:
                     or "?" in self.endpoint or "#" in self.endpoint
                     or any(char.isspace() or not char.isprintable() for char in self.endpoint)):
                 raise ValueError(message)
-            if (not self.model.strip() or not self.key or not self.key.isascii()
-                    or not self.key.isprintable() or any(char.isspace() for char in self.key)):
+            if not self.model.strip() or (not self.key_ready and not self.fallback_enabled):
                 raise ValueError("AI_MODEL and AI_API_KEY are required in live mode")
 
     @classmethod
@@ -97,4 +103,5 @@ class Settings:
             endpoint=config.get("AI_API_URL") or "",
             model=config.get("AI_MODEL") or "",
             key=config.get("AI_API_KEY") or "",
+            fallback_enabled=config.get("AI_FALLBACK_ENABLED") == "YES",
         )

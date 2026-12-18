@@ -121,6 +121,16 @@ class EvaluationRepositoryTests(unittest.TestCase):
             "src/backend/chatbot/repositories.py",
             "src/backend/chatbot/shops.py",
             "tests/test_evaluation_repository_boundaries.py",
+            # Explicit 2026-12-18 response-fallback scope; all other pinned files stay protected.
+            "src/backend/chatbot/provider.py",
+            "src/backend/chatbot/settings.py",
+            "src/frontend/chat.js",
+            "src/frontend/chat.css",
+            "src/frontend/chat.html",
+            ".env.example",
+            "tests/test_ai_fallback.py",
+            "tests/test_ai_fallback_browser.py",
+            "harness/records/B71-AUTO-RESPONSE-20261218.md",
         }
         def tracked(root):
             raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
