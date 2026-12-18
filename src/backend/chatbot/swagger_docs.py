@@ -20,7 +20,7 @@ INIT = """SwaggerUIBundle({
     dom_id: "#swagger-ui",
     deepLinking: true,
     filter: true,
-    docExpansion: "none",
+    docExpansion: "list",
     validatorUrl: null,
     persistAuthorization: false,
     supportedSubmitMethods: ["get"],

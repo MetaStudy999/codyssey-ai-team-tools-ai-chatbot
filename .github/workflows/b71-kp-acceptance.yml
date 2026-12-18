@@ -63,6 +63,11 @@ jobs:
           /tmp/b71-kp/bin/pip install -r requirements.txt playwright==1.58.0
           /tmp/b71-kp/bin/pip check
           /tmp/b71-kp/bin/python -m playwright install --with-deps chromium
+      - name: Swagger focused smoke (before full regression)
+        if: github.head_ref == 'feat/b71-swagger-20261218'
+        env:
+          AI_MODE: mock
+        run: /tmp/b71-kp/bin/python -m unittest discover -s tests -p test_swagger_ui.py -v
       - name: Preserve historical integrated-main boundary verification
         if: github.head_ref == 'refactor/b71-app-split-main-20261218'
         working-directory: historical-main-integration-reference
