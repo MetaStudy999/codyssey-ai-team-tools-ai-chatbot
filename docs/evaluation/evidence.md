@@ -1,5 +1,7 @@
 # B7-1 문항별 근거 및 확인 범위
 
+> **2026-12-18 최신 진입점:** [22문항 실제 구현·웹 서비스 검증](../../README.md#22문항-실제-구현웹-서비스-검증-2026-12-18-kst) · [제품 답변·재현](product-review.md) · [이전 제품 22문항 대응](b71-22-item-readiness-20261217.md) · [외부 검증](external-verification.md). 아래 main 문서의 12/13 당시 근거·답변 상태를 보존한다. [통합 전 제품 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/docs/evaluation/evidence.md).
+
 기존 수집 계획에 최신 코드·시험 근거를 연결했다. 날짜·환경·커밋·코드 위치·명령·입력·기대/실제 출력·로그 경로 기록; 변경 영향 시 STALE.
 
 [공식 평가](criteria.md) · [추적표](traceability.md) · [평가 현장 안내](EVALUATION_GUIDE.md). 실제 구현 기준의 답변 준비 자료이며 공식 평가와 독립 검증은 별도다.

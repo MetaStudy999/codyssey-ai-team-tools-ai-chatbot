@@ -1,0 +1,26 @@
+name: B7-1 store access offline verification
+on:
+  pull_request:
+    branches:
+      - mission/b7-1-dev-20261212-01
+    paths:
+      - 'chatbot/**'
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/b71-store-access.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: docker build -t b71-store:offline .
+      - name: Role, store, existing API, and budget regression (no network)
+        run: |
+          for pattern in test_store_access.py test_account_admin.py test_app.py test_live_guard.py test_live_transport.py; do
+            docker run --rm --network none --mount "type=bind,src=$PWD/tests,dst=/app/tests,readonly" b71-store:offline python -m unittest discover -s tests -p "$pattern" -v || exit 1
+          done

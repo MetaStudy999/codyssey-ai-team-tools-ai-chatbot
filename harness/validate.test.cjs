@@ -18,6 +18,8 @@ function cases(){
  ["pending independent check",null,(t,l)=>{p1(l).handoff_ready=true;p2(l).state="READY";}],
  ["unverified dependent work","PREREQUISITE",(t,l)=>{p1(l).handoff_ready=false;p2(l).state="READY";}],
  ["cycle","CYCLE",(t,l)=>p0(l).depends_on=["B71-P02"]],
+ ["EV22 arbitrary frontend path denied","PATH_SCOPE",(t,l)=>l.approved_write_paths.push("src/frontend/chat.js")],
+ ["EV22 official criteria immutable","PATH_SCOPE",(t,l)=>l.approved_write_paths.push("docs/evaluation/criteria.md")],
  ["protected original","PATH_SCOPE",(t,l)=>l.approved_write_paths.push("docs/design/customer-screen-approved.webp")],
  ["path traversal","PATH_SCOPE",(t,l)=>p1(l).write_paths.push("chatbot/../AGENTS.md")],
  ["unapproved path","PATH_SCOPE",(t,l)=>p1(l).write_paths.push("chatbot/extra.py")],

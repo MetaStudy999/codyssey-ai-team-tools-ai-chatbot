@@ -1,0 +1,25 @@
+{
+  "customer_display_name_saved": true,
+  "saved_mock_chat_id": 21,
+  "test_store_id": 2,
+  "shared_chat_visible_to_owner": true,
+  "membership_audit_events": 4,
+  "ai_mode": "mock",
+  "actual_ai_attempts": 9,
+  "new_users_with_root": 4,
+  "preexisting_users_preserved": 7,
+  "total_users": 11,
+  "total_stores": 2,
+  "live_roles": {
+    "customer": "#2563eb",
+    "store_owner": "#15803d",
+    "system_admin": "#7c3aed",
+    "super_admin": "#c2410c"
+  },
+  "cloud_browser_width": 1363,
+  "cloud_browser_overflow": false,
+  "cloud_browser_four_role_login": "PASS",
+  "cloud_browser_pending_to_approved_refresh": "PASS",
+  "cloud_browser_self_profile_edit": "PASS",
+  "mobile_layout": "prior isolated Chromium tests at widths 320/375/768/1440; not emulated in cloud browser"
+}

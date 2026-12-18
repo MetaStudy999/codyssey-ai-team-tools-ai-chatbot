@@ -1,5 +1,7 @@
 # B7-1 실전 평가 현장 안내
 
+> **2026-12-18 최신 진입점:** [22문항 실제 구현·웹 서비스 검증](../../README.md#22문항-실제-구현웹-서비스-검증-2026-12-18-kst) · [제품 답변·재현](product-review.md) · [이전 제품 22문항 대응](b71-22-item-readiness-20261217.md) · [외부 검증](external-verification.md). 아래 main 문서의 12/13 당시 근거·답변 상태를 보존한다. [통합 전 제품 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/docs/evaluation/EVALUATION_GUIDE.md).
+
 공식 ID로 검색하여 핵심 답변 → 기술 설명 → 근거 → 재현 → 심화 순으로 확인한다. 실제 근거 없는 항목은 미검증이라고 답한다. 주·하위 질문 47개는 내부 추적 단위이며 공식 배점은 아니다.
 
 [공식 평가](criteria.md) · [추적표](traceability.md) · [평가 현장 안내](EVALUATION_GUIDE.md). 실제 구현 기준의 답변 준비 자료이며 공식 평가와 독립 검증은 별도다.

@@ -1,11 +1,11 @@
-# YAML 1.2; design-time reference index derived from the pinned product source.
+# YAML 1.2; baseline provenance retained; source paths target the KP candidate.
 # No operating data, secrets, execution results or new implementation are stored here.
-schema_version: 1
+schema_version: 2
 project: "B7-1"
 baseline_commit: "c6ea5984cf9f3cf745ee91aeef333926461d3230"
 baseline_branch: "mission/b7-1-dev-20261212-01"
-as_of_kst: "2026-12-15"
-scope: "representative_workflows_static_source_reference"
+as_of_kst: "2026-12-16"
+scope: "representative_workflows_candidate_source_reference"
 verification_status: "NOT_VERIFIED"
 evaluation_index: "docs/evaluation/traceability.md"
 presentation_index: "docs/presentation/README.md"
@@ -15,15 +15,15 @@ flows:
     business_rule: "회원 가입 승인과 AI 사용 승인은 독립하며, 역할별 처리자와 자기 승인 금지 규칙을 보존한다."
     api: ["POST /api/auth/register","POST /api/member-requests/{rid}/decision"]
     source:
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "register"
-      - file: "chatbot/membership.py"
+      - file: "src/backend/chatbot/membership.py"
         symbol: "apply_signup"
-      - file: "chatbot/membership.py"
+      - file: "src/backend/chatbot/membership.py"
         symbol: "can_decide"
-      - file: "chatbot/membership.py"
+      - file: "src/backend/chatbot/membership.py"
         symbol: "decide"
-      - file: "chatbot/membership.py"
+      - file: "src/backend/chatbot/membership.py"
         symbol: "audit"
     tables: ["users","credentials","member_accounts","member_requests","member_audit","stores"]
     test_files: ["tests/test_membership.py","tests/test_membership_browser.py"]
@@ -36,15 +36,15 @@ flows:
     business_rule: "기존 Bearer API와 브라우저 쿠키의 역할을 구분하고, 만료·활동·CSRF·로그아웃 규칙을 보존한다."
     api: ["POST /api/auth/login","GET /api/auth/session","POST /api/auth/session","POST /api/auth/logout"]
     source:
-      - file: "chatbot/auth.py"
+      - file: "src/backend/chatbot/auth.py"
         symbol: "Auth.login"
-      - file: "chatbot/auth.py"
+      - file: "src/backend/chatbot/auth.py"
         symbol: "Auth.require_user"
-      - file: "chatbot/browser_sessions.py"
+      - file: "src/backend/chatbot/browser_sessions.py"
         symbol: "browser_session"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "record_request"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "logout"
     tables: ["users","credentials","sessions","browser_sessions","member_accounts"]
     test_files: ["tests/test_browser_sessions.py","tests/test_app.py","tests/test_workspace_browser.py"]
@@ -57,17 +57,17 @@ flows:
     business_rule: "사용자 인증, 매장 범위 및 공유 동의, 기존 요청 확인, AI 응답 생성, 권한 재확인, 저장을 구분한다."
     api: ["POST /api/chat","GET /api/me/chats"]
     source:
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "chat"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "load_chat"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "save_chat"
-      - file: "chatbot/store.py"
+      - file: "src/backend/chatbot/store.py"
         symbol: "ChatStore.find_submission"
-      - file: "chatbot/store.py"
+      - file: "src/backend/chatbot/store.py"
         symbol: "ChatStore.save"
-      - file: "chatbot/provider.py"
+      - file: "src/backend/chatbot/provider.py"
         symbol: "build_messages"
     tables: ["chats","chat_submissions","store_chat_context","member_accounts","store_catalogs"]
     test_files: ["tests/test_app.py","tests/test_business.py","tests/test_business_browser.py","tests/test_live_guard.py"]
@@ -80,15 +80,15 @@ flows:
     business_rule: "회원의 가입 상태와 별도로 AI 사용 허용 여부와 전체 누적 호출 한도를 확인하며, 실패·타임아웃 시도도 기존 한도 계산에 포함한다."
     api: ["POST /api/admin/users/{target}/approval","POST /api/admin/limit","POST /api/chat"]
     source:
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "approval"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "admin_limit"
-      - file: "chatbot/store.py"
+      - file: "src/backend/chatbot/store.py"
         symbol: "reserve_live_call"
-      - file: "chatbot/store.py"
+      - file: "src/backend/chatbot/store.py"
         symbol: "effective_cap"
-      - file: "chatbot/provider.py"
+      - file: "src/backend/chatbot/provider.py"
         symbol: "AsyncProvider.__call__"
     tables: ["ai_access","ai_admin_limit","live_call_reservations","member_accounts"]
     test_files: ["tests/test_account_admin.py","tests/test_live_guard.py","tests/test_live_transport.py"]
@@ -101,15 +101,15 @@ flows:
     business_rule: "점주는 소유 매장만 관리하고 공개 카탈로그에는 공개 정보만 제공하며 개정 번호로 변경 충돌을 보호한다."
     api: ["GET /api/stores/{sid}/catalog","GET /api/owner/catalog","PUT /api/owner/catalog"]
     source:
-      - file: "chatbot/shops.py"
+      - file: "src/backend/chatbot/shops.py"
         symbol: "shop_for_owner"
-      - file: "chatbot/business.py"
+      - file: "src/backend/chatbot/business.py"
         symbol: "get_catalog"
-      - file: "chatbot/business.py"
+      - file: "src/backend/chatbot/business.py"
         symbol: "public_catalog"
-      - file: "chatbot/business.py"
+      - file: "src/backend/chatbot/business.py"
         symbol: "prompt_context"
-      - file: "chatbot/business.py"
+      - file: "src/backend/chatbot/business.py"
         symbol: "save_catalog"
     tables: ["stores","store_catalogs","member_accounts"]
     test_files: ["tests/test_business.py","tests/test_store_access.py","tests/test_owner_browser.py"]
@@ -122,16 +122,18 @@ flows:
     business_rule: "예약과 주문은 내부 접수이며 고객의 대기 신청 취소 및 점주의 허용 상태 전이, 주문 당시 스냅샷, 요청 키 고유성을 보존한다."
     api: ["POST /api/stores/{sid}/requests","POST /api/me/store-requests/{rid}/cancel","PUT /api/owner/requests/{rid}"]
     source:
-      - file: "chatbot/business.py"
+      - file: "src/backend/chatbot/business.py"
         symbol: "create_request"
-      - file: "chatbot/business.py"
+      - file: "src/backend/chatbot/business.py"
         symbol: "cancel_request"
-      - file: "chatbot/business.py"
+      - file: "src/backend/chatbot/business.py"
         symbol: "transition_request"
-      - file: "chatbot/membership.py"
+      - file: "src/backend/chatbot/business.py"
+        symbol: "can_transition_owner_request"
+      - file: "src/backend/chatbot/membership.py"
         symbol: "ensure_store_access"
     tables: ["store_requests","store_catalogs","stores","member_accounts"]
-    test_files: ["tests/test_business.py","tests/test_business_browser.py"]
+    test_files: ["tests/test_business.py","tests/test_business_browser.py","tests/test_knowledge_improvements.py"]
     knowledge_documents: ["docs/business-integration.md"]
     evaluation_ids: ["B7-1-E21","B7-1-E28","B7-1-E30"]
     proposed_slide_ids: ["S04","S05"]
@@ -141,15 +143,15 @@ flows:
     business_rule: "요청 ID로 오류와 AI 응답·DB 저장을 연결하고, 모의 시험과 실제 AI 호출 결과를 분리한다."
     api: ["POST /api/chat","GET /healthz","GET /readyz"]
     source:
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "event"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "record_request"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "db_error"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "chat"
-      - file: "chatbot/provider.py"
+      - file: "src/backend/chatbot/provider.py"
         symbol: "AsyncProvider.__call__"
     tables: ["chats","live_call_reservations"]
     test_files: ["tests/test_live_transport.py","tests/test_live_guard.py","tests/test_app.py"]
@@ -162,11 +164,11 @@ flows:
     business_rule: "실제 OpenAPI 명세로 API 항목을 구성하며, 열람 권한 및 실제 업무 권한은 구분한다. 명세 등록은 실행 성공을 뜻하지 않는다."
     api: ["GET /api/admin/api-catalog","GET /api/admin/overview"]
     source:
-      - file: "chatbot/api_catalog.py"
+      - file: "src/backend/chatbot/api_catalog.py"
         symbol: "build_catalog"
-      - file: "chatbot/api_catalog.py"
+      - file: "src/backend/chatbot/api_catalog.py"
         symbol: "catalog"
-      - file: "chatbot/admin_overview.py"
+      - file: "src/backend/chatbot/admin_overview.py"
         symbol: "admin_overview"
     tables: ["users","member_accounts","stores","chats","store_requests","live_call_reservations"]
     test_files: ["tests/test_api_catalog.py","tests/test_api_catalog_browser.py","tests/test_admin_overview.py"]
@@ -179,17 +181,17 @@ flows:
     business_rule: "레거시 계정의 역할을 보존하고 회원 기능의 기존 설정을 이어가며, 승인된 보호 절차만 관리자 초기 등록에 사용한다. 공개 최고관리자 가입은 금지한다."
     api: ["POST /api/admin/claim"]
     source:
-      - file: "chatbot/membership.py"
+      - file: "src/backend/chatbot/membership.py"
         symbol: "initialize_members"
-      - file: "chatbot/membership.py"
+      - file: "src/backend/chatbot/membership.py"
         symbol: "enable_members"
-      - file: "chatbot/app.py"
+      - file: "src/backend/chatbot/app.py"
         symbol: "claim"
-      - file: "chatbot/membership_admin.py"
+      - file: "src/backend/chatbot/membership_admin.py"
         symbol: "bootstrap"
-      - file: "chatbot/store.py"
+      - file: "src/backend/chatbot/store.py"
         symbol: "is_admin"
-      - file: "chatbot/store.py"
+      - file: "src/backend/chatbot/store.py"
         symbol: "is_store_owner"
     tables: ["admin_owner","member_settings","member_accounts","users","stores"]
     test_files: ["tests/test_account_admin.py","tests/test_membership.py"]

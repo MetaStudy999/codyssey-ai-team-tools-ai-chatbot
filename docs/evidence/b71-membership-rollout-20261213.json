@@ -1,0 +1,71 @@
+{
+  "deployment_id": "4e39a0ae-d10c-4d85-babb-cea84c51dba1",
+  "deployed_commit": "b8680915ba60f7088e4f118ec80d30630bf046cc",
+  "timestamp": "2026-12-13T08:45:26.261520362Z",
+  "release": "b8680915ba60f7088e4f118ec80d30630bf046cc",
+  "backup": "/app/data/b71-backups/b8680915ba60f7088e4f118ec80d30630bf046cc-a0ed1cdd6d44.sqlite3",
+  "backup_sha256": "4007145a87a8674b999c9ad3c5a2ce1cef50cf70ecf952ba2cd33191feb1c001",
+  "tables": {
+    "admin_owner": {
+      "count": 1,
+      "sha256": "2335c54ffe3749ceafac20eea51040b4fa52beab7682f26d5d1bb75d1878478b"
+    },
+    "ai_access": {
+      "count": 4,
+      "sha256": "a0ce03aa7984f5b355fdb2e8f3a9eab47636f6fa6f5c8aa88ec48490cce68346"
+    },
+    "ai_admin_limit": {
+      "count": 1,
+      "sha256": "01221c64e88cf5b08aa2586f0634ef273ea77e1d4c1ddc4352ce1882f65cf73f"
+    },
+    "chat_submissions": {
+      "count": 20,
+      "sha256": "d431681d417b32289ab0204a3fcf2cbd4765392d7999bea2a6d635018634beec"
+    },
+    "chats": {
+      "count": 20,
+      "sha256": "781476734cbf05c71ce0621d3793e1ec25b723e86346b22b763120f472065a0a"
+    },
+    "credentials": {
+      "count": 7,
+      "sha256": "ba6054f6de1778cb526d350dfe1cf4f666ae617de6695110843f88fcb11ea6dd"
+    },
+    "live_call_reservations": {
+      "count": 9,
+      "sha256": "7e3a4771eed4f156e1977a874a9cbec3bf2e4433d0a52131737d039150ef9670"
+    },
+    "sessions": {
+      "count": 3,
+      "sha256": "5f532bd8a8377bb87b89c7440362b7c0be4a6d81bfe04894e2c93a932c208289"
+    },
+    "store_catalogs": {
+      "count": 1,
+      "sha256": "3ae7dc4a0b15466708d9fc214c6b32d260efd658cf17484509e29810b6996c98"
+    },
+    "store_chat_context": {
+      "count": 2,
+      "sha256": "c8d7b07c7af1fb2ffd3b10554664f6c63159b3cd681aa3bba4b01566b13b7c9f"
+    },
+    "store_requests": {
+      "count": 2,
+      "sha256": "04d67db7fff314d4e9b6450bdf5e08f01d14ca51cc1052ed2d08dcbf4d94f12b"
+    },
+    "stores": {
+      "count": 1,
+      "sha256": "6e14a0a133e7ae510d1aefc7809b96168dc1f148f7c4df291b6509a92db101bc"
+    },
+    "users": {
+      "count": 7,
+      "sha256": "f5ee81fd530201a21eb8c32f0c4e6dfe51b4f5c72eea1adf7542c9e4e536915e"
+    }
+  },
+  "username": "최고관리자",
+  "root_user_id": 8,
+  "existing_rows_preserved": true,
+  "roles": {
+    "customer": 5,
+    "store_owner": 1,
+    "super_admin": 1,
+    "system_admin": 1
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "site": "https://b7-1-chatbot-staging.up.railway.app",
+  "test_users": {
+    "super_admin": {
+      "id": 8,
+      "role": "super_admin",
+      "approved": true
+    },
+    "system_admin": {
+      "id": 9,
+      "role": "system_admin",
+      "approved": true
+    },
+    "store_owner": {
+      "id": 10,
+      "role": "store_owner",
+      "approved": true
+    },
+    "customer": {
+      "id": 11,
+      "role": "customer",
+      "approved": true
+    }
+  },
+  "test_store_id": 2,
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "actor": "super_admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "actor": "system_admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/membership",
+      "status": 200,
+      "actor": "system_admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/overview",
+      "status": 403,
+      "actor": "system_admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "actor": "store_owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/membership",
+      "status": 200,
+      "actor": "store_owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/store",
+      "status": 403,
+      "actor": "store_owner"
+    },
+    {
+      "method": "POST",
+      "path": "/api/member-requests/2/decision",
+      "status": 403,
+      "actor": "super_admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/member-requests/1/decision",
+      "status": 200,
+      "actor": "super_admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "actor": "system_admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/member-requests/2/decision",
+      "status": 200,
+      "actor": "system_admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "actor": "store_owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "actor": "customer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/membership",
+      "status": 200,
+      "actor": "customer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/chats",
+      "status": 403,
+      "actor": "customer"
+    },
+    {
+      "method": "POST",
+      "path": "/api/member-requests/3/decision",
+      "status": 403,
+      "actor": "system_admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/member-requests/3/decision",
+      "status": 200,
+      "actor": "store_owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "actor": "customer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/overview",
+      "status": 403,
+      "actor": "customer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/chats?store_id=1",
+      "status": 403,
+      "actor": "customer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/stores",
+      "status": 200,
+      "actor": "customer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/membership",
+      "status": 200,
+      "actor": "customer"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/members/11",
+      "status": 200,
+      "actor": "store_owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/chats",
+      "status": 403,
+      "actor": "customer"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/members/11",
+      "status": 200,
+      "actor": "store_owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/chats",
+      "status": 200,
+      "actor": "customer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/members/11/audit",
+      "status": 200,
+      "actor": "store_owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/overview",
+      "status": 200,
+      "actor": "system_admin"
+    }
+  ],
+  "audit_events": 3,
+  "ai_attempts_before_and_after": 9,
+  "ai_mode": "mock",
+  "new_users": 3,
+  "new_stores": 1
+}

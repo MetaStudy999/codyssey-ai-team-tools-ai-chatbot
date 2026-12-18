@@ -1,0 +1,85 @@
+name: B7-1 account and admin offline verification
+on:
+  push:
+    branches:
+      - codex/b7-1-account-admin-20261212
+permissions:
+  contents: read
+jobs:
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: docker build -t b71-account:offline .
+      - name: Account, guard, existing API, and isolated probe (no network)
+        run: |
+          for pattern in test_account_admin.py test_live_guard.py test_app.py; do
+            docker run --rm --network none --mount "type=bind,src=$PWD/tests,dst=/app/tests,readonly" b71-account:offline python -m unittest discover -s tests -p "$pattern" -v || exit 1
+          done
+          docker run --rm --network none --mount "type=bind,src=$PWD/scripts/b71_live_probe.py,dst=/app/b71_live_probe.py,readonly" b71-account:offline python /app/b71_live_probe.py
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install browser and app dependencies
+        run: |
+          python3 -m venv /tmp/b71-browser
+          /tmp/b71-browser/bin/pip install -r requirements.txt playwright==1.58.0
+          /tmp/b71-browser/bin/python -m playwright install --with-deps chromium
+      - name: Verify actual registration, profile, admin page and normal user isolation
+        run: |
+          export AI_MODE=mock CHAT_ADMIN_MANAGED=YES CHAT_ADMIN_SETUP_TOKEN=synthetic-browser-fixture-only-token-32chars CHAT_DB_PATH="$RUNNER_TEMP/browser.db"
+          /tmp/b71-browser/bin/python -m uvicorn chatbot.app:create_app --factory --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/readyz && break; sleep 1; done
+          /tmp/b71-browser/bin/python - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page()
+              page.goto("http://127.0.0.1:8000/")
+              page.locator("#register").click()
+              expect(page.locator("#signup")).to_be_visible()
+              page.locator("#signup-name").fill("owner")
+              page.locator("#signup-password").fill("synthetic-owner-password")
+              page.locator("#signup-confirm").fill("synthetic-wrong-password")
+              page.get_by_role("button",name="가입 완료").click()
+              expect(page.locator("#status")).to_contain_text("일치하지")
+              page.locator("#signup-confirm").fill("synthetic-owner-password")
+              page.get_by_role("button",name="가입 완료").click()
+              expect(page.locator("#status")).to_contain_text("사용자 ID: 1")
+              page.locator("#password").fill("synthetic-owner-password")
+              page.locator("#login").click()
+              expect(page.locator("#profile")).to_contain_text("사용자 ID: 1")
+              page.locator("#setup-token").fill("synthetic-browser-fixture-only-token-32chars")
+              page.get_by_role("button",name="관리자 등록",exact=True).click()
+              expect(page.locator("#admin")).to_be_visible()
+              expect(page.locator("#profile")).to_contain_text("관리자")
+              page.locator("#members").get_by_role("button",name="실제 AI 승인").click()
+              expect(page.locator("#profile")).to_contain_text("실제 AI 승인됨")
+              page.locator("#logout").click()
+              expect(page.locator("#admin")).to_be_hidden()
+              page.locator("#name").fill("member")
+              page.locator("#register").click()
+              page.locator("#signup-password").fill("synthetic-member-password")
+              page.locator("#signup-confirm").fill("synthetic-member-password")
+              page.get_by_role("button",name="가입 완료").click()
+              expect(page.locator("#status")).to_contain_text("사용자 ID: 2")
+              page.locator("#password").fill("synthetic-member-password")
+              page.locator("#login").click()
+              expect(page.locator("#profile")).to_contain_text("일반 회원")
+              expect(page.locator("#admin")).to_be_hidden()
+              expect(page.locator("#claim")).to_be_hidden()
+              page.locator("#question").fill("offline mock")
+              page.locator("#send").click()
+              expect(page.locator("#history")).to_contain_text("[모의 AI]")
+              browser.close()
+              print("PASS Chromium registration, confirmation, profile, one-time admin claim, approval, isolation, mock chat")
+          PY

@@ -1,0 +1,87 @@
+{
+  "mode": "isolated ASGI + temporary SQLite + mock AI",
+  "fastapi": "0.141.1",
+  "sqlite": "3.55.0",
+  "levels": [
+    {
+      "concurrent_users": 1,
+      "requests": 7,
+      "elapsed_s": 0.04,
+      "requests_per_s": 174.82,
+      "p50_ms": 3.1,
+      "p95_ms": 22.46,
+      "max_ms": 22.46,
+      "http_statuses": {
+        "POST /api/chat 200": 6,
+        "GET /api/me/chats 200": 1
+      },
+      "chats": 3,
+      "submissions": 3,
+      "integrity": true,
+      "foreign_keys": true,
+      "external_ai_calls": 0,
+      "failures": [],
+      "passed": true
+    },
+    {
+      "concurrent_users": 10,
+      "requests": 70,
+      "elapsed_s": 0.306,
+      "requests_per_s": 228.63,
+      "p50_ms": 12.9,
+      "p95_ms": 217.51,
+      "max_ms": 269.06,
+      "http_statuses": {
+        "POST /api/chat 200": 60,
+        "GET /api/me/chats 200": 10
+      },
+      "chats": 30,
+      "submissions": 30,
+      "integrity": true,
+      "foreign_keys": true,
+      "external_ai_calls": 0,
+      "failures": [],
+      "passed": true
+    },
+    {
+      "concurrent_users": 25,
+      "requests": 175,
+      "elapsed_s": 1.056,
+      "requests_per_s": 165.72,
+      "p50_ms": 10.75,
+      "p95_ms": 614.99,
+      "max_ms": 1014.77,
+      "http_statuses": {
+        "POST /api/chat 200": 150,
+        "GET /api/me/chats 200": 25
+      },
+      "chats": 75,
+      "submissions": 75,
+      "integrity": true,
+      "foreign_keys": true,
+      "external_ai_calls": 0,
+      "failures": [],
+      "passed": true
+    },
+    {
+      "concurrent_users": 50,
+      "requests": 350,
+      "elapsed_s": 1.512,
+      "requests_per_s": 231.53,
+      "p50_ms": 24.92,
+      "p95_ms": 873.93,
+      "max_ms": 1457.89,
+      "http_statuses": {
+        "POST /api/chat 200": 300,
+        "GET /api/me/chats 200": 50
+      },
+      "chats": 150,
+      "submissions": 150,
+      "integrity": true,
+      "foreign_keys": true,
+      "external_ai_calls": 0,
+      "failures": [],
+      "passed": true
+    }
+  ]
+}
