@@ -49,13 +49,19 @@ jobs:
           path: historical-main-integration-reference
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: github.head_ref == 'feat/b71-swagger-20261218'
+        if: github.head_ref == 'feat/b71-swagger-20261218' || github.head_ref == 'refactor/b71-apirouter-20261218'
         with:
           ref: 4175d783d8907c2cf9555f8bfc788de1f5d8f279
           path: swagger-reference
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: github.head_ref == 'refactor/b71-apirouter-20261218'
+        with:
+          ref: 1fd3fb321c0b36cf60a07fa3480635bd7e76a711
+          path: apirouter-reference
+          persist-credentials: false
       - name: Install pinned Swagger assets
-        if: github.head_ref == 'feat/b71-swagger-20261218'
+        if: github.head_ref == 'feat/b71-swagger-20261218' || github.head_ref == 'refactor/b71-apirouter-20261218'
         run: python3 scripts/install_swagger_assets.py src/frontend/swagger-assets
       - name: Install exact product dependencies and browser
         run: |
@@ -64,7 +70,7 @@ jobs:
           /tmp/b71-kp/bin/pip check
           /tmp/b71-kp/bin/python -m playwright install --with-deps chromium
       - name: Swagger focused smoke (before full regression)
-        if: github.head_ref == 'feat/b71-swagger-20261218'
+        if: github.head_ref == 'feat/b71-swagger-20261218' || github.head_ref == 'refactor/b71-apirouter-20261218'
         env:
           AI_MODE: mock
         run: /tmp/b71-kp/bin/python -m unittest discover -s tests -p test_swagger_ui.py -v
@@ -76,6 +82,14 @@ jobs:
           B71_EV22_BASE: ${{ github.workspace }}/ev22-deployed-reference
           B71_MAIN_REFERENCE: ${{ github.workspace }}/main-reference
           B71_PRODUCT_REFERENCE: ${{ github.workspace }}/product-reference
+        run: /tmp/b71-kp/bin/python -m unittest discover -s tests -p test_evaluation_repository_boundaries.py -v
+      - name: Preserve historical Swagger boundary verification
+        if: github.head_ref == 'refactor/b71-apirouter-20261218'
+        working-directory: apirouter-reference
+        env:
+          AI_MODE: mock
+          B71_EV22_BASE: ${{ github.workspace }}/ev22-deployed-reference
+          B71_SWAGGER_BASE: ${{ github.workspace }}/swagger-reference
         run: /tmp/b71-kp/bin/python -m unittest discover -s tests -p test_evaluation_repository_boundaries.py -v
       - name: Bounded isolated load and integrity
         run: |
@@ -90,6 +104,7 @@ jobs:
           B71_MAIN_REFERENCE: ${{ github.base_ref == 'main' && format('{0}/main-reference', github.workspace) || '' }}
           B71_PRODUCT_REFERENCE: ${{ github.base_ref == 'main' && format('{0}/product-reference', github.workspace) || '' }}
           B71_APP_SPLIT_BASE: ${{ github.head_ref == 'refactor/b71-app-split-main-20261218' && format('{0}/app-split-main-reference', github.workspace) || '' }}
+          B71_API_ROUTER_BASE: ${{ github.head_ref == 'refactor/b71-apirouter-20261218' && format('{0}/apirouter-reference', github.workspace) || '' }}
           B71_SWAGGER_BASE: ${{ github.head_ref == 'feat/b71-swagger-20261218' && format('{0}/swagger-reference', github.workspace) || '' }}
         run: |
           set -o pipefail

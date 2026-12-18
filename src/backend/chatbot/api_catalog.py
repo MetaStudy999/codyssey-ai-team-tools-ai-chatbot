@@ -1,7 +1,7 @@
 """Read-only administrator API catalogue derived from the actual OpenAPI schema."""
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
-from fastapi import Header, Request
+from fastapi import APIRouter, Header, Request
 from .auth import Auth
 from .store import connect, is_admin
 
@@ -320,11 +320,15 @@ def build_catalog(app, settings):
             'categories': categories, 'entries': entries, 'openapi_path': app.openapi_url, 'health_paths': ['/healthz', '/readyz']}
 
 
-def register_api_catalog(app, path, settings, session_token, error):
-    @app.get('/api/admin/api-catalog', summary='API 목록·명세 조회')
+def create_api_catalog_router(app, path, settings, session_token, error):
+    """Create this feature's API router."""
+    router = APIRouter()
+    @router.get('/api/admin/api-catalog', summary='API 목록·명세 조회')
     def catalog(request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
             if not settings.admin_managed or not is_admin(db, uid):
                 return error(request, 'ADMIN_FORBIDDEN', 403)
         return build_catalog(app, settings)
+
+    return router

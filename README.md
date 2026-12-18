@@ -4,6 +4,8 @@
 
 **평가자 바로가기:** [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [스웨거 API 문서](https://b7-1-chatbot-staging.up.railway.app/docs) · [22문항 근거 보고서](#ocr-평가-체크리스트-22문항) · [최신 소스코드](src/backend/chatbot/) · [Railway DB 파일 위치](#railway-db-path) · [최신 운영 검증](#latest-railway-verification) · [시험 결과](#4-검증-결과-및-근거) · [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [학습자용 15장 따라하기](docs/README.md)
 
+**라우터 표준화(APIRouter):** 인증·대화·관리·회원·매장·업무·웹·스웨거 등 10개 기능별 라우터 팩토리가 각각 `APIRouter()`를 생성하고 [app.py](src/backend/chatbot/app.py)의 `app.include_router()`로 결합합니다. 기존 주소·HTTP 메서드·응답 형식과 인증/인가·데이터 격리를 그대로 유지하는 내부 구조 변경입니다. 검증 후보이며 병합 및 Railway 배포는 별도 승인 대상입니다.
+
 **스웨거(Swagger UI) 사용:** `/docs`에서 실제 응용 프로그램 인터페이스(API) 명세를 확인하고, `GET` 조회 API를 `Try it out` → `Execute`로 실습합니다. `/openapi.json`은 기계 판독용 명세입니다. 기존 계정으로 로그인한 같은 브라우저에서 접근하거나 해당 API의 Authorization 헤더에 `Bearer <본인 토큰>`을 입력합니다. 기존 서버 권한·세션·CSRF 검사는 유지되며 변경 요청 및 AI 호출은 문서에서 실행하지 않습니다. CDN 없이 같은 서버의 고정 버전 Swagger UI 파일을 사용합니다.
 
 ## 1. 평가 요약

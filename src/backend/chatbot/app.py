@@ -3,21 +3,21 @@
 import httpx
 from fastapi import FastAPI
 
-from .admin_overview import register_admin_overview
-from .admin_routes import register_admin_routes
-from .api_catalog import register_api_catalog
+from .admin_overview import create_admin_overview_router
+from .admin_routes import create_admin_router
+from .api_catalog import create_api_catalog_router
 from .app_lifespan import create_lifespan
-from .auth_routes import register_auth_routes
-from .business import register_business_routes
-from .chat_routes import PROVIDER_STATUS, register_chat_routes
+from .auth_routes import create_auth_router
+from .business import create_business_router
+from .chat_routes import PROVIDER_STATUS, create_chat_router
 from .http_middleware import register_http_handlers
 from .http_support import CSP, LOG, error, event, session_token
-from .membership import register_membership_routes
+from .membership import create_membership_router, register_membership_exception_handlers
 from .schemas import AdminClaim, Approval, Credentials, Limit, Question
 from .settings import Settings
-from .shops import register_shop_routes
-from .web_routes import WEB, register_web_routes
-from .swagger_docs import register_swagger_docs
+from .shops import create_shop_router
+from .web_routes import WEB, create_web_router
+from .swagger_docs import create_swagger_router
 
 # Keep the existing app module's named models, constants and helpers importable.
 __all__ = [
@@ -42,14 +42,15 @@ def create_app(
     app.state.demo_mode = settings.demo_mode
 
     register_http_handlers(app, path, settings)
-    register_web_routes(app, path)
-    register_auth_routes(app, path, settings)
-    register_admin_routes(app, path, settings)
-    register_chat_routes(app, path, settings)
-    register_shop_routes(app, path, settings, session_token, error, event)
-    register_admin_overview(app, path, settings, session_token, error)
-    register_membership_routes(app, path, settings, session_token, error)
-    register_business_routes(app, path, settings, session_token, error, event)
-    register_api_catalog(app, path, settings, session_token, error)
-    register_swagger_docs(app)
+    app.include_router(create_web_router(path))
+    app.include_router(create_auth_router(app, path, settings))
+    app.include_router(create_admin_router(app, path, settings))
+    app.include_router(create_chat_router(app, path, settings))
+    app.include_router(create_shop_router(app, path, settings, session_token, error, event))
+    app.include_router(create_admin_overview_router(path, settings, session_token, error))
+    register_membership_exception_handlers(app, error)
+    app.include_router(create_membership_router(app, path, settings, session_token, error))
+    app.include_router(create_business_router(path, settings, session_token, error, event))
+    app.include_router(create_api_catalog_router(app, path, settings, session_token, error))
+    app.include_router(create_swagger_router())
     return app

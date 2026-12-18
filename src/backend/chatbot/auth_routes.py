@@ -2,7 +2,7 @@
 
 import sqlite3
 
-from fastapi import Header, Request
+from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 
 from . import repositories as repo
@@ -15,9 +15,10 @@ from .shops import shop_for_owner
 from .store import ai_allowed, connect, is_admin
 
 
-def register_auth_routes(app, path, settings):
-    """Register authentication and profile endpoints."""
-    @app.post("/api/auth/register", status_code=201)
+def create_auth_router(app, path, settings):
+    """Create authentication and profile endpoints."""
+    router = APIRouter()
+    @router.post("/api/auth/register", status_code=201)
     def register(body: Signup, request: Request):
         try:
             with connect(path) as db:
@@ -32,7 +33,7 @@ def register_auth_routes(app, path, settings):
             return error(request, "REGISTRATION_CONFLICT", 409)
         return {"user_id": uid}
 
-    @app.post("/api/auth/login")
+    @router.post("/api/auth/login")
     def login(body: Credentials, request: Request):
         if request.headers.get('x-b71-session') == 'cookie':
             if not same_origin(request):
@@ -48,7 +49,7 @@ def register_auth_routes(app, path, settings):
             token = Auth(db, ttl=settings.session_seconds).login(body.name, body.password)
         return {"access_token": token, "token_type": "bearer"}
 
-    @app.get('/api/auth/session', summary='로그인 유지 상태 확인')
+    @router.get('/api/auth/session', summary='로그인 유지 상태 확인')
     def session_status(request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             Auth(db).require_user(session_token(authorization), allow_pending=True)
@@ -58,7 +59,7 @@ def register_auth_routes(app, path, settings):
             return {'authenticated': True, 'token_type': 'bearer', 'idle_expires_at': expires,
                     'absolute_expires_at': expires, 'csrf_token': None}
 
-    @app.post('/api/auth/session', summary='사용자 활동으로 로그인 유지 갱신')
+    @router.post('/api/auth/session', summary='사용자 활동으로 로그인 유지 갱신')
     def renew_session(request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             Auth(db).require_user(session_token(authorization), allow_pending=True)
@@ -66,12 +67,12 @@ def register_auth_routes(app, path, settings):
             return error(request, 'BROWSER_SESSION_REQUIRED', 403)
         return request.state.browser_session
 
-    @app.post("/api/auth/logout", status_code=204)
+    @router.post("/api/auth/logout", status_code=204)
     def logout(authorization: str | None = Header(default=None)):
         with connect(path) as db:
             Auth(db).logout(session_token(authorization))
 
-    @app.get("/api/me")
+    @router.get("/api/me")
     def profile(authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization), allow_pending=True)
@@ -92,3 +93,5 @@ def register_auth_routes(app, path, settings):
                               store_id=member['store_id'], display_name=member['display_name'],
                               membership_enabled=True, setup_available=False)
             return result
+
+    return router

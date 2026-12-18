@@ -4,7 +4,7 @@ import logging
 import sqlite3
 from time import perf_counter
 
-from fastapi import Header, Request
+from fastapi import APIRouter, Header, Request
 from fastapi.concurrency import run_in_threadpool
 
 from .auth import Auth
@@ -20,12 +20,13 @@ PROVIDER_STATUS = {"AI_TIMEOUT": 504, "AI_RATE_LIMIT": 429, "AI_UNAVAILABLE": 50
 
 
 
-def register_chat_routes(app, path, settings):
-    """Register chat routes with a separate active-user guard per app."""
+def create_chat_router(app, path, settings):
+    """Create chat routes with a separate active-user guard per app."""
+    router = APIRouter()
     active_users = set()
 
     # Every history query is scoped to the authenticated user and selected store.
-    @app.get("/api/me/chats")
+    @router.get("/api/me/chats")
     def history(request: Request, store_id: int | None = None, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = Auth(db).require_user(session_token(authorization))
@@ -70,7 +71,7 @@ def register_chat_routes(app, path, settings):
                 ensure_store_access(db, uid, sid)
             return ChatStore(db).save(uid, question, answer, submission_id, store_id=sid)
 
-    @app.post("/api/chat")
+    @router.post("/api/chat")
     async def chat(body: Question, request: Request, authorization: str | None = Header(default=None)):
         token = session_token(authorization)
         uid = await run_in_threadpool(authenticate, token)
@@ -163,3 +164,5 @@ def register_chat_routes(app, path, settings):
             return result
         finally:
             active_users.remove(uid)
+
+    return router

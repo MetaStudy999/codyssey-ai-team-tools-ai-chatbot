@@ -1,7 +1,7 @@
 """Read-only, administrator-only aggregate operational dashboard."""
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Header, Request
+from fastapi import APIRouter, Header, Request
 
 from .auth import Auth
 from . import repositories as repo
@@ -10,8 +10,10 @@ from .store import connect, is_admin, effective_cap
 KST = timezone(timedelta(hours=9))
 
 
-def register_admin_overview(app, path, settings, session_token, error):
-    @app.get("/api/admin/overview")
+def create_admin_overview_router(path, settings, session_token, error):
+    """Create this feature's API router."""
+    router = APIRouter()
+    @router.get("/api/admin/overview")
     def admin_overview(request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             # A consistent read snapshot; no provider calls or changes to operational data.
@@ -40,3 +42,5 @@ def register_admin_overview(app, path, settings, session_token, error):
                           "approved_users": approved, "cost": None},
                 "metric_definition": "Saved question-answer pairs across all accounts, not attempted inquiries.",
             }
+
+    return router

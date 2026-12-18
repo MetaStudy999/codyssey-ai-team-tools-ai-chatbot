@@ -1,7 +1,7 @@
 """Store identity and role boundaries. No live AI or external order actions."""
 from typing import Annotated
 
-from fastapi import Header, Query, Request
+from fastapi import APIRouter, Header, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
 from .auth import Auth
@@ -30,7 +30,9 @@ def public_store(row):
     return {"store_id": row[0], "name": row[1], "description": row[2]}
 
 
-def register_shop_routes(app, path, settings, session_token, error, event):
+def create_shop_router(app, path, settings, session_token, error, event):
+    """Create this feature's API router."""
+    router = APIRouter()
     def user(db, authorization):
         return Auth(db).require_user(session_token(authorization))
 
@@ -42,7 +44,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
             return None
         return shop_for_owner(db, uid)
 
-    @app.get("/api/admin/stores")
+    @router.get("/api/admin/stores")
     def list_stores_admin(request: Request,
                           after: Annotated[int, Query(ge=0, le=9223372036854775807)] = 0,
                           authorization: str | None = Header(default=None)):
@@ -54,7 +56,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
             return {"stores": [{**public_store(r), "owner_user_id": r[3]} for r in rows[:100]],
                     "next_after": rows[99][0] if len(rows) > 100 else None}
 
-    @app.post("/api/admin/stores", status_code=201)
+    @router.post("/api/admin/stores", status_code=201)
     def create_store(body: StoreCreate, request: Request,
                      authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -80,7 +82,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
         return {"store_id": sid, "owner_user_id": target, "name": body.name,
                 "description": body.description}
 
-    @app.get("/api/owner/store")
+    @router.get("/api/owner/store")
     def get_owner_store(request: Request, authorization: str | None = Header(default=None)):
         with connect(path) as db:
             uid = user(db, authorization)
@@ -89,7 +91,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
                 return error(request, "OWNER_FORBIDDEN", 403)
             return public_store(row)
 
-    @app.put("/api/owner/store")
+    @router.put("/api/owner/store")
     def update_owner_store(body: StoreProfile, request: Request,
                            authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -103,7 +105,7 @@ def register_shop_routes(app, path, settings, session_token, error, event):
         event(request, "store_profile_updated", user_id=uid, store_id=sid)
         return {"store_id": sid, "name": body.name, "description": body.description}
 
-    @app.get("/api/stores")
+    @router.get("/api/stores")
     def list_public_stores(after: Annotated[int, Query(ge=0, le=9223372036854775807)] = 0,
                            authorization: str | None = Header(default=None)):
         with connect(path) as db:
@@ -115,3 +117,5 @@ def register_shop_routes(app, path, settings, session_token, error, event):
                 rows = repo.public_stores(db, after)
             return {"stores": [public_store(r) for r in rows[:100]],
                     "next_after": rows[99][0] if len(rows) > 100 else None}
+
+    return router
