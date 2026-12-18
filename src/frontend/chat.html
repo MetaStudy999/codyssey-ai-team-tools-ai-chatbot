@@ -184,7 +184,7 @@
         <header class="system-header">
           <button id="system-nav-toggle" type="button" aria-label="관리 메뉴 열기" aria-controls="system-sidebar" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
           <div class="system-brand"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="8" rx="2"/><rect x="4" y="13" width="16" height="8" rx="2"/><path d="M8 7h.01M8 17h.01m4-10h5m-5 10h5"/></svg><strong>플랫폼 전체</strong><span class="system-badge" id="system-health-badge">확인 전</span></div>
-          <div class="system-session"><span id="system-account">시스템 관리자</span><button type="button" id="system-customer">고객 화면</button><button type="button" id="system-logout">로그아웃</button></div>
+          <div class="system-session"><a href="/api/admin/data-search/page">운영 데이터 검색</a><span id="system-account">시스템 관리자</span><button type="button" id="system-customer">고객 화면</button><button type="button" id="system-logout">로그아웃</button></div>
         </header>
         <div class="system-main">
           <section class="welcome system-welcome">
@@ -200,6 +200,7 @@
             </div>
           </section>
           <div class="system-card system-detail" id="system-members-panel" hidden>      <section id="admin" hidden aria-label="관리자 회원 관리">
+        <p><a href="/api/admin/data-search/page">상황별 운영 데이터 검색</a></p>
         <div class="system-card-heading"><h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="3"/><path d="M3 21v-3a7 7 0 0 1 14 0v3m0-17a3 3 0 0 1 0 6m2 4c2 1 3 3 3 7"/></svg> 회원 관리</h3></div><p class="system-muted">회원별 역할과 실제 AI 사용 승인 상태를 확인합니다.</p>
 
         <button id="admin-refresh" type="button">회원 목록 새로고침</button>
