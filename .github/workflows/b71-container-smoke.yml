@@ -1,0 +1,89 @@
+name: B7-1 container smoke test
+on:
+  push:
+    branches:
+      - codex/b7-1-deployment-prep-20261212
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository == 'MetaStudy999/codyssey-ai-team-tools-ai-chatbot' && github.ref == 'refs/heads/codex/b7-1-deployment-prep-20261212'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout reviewed candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build candidate
+        run: docker build --tag b71-ci:local .
+      - name: Start isolated mock service
+        run: |
+          docker volume create b71-ci-test-data
+          docker run -d --name b71-ci-test --publish 127.0.0.1:18000:8000 --mount type=volume,source=b71-ci-test-data,target=/app/data --env AI_MODE=mock b71-ci:local
+          test "$(docker exec b71-ci-test id -u)" = 10001
+      - name: Verify real HTTP service, account separation, and persistence
+        run: |
+          python3 - <<'PY'
+          import json, secrets, subprocess, time, urllib.request, urllib.error, uuid
+          base = "http://127.0.0.1:18000"
+          def req(path, payload=None, token=None, expected=200):
+              headers = {"Content-Type": "application/json"}
+              if token:
+                  headers["Authorization"] = "Bearer " + token
+              data = None if payload is None else json.dumps(payload).encode()
+              request = urllib.request.Request(base + path, data=data, headers=headers)
+              try:
+                  with urllib.request.urlopen(request, timeout=5) as response:
+                      status, body = response.status, response.read()
+              except urllib.error.HTTPError as error:
+                  status, body = error.code, error.read()
+              assert status == expected, (path, status, expected)
+              return json.loads(body) if body and path != "/" else body
+          def ready():
+              for _ in range(30):
+                  try:
+                      req("/healthz")
+                      req("/readyz")
+                      return
+                  except (OSError, AssertionError):
+                      time.sleep(1)
+              raise RuntimeError("service not ready")
+          def account(name):
+              credentials = {"name": name, "password": secrets.token_urlsafe(24)}
+              req("/api/auth/register", credentials, expected=201)
+              return credentials, req("/api/auth/login", credentials)["access_token"]
+          ready()
+          print("PASS health and readiness")
+          assert req("/")
+          print("PASS web page")
+          req("/api/me/chats", expected=401)
+          print("PASS unauthenticated access rejected")
+          first, token = account("ci_alice")
+          second, other = account("ci_bob")
+          print("PASS register and login")
+          question = "CI first context"
+          result = req("/api/chat", {"question": question, "submission_id": str(uuid.uuid4())}, token)
+          assert question in result["answer"]
+          result = req("/api/chat", {"question": "What was the previous question?", "submission_id": str(uuid.uuid4())}, token)
+          assert question in result["answer"]
+          print("PASS mock AI and context")
+          history = req("/api/me/chats", token=token)
+          assert len(history) == 2 and req("/api/me/chats", token=other) == []
+          print("PASS account isolation")
+          subprocess.run(["docker", "restart", "b71-ci-test"], check=True)
+          ready()
+          token = req("/api/auth/login", first)["access_token"]
+          after = req("/api/me/chats", token=token)
+          assert after == history
+          print("PASS data survives container restart")
+          PY
+      - name: Show container state on failure
+        if: failure()
+        run: docker ps -a --filter name=b71-ci-test
+      - name: Clean up this temporary test
+        if: always()
+        run: |
+          docker rm -f b71-ci-test || true
+          docker volume rm b71-ci-test-data || true

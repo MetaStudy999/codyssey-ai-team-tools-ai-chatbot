@@ -1,0 +1,87 @@
+{
+  "mode": "isolated ASGI + temporary SQLite + mock AI",
+  "fastapi": "0.141.1",
+  "sqlite": "3.55.0",
+  "levels": [
+    {
+      "concurrent_users": 1,
+      "requests": 7,
+      "elapsed_s": 0.036,
+      "requests_per_s": 193.67,
+      "p50_ms": 2.89,
+      "p95_ms": 18.88,
+      "max_ms": 18.88,
+      "http_statuses": {
+        "POST /api/chat 200": 6,
+        "GET /api/me/chats 200": 1
+      },
+      "chats": 3,
+      "submissions": 3,
+      "integrity": true,
+      "foreign_keys": true,
+      "external_ai_calls": 0,
+      "failures": [],
+      "passed": true
+    },
+    {
+      "concurrent_users": 10,
+      "requests": 70,
+      "elapsed_s": 0.307,
+      "requests_per_s": 228.31,
+      "p50_ms": 17.49,
+      "p95_ms": 131.43,
+      "max_ms": 265.7,
+      "http_statuses": {
+        "POST /api/chat 200": 60,
+        "GET /api/me/chats 200": 10
+      },
+      "chats": 30,
+      "submissions": 30,
+      "integrity": true,
+      "foreign_keys": true,
+      "external_ai_calls": 0,
+      "failures": [],
+      "passed": true
+    },
+    {
+      "concurrent_users": 25,
+      "requests": 175,
+      "elapsed_s": 0.848,
+      "requests_per_s": 206.34,
+      "p50_ms": 11.64,
+      "p95_ms": 447.91,
+      "max_ms": 826.82,
+      "http_statuses": {
+        "POST /api/chat 200": 150,
+        "GET /api/me/chats 200": 25
+      },
+      "chats": 75,
+      "submissions": 75,
+      "integrity": true,
+      "foreign_keys": true,
+      "external_ai_calls": 0,
+      "failures": [],
+      "passed": true
+    },
+    {
+      "concurrent_users": 50,
+      "requests": 350,
+      "elapsed_s": 1.675,
+      "requests_per_s": 208.97,
+      "p50_ms": 35.11,
+      "p95_ms": 969.88,
+      "max_ms": 1600.15,
+      "http_statuses": {
+        "POST /api/chat 200": 300,
+        "GET /api/me/chats 200": 50
+      },
+      "chats": 150,
+      "submissions": 150,
+      "integrity": true,
+      "foreign_keys": true,
+      "external_ai_calls": 0,
+      "failures": [],
+      "passed": true
+    }
+  ]
+}

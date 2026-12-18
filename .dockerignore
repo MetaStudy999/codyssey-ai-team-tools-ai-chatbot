@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!requirements.txt
+!src/
+!src/backend/
+!src/backend/chatbot/
+!src/backend/chatbot/*.py
+!src/frontend/
+!src/frontend/*.html
+!src/frontend/*.css
+!src/frontend/*.js

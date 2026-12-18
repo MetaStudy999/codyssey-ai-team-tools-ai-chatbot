@@ -2,7 +2,7 @@
 
 웹 기반 AI 챗봇 서비스 개발 프로젝트 — Linux·웹·DB·AI API를 통합해 로그인한 사용자의 질문에 응답하고 외부에서 접속 가능한 서비스를 개발한다.
 
-> **평가자용 최신 제품 안내 (2026-12-17 KST)**: main은 기획·학습·운영 지침 브랜치이며 실제 제품은 별도 제품 브랜치에 있다. [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [제품 소스](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/mission/b7-1-dev-20261212-01) · [제품 실행/운영 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/mission/b7-1-dev-20261212-01/docs/service.md) · [최신 기준 배포 PR #39](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/39) · [22문항 보완 후보 PR #43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43). 이 페이지의 장별 과거 설계/시험은 최신 운영 성과와 구분한다.
+> **main 통합 기준 (2026-12-18 KST):** 제품 소스와 기존 main 교안·평가·승인 디자인을 함께 관리한다. [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [통합 기준 제품 커밋](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/a8c29dfa702a566dfc0039d670d653b4fd975807) · [서비스 기술 문서](docs/service.md) · [22개 문항 검증 결과](#22문항-실제-구현웹-서비스-검증-2026-12-18-kst). Railway는 기존 제품 브랜치와 배포를 유지하며 이번 통합은 별도 재배포를 포함하지 않는다.
 
 **대상별 바로가기:** [AI 평가·전문가](docs/evaluation/EVALUATION_GUIDE.md) · [입문자](#13-장별-따라하기) · [개발자](#12-빠른-시작) · [디자인 시안](docs/design/README.md) · [발표·포트폴리오](#19-발표-및-포트폴리오) · [AI 운영 지침](AGENTS.md) · [AI 전문팀·통합 하네스](harness/README.md) · [통합 설계·개발 방법론](docs/engineering-design-standard.md) · [지식 탐색·업무 용어](docs/knowledge/README.md) · [단계별 개선 계획](docs/engineering-improvement-plan.md) · [평가·슬라이드·발표 통합 안내](docs/presentation/README.md)
 
@@ -28,7 +28,7 @@
 FastAPI 요청/응답·인증·접근 제어, AI 호출 및 문맥 유지, DB 저장/조회, 예외·로그 추적, PR 기반 팀 협업 및 배포를 설명한다.
 
 ## 05. 구현 현황
-공식 미션·확정 평가 원문 및 15장 목차를 유지한다. 2026-12-17 읽기 확인: 제품 브랜치 SHA 0b4b8f21, Railway 배포 8f22ee0d SUCCESS·1/1 온라인·healthz 및 readyz 정상. [기준 CI](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/49578141507) 137/137 회귀·10/10 워크플로·37/37 하네스·27/27 지침·602/602 격리 mock 부하. 과거 실제 AI 웹 요청·응답 및 저장 성공 로그 확인; 최신 고객 실응답 재시험·실제 사람별 기여 증거는 별도. 신규 22문항 후보 PR #43은 미병합/검증 진행 상태이며 배포된 제품이 아니다.
+공식 미션·확정 평가 원문 및 15장 목차를 유지한다. 제품 기준은 `a8c29dfa702a566dfc0039d670d653b4fd975807` ([PR #45](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/45))이며 회원가입·승인·로그인·역할별 화면, 사용자별 대화 및 SQLite 저장, 실제 AI/자동 대체 응답 표시, 오류·운영 기록을 구현했다. 2026-12-18 확인한 기존 배포와 CI·실제 웹 근거 및 부분 충족 사항은 아래 [22문항 검증표](#22문항-실제-구현웹-서비스-검증-2026-12-18-kst)에 기록했다. 과거 12/17 이력은 [이전 main](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/bef6733a3b5cbe5ca0f01a10d8bbd69b482949dd/README.md)에 보존되어 있다.
 
 [10단계 진행 현황](docs/progress.md)
 
@@ -36,7 +36,7 @@ FastAPI 요청/응답·인증·접근 제어, AI 호출 및 문맥 유지, DB �
 필수: 로그인 사용자 질문/응답 웹 UI, 회원가입·로그인 및 접근 제어, 서버 AI API 호출·문맥 유지, 사용자별 대화 저장/추적, 로그·오류·입력 검증, 외부 접속, PR 및 팀원별 유의미한 커밋 10회 이상, 기술 문서·DB 확인 가이드.
 
 ## 07. 기술 스택
-Python/FastAPI 필수, SQLite 권장. 프론트엔드, AI 제공자/모델, 문맥 구성, 타임아웃 값, 배포 플랫폼은 팀이 설계 후 확정한다. 환경 변수와 .gitignore로 비밀 관리.
+Python 3.12·FastAPI가 HTTP를 처리하고 SQLite가 계정·대화를 보관한다. HTML·CSS·JavaScript 웹 화면과 서버 HTTPX AI 어댑터를 사용한다. 비밀값은 환경 변수로 관리하며 브라우저로 보내지 않는다.
 
 ## 08. 시스템 아키텍처
 **초기 목표 설계 및 현재 제품의 핵심 요청 흐름:**
@@ -47,20 +47,35 @@ Python/FastAPI 필수, SQLite 권장. 프론트엔드, AI 제공자/모델, 문�
 로그인 확인 → 질문 수신·검증 → 이전 대화 구성 → AI 호출(타임아웃/실패 처리) → 응답 표시·DB 저장 → 사용자의 로그 조회. 비인증 요청과 다른 사용자 데이터 접근을 차단한다.
 
 ## 10. 프로젝트 구조
-[미션](docs/mission.md), [확정 평가](docs/evaluation/criteria.md), [추적표](docs/evaluation/traceability.md), [보관 자료](backup/). 애플리케이션 코드·환경 변수 예시·테스트·배포 구성은 [제품 브랜치](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/mission/b7-1-dev-20261212-01)에 있다.
+
+**처음 보는 사람과 AI의 탐색 순서:** [통합 설계 표준](docs/engineering-design-standard.md) → [업무 지식 지도](docs/knowledge/README.md) → [데이터 사전·ERD](docs/knowledge/database.md) → [API·코드·시험 연결](docs/knowledge/traceability.yaml) → [개선 실행 기록](docs/engineering-improvement-execution.md) → [평가·발표 연결](docs/presentation/README.md). 기존 공식 평가 및 15장 교안은 유지한다.
+
+[미션](docs/mission.md), [확정 평가](docs/evaluation/criteria.md), [추적표](docs/evaluation/traceability.md), [보관 자료](backup/). [백엔드](src/backend/chatbot/) · [프런트엔드](src/frontend/), [환경 변수 예시](.env.example), [시험](tests/).
+
+[승인 디자인 원본](docs/design/README.md) · [공식 평가 및 근거](docs/evaluation/EVALUATION_GUIDE.md).
 
 ## 11. 개발환경
-Python 및 FastAPI; SQLite 권장. 실제 버전, AI API 제공자·키 설정, 배포 환경은 승인된 개발 단계에서 확정한다. 비밀을 커밋하거나 브라우저에 노출하지 않는다.
+Python 3.12로 확인했다. FastAPI 등 고정한 직접 의존성은 [requirements.txt](requirements.txt)에 있다.
 
 ## 12. 빠른 시작
-저장소 열기(기존 작업 폴더와 충돌하지 않는 위치에서 실행):
+승인된 실습 환경에서 저장소를 내려받아 루트에서 실행한다. 기본값은 모의 모드이며 운영 데이터나 실제 AI 키를 사용하지 않는다.
 
 ```bash
 git clone https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot.git
 cd codyssey-ai-team-tools-ai-chatbot
+git switch main
 ```
 
-실행은 main이 아니라 제품 브랜치에서 [제품 README 제12절](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/tree/mission/b7-1-dev-20261212-01#12-빠른-시작)을 따른다. 실제 서비스 링크는 상단에 있다.
+```bash
+python3 -m venv .venv-b71
+. .venv-b71/bin/activate
+python -m pip install -r requirements.txt
+CHAT_DB_PATH=data/chatbot-demo.sqlite3 AI_MODE=mock python -m uvicorn chatbot.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+`http://127.0.0.1:8000/`를 열고 테스트 계정을 등록한 뒤 로그인한다. 질문을 보내고 직전 질문의 내용을 다시 물어보면 모의 문맥 응답과 내 대화 기록을 확인할 수 있다. 기본 모의 모드에는 API 키가 필요 없다. `.env` 설정이 필요한 경우 [.env.example](.env.example)과 [환경 설정](docs/service.md#환경-설정)을 참조한다.
+
+사용하는 환경 변수는 `CHAT_DB_PATH`, `CHAT_SESSION_SECONDS`, `AI_MODE`, `AI_API_URL`, `AI_MODEL`, `AI_API_KEY`, `AI_TIMEOUT_SECONDS`다. 환경 변수 값이 `.env` 설정보다 우선한다.
 
 ## 13. 장별 따라하기
 
@@ -206,9 +221,22 @@ cd codyssey-ai-team-tools-ai-chatbot
 **디자인 시안:** [Codyssey AI 챗봇 UI 프로토타입](docs/design/README.md) · [실행형 HTML](docs/design/prototype.html) · [고객용 확정 디자인 원본](docs/design/customer-screen-approved.webp). 현재 시안은 브라우저 내 예시 응답과 데모 로그인만 제공하며 FastAPI·실제 인증·AI API·SQLite·외부 배포와 연결되지 않았다. 디자인 검토 자료이며 실제 기능 구현 또는 미션 인수 증거로 계산하지 않는다.
 
 ## 15. 기능 시험 및 검증
-로그인/비로그인·사용자 격리, 빈 입력·길이, AI 성공/실패/타임아웃, 대화 저장·조회·DB 오류, 로그 이벤트, 배포 외부 접속, 실제 PR/커밋·팀 문서 일치 여부를 시험할 계획이다.
+로그인/비로그인·사용자 격리, 빈 입력·길이, AI 성공/실패/타임아웃, 대화 저장·조회·DB 오류, 로그 이벤트, 배포 외부 접속, 실제 PR/커밋·팀 문서 일치 여부를 시험 대상으로 관리한다.
 
 [요구사항·시험 추적표](docs/evaluation/traceability.md). 시험 계획과 실제 결과를 구분한다. 기준 제품의 실제 자동 시험은 상단 CI에서 확인되며, 새로운 후보의 결과와 구분한다.
+
+
+제품 시험은 저장소 루트에서 수행한다.
+
+```bash
+python -W error::ResourceWarning -m unittest discover -s tests -p test_app.py -v
+python -m pip install 'playwright==1.58.0'
+python -m playwright install --only-shell chromium
+python -W error::ResourceWarning -m unittest discover -s tests -p test_browser.py -v
+python -W error::ResourceWarning -m unittest discover -s tests -p test_live_transport.py -v
+```
+
+브라우저와 HTTPS 전송 시험은 로컬 루프백 소켓을 사용한다. HTTPS 시험은 OpenSSL 명령으로 임시 인증서를 생성한다. 모든 시험은 임시 DB와 모의 AI를 사용한다. [실행 결과](docs/progress.md#mission-next-20261212-02) · [평가 추적표](docs/evaluation/traceability.md).
 
 ## 16. 평가 준비
 [공식 평가 원문](docs/evaluation/criteria.md) · [요구사항 및 평가 추적표](docs/evaluation/traceability.md) · [미션 요구사항](docs/mission.md)
@@ -320,7 +348,7 @@ cd codyssey-ai-team-tools-ai-chatbot
 이 확인은 2026-12-18 시점의 증거를 기준으로 한다. 위쪽에 보존된 과거 릴리스·진행 기록의 날짜와 이번 최신 배포의 날짜를 혼동하지 않는다. 서비스 코드, Railway 설정, 운영 데이터 및 자동 배포 정책을 변경하지 않았다.
 
 ## 17. 트러블슈팅
-API 429/타임아웃, 네트워크 단절, DB 오류, 인증·쿠키, 로그 추적, 재시도/중복 요청을 평가 범위에서 확인한다. 실제 장애 기록은 미확보.
+화면의 요청 ID로 서버 이벤트를 조회한다. API 429/타임아웃, 네트워크 단절, DB 오류, 인증·쿠키, 중복 요청을 [서비스 기술 문서](docs/service.md) 및 위 22문항 검증표의 실제 관측/격리 시험과 구분하여 확인한다.
 
 ## 18. 한계 및 확장 방향
 캐시, 다국어, 접근성, 스케일 아웃, 다른 AI 제공자, LLM 품질 측정 등은 공식 평가 질문에 답할 사항이다. 실제 구현과 신규 확장 대안을 구분하고 향후 추가 검증의 한계를 설명한다.
@@ -331,6 +359,6 @@ AI 풀스택 서비스 개발·운영 역량: 실제 서비스 URL, 사용자별
 [평가·슬라이드·발표 통합 안내](docs/presentation/README.md)에서 47개 평가 ID와 슬라이드·대본·시연·근거·포트폴리오를 연결한다. 기존 제품 브랜치의 초기 발표 원고와 main의 12월 13일 발표 원고가 있으나 최신 제품과 증거를 대조해야 한다. 최종 PPTX/PDF 제작·렌더링, 학습자 실제 리허설 및 공식 평가는 미확인이다. 공개 시 실제 개인 기여·AI 협업·검증 증거 및 교육 자료 재배포 권한을 구분해 기록한다.
 
 ## 20. 개발 이력 및 참고 자료
-공식 미션과 사용자 확정 평가 원문 및 17장 목차를 보존했다. 사람 팀원과 AI 역할을 구분하며 실제 기여·커밋·배포는 별도 확인한다.
+공식 미션과 사용자 확정 평가 원문, 현행 15장 목차 및 이전 목차 원본을 보존했다. 사람 팀원과 AI 역할을 구분하며 실제 기여·커밋·배포는 별도 확인한다.
 
 [Git 이력](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commits/main/) · [원본 백업](backup/) · [이전 목차 원본(참고)](backup/README.md) · [공통 운영 지침](AGENTS.md). 기술 선택 기록·라이선스·사용자 직접 수행 기록은 확인 후 반영한다.

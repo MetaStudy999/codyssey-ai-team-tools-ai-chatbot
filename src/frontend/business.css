@@ -1,0 +1,64 @@
+/* Business operations use existing role layouts and colors. */
+.business-list{list-style:none;padding:0;margin:10px 0;display:grid;gap:7px}
+.business-list li{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;background:#f8fbff;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}
+.business-list li span{flex:1 1 180px;min-width:0}.business-list li button{font-size:.76rem;padding:6px 9px}
+.business-form,#customer-business-panel form{display:grid;gap:8px;margin:12px 0;max-width:680px}
+.business-form label,#customer-business-panel label{font-size:.85rem}.business-form button[type=submit],#customer-business-panel form button{background:var(--blue);color:white;justify-self:start}
+.business-consent{display:flex;gap:8px;align-items:flex-start;color:var(--muted);font-size:.78rem;line-height:1.5}
+.business-consent input{width:auto;flex:none;margin:4px 0 0;accent-color:var(--blue)}
+.business-trend{display:block;min-width:0;padding:8px 0}
+.business-trend svg{width:100%;height:auto;display:block;min-height:140px}
+.owner-trend-summary{font-size:.71rem;color:var(--muted);overflow-wrap:anywhere;margin-top:6px}
+#owner-recent{width:100%}#owner-recent li{display:block;text-align:left;font-size:.78rem}
+@media(max-width:800px){.business-list li{padding:8px}.business-consent{font-size:.72rem}}
+
+/* V1.1 design refinement: retain functional DOM, real data, and visible focus. */
+.welcome{background:radial-gradient(ellipse at 85% 0%,#f7fdff 0,transparent 55%),linear-gradient(120deg,#b4d6fa,#e4f2ff 58%,#c3ddf3);border:1px solid #bfd7ee;gap:20px;min-height:144px;padding:13px 20px}
+.hero-robot{width:clamp(100px,10vw,142px);height:auto;flex:none;align-self:center;filter:drop-shadow(0 7px 8px #25599c22)}
+.hero-cafe,.hero-server{width:clamp(118px,15vw,215px);height:auto;flex:none;margin-left:auto;align-self:end}
+.welcome-copy h2{letter-spacing:-.035em}.welcome-copy small{line-height:1.45}
+.workspace-grid{gap:16px;padding:16px 20px}.conversation{gap:10px}
+.messages{min-height:150px;height:clamp(150px,calc(100dvh - 600px),440px);padding:12px 6px}
+.quick-actions button{border-radius:999px;min-height:38px;padding:8px 10px}
+.composer textarea{min-height:42px;max-height:180px;padding:9px 10px}.composer{border-radius:25px;padding:5px 8px}
+.message-row.user .message-bubble{border-bottom-right-radius:5px}.message-row.assistant .message-bubble{border-bottom-left-radius:5px}
+.info-card{padding:14px}.info-card h3{margin-bottom:9px}.info-card dl{gap:6px}
+.recommendations button{border-radius:999px;background:#f7faff}
+#public-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:7px 0}
+#public-menu li{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;padding:5px;text-align:center;background:#fff;border-radius:12px}
+#public-menu strong{font-size:.76rem;overflow-wrap:anywhere}#public-menu small{font-size:.7rem}
+#public-menu .menu-tile-art{display:grid;place-items:center;flex:none;min-width:0;height:55px;border-radius:8px;background:linear-gradient(135deg,#e5f1ff,#f5faff);font-size:1.45rem}
+.menu-placeholder:has(#public-menu li){padding:5px;border:0;background:transparent}.menu-placeholder:has(#public-menu li)>.icon{display:none}
+.owner-empty.has-inquiries{display:block;text-align:left;min-height:210px;padding:4px 0}.owner-empty.has-inquiries>.icon{display:none}
+#owner-recent.recent-questions li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:5px 10px;border:0;border-bottom:1px solid #e5edf7;background:transparent;padding:10px 2px}
+.recent-questions .recent-avatar{grid-row:1/3;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#e0edff;color:#1458b6;font-weight:800}
+.recent-questions strong{overflow-wrap:anywhere;font-size:.85rem}.recent-questions time{font-size:.7rem;color:var(--muted)}
+.owner-main,.system-main{padding:16px 20px}.owner-welcome,.system-welcome{min-height:144px}
+.owner-metric,.system-metric{border-radius:15px;padding:16px}
+@media(min-width:801px) and (max-width:1240px){.hero-cafe,.hero-server{width:105px}.workspace-grid{padding:12px;gap:12px}}
+@media(max-width:800px){
+  .workspace-grid,.owner-main,.system-main{padding:10px}.conversation{gap:8px}.welcome,.owner-welcome,.system-welcome{gap:9px;min-height:100px;padding:10px 12px}
+  .hero-robot{width:76px}.hero-cafe,.hero-server{display:none}.welcome-copy h2,#owner-title,#system-title{font-size:1.18rem;line-height:1.3}.welcome-copy p{font-size:.7rem}.welcome-copy small{font-size:.7rem}
+  .messages{min-height:128px;height:clamp(128px,calc(100dvh - 590px),250px);padding:7px 3px}.message-bubble{padding:10px 12px}
+  .quick-actions{gap:5px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.quick-actions button{font-size:.76rem;padding:5px 6px;min-height:34px}.quick-actions button:last-child{grid-column:1/-1}
+  .composer{padding:4px 6px}.composer textarea{min-height:38px;padding:7px 8px}.composer-hint{font-size:.68rem}
+  .owner-metric,.system-metric{padding:10px}.owner-panels>.owner-card:has(#owner-recent){order:-1}.owner-empty:not(.has-inquiries){min-height:115px}
+  .system-metric strong{font-size:1.3rem}.system-health-list div{padding:9px 0}
+}
+@media(max-width:360px){.hero-robot{width:62px}.welcome-copy h2,#owner-title,#system-title{font-size:1.08rem}}
+
+/* B7-1 mobile readability: preserve role layout, keyboard focus, and data. */
+@media(max-width:800px){
+  .owner-welcome .welcome-copy,.system-welcome .welcome-copy{flex:1;min-width:0}
+  #owner-title,#system-title{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
+  .owner-welcome small,.system-welcome small{word-break:keep-all;overflow-wrap:anywhere}
+  .system-header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+  .system-brand{flex-wrap:wrap;min-width:0}
+  .system-session{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:0;width:100%;align-items:center}
+  .system-session span{min-width:0;max-width:none;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+  .system-session button{white-space:nowrap;min-height:34px}
+}
+@media(max-width:360px){
+  .system-session{grid-template-columns:minmax(0,1fr) auto auto;gap:4px}
+  .system-session button{padding:5px}
+}
