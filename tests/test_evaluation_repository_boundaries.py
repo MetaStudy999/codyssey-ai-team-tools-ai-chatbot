@@ -13,7 +13,10 @@ from chatbot.store import ChatStore, connect, initialize
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "src/backend/chatbot"
-ROUTE_MODULES = ("app", "business", "admin_overview", "shops", "membership")
+ROUTE_MODULES = (
+    "app", "web_routes", "auth_routes", "admin_routes", "chat_routes",
+    "business", "admin_overview", "shops", "membership",
+)
 
 
 class EvaluationRepositoryTests(unittest.TestCase):
@@ -141,6 +144,8 @@ class EvaluationRepositoryTests(unittest.TestCase):
         main_ref = os.environ.get("B71_MAIN_REFERENCE")
         product_ref = os.environ.get("B71_PRODUCT_REFERENCE")
         self.assertEqual(bool(main_ref), bool(product_ref))
+        quality_ref = os.environ.get("B71_QUALITY_BASE")
+        integration_root = Path(quality_ref).resolve() if quality_ref else ROOT
         if main_ref and product_ref:
             main_root, product_root = Path(main_ref), Path(product_ref)
             self.assertEqual(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=main_root, text=True).strip(),
@@ -164,11 +169,11 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 "docs/presentation/B71-MCP-DEMO-20261213.md",
             }
             self.assertEqual(main_files - product_files, main_only)
-            self.assertEqual(tracked(ROOT), main_files | product_files)
+            self.assertEqual(tracked(integration_root), main_files | product_files)
             restored = main_only | {"docs/evaluation/answers.md"}
             for path in sorted(restored):
                 with self.subTest(main_restored=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (main_root / path).read_bytes())
+                    self.assertEqual((integration_root / path).read_bytes(), (main_root / path).read_bytes())
             product_delta = {
                 "README.md", "docs/evaluation/EVALUATION_GUIDE.md",
                 "docs/evaluation/evidence.md", "docs/evaluation/answers.md",
@@ -177,7 +182,7 @@ class EvaluationRepositoryTests(unittest.TestCase):
             }
             for path in sorted(product_files - product_delta):
                 with self.subTest(product_preserved=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (product_root / path).read_bytes())
+                    self.assertEqual((integration_root / path).read_bytes(), (product_root / path).read_bytes())
             main_delta = {
                 "docs/evaluation/reproduction.md",
                 "docs/evaluation/traceability.md",
@@ -196,9 +201,9 @@ class EvaluationRepositoryTests(unittest.TestCase):
             }
             for path in sorted(main_files - main_delta):
                 with self.subTest(main_preserved=path):
-                    self.assertEqual((ROOT / path).read_bytes(), (main_root / path).read_bytes())
+                    self.assertEqual((integration_root / path).read_bytes(), (main_root / path).read_bytes())
             original_readme = (main_root / "README.md").read_text(encoding="utf-8")
-            candidate_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+            candidate_readme = (integration_root / "README.md").read_text(encoding="utf-8")
             for start, end in (
                 ("## 13. 장별 따라하기", "## 14. 실행 화면 및 시연"),
                 ("### OCR 평가 체크리스트", "## 17. 트러블슈팅"),
@@ -207,16 +212,227 @@ class EvaluationRepositoryTests(unittest.TestCase):
                 self.assertIn(preserved, candidate_readme)
             for path in ("docs/evaluation/EVALUATION_GUIDE.md", "docs/evaluation/evidence.md"):
                 prior = (main_root / path).read_text(encoding="utf-8").split("\n\n", 1)[1]
-                self.assertIn(prior, (ROOT / path).read_text(encoding="utf-8"))
+                self.assertIn(prior, (integration_root / path).read_text(encoding="utf-8"))
             # The historical deployed-reference contract below remains active.
             allowed_changes.update(restored | {"docs/evaluation/evidence.md"})
-        before, after = tracked(old), tracked(ROOT)
+        before, after = tracked(old), tracked(integration_root)
         self.assertTrue(before, "pinned baseline must be a populated Git checkout")
         self.assertFalse(before - after, "no baseline tracked file may disappear")
         self.assertLessEqual(after - before, allowed_changes, "unexpected new files")
         for path in sorted(before - allowed_changes):
             with self.subTest(path=path):
-                self.assertEqual((ROOT / path).read_bytes(), (old / path).read_bytes())
+                self.assertEqual((integration_root / path).read_bytes(), (old / path).read_bytes())
+
+    def test_quality_candidate_has_only_documentation_and_style_changes(self):
+        """Compare the exact pre-refactor main snapshot with this candidate."""
+        source = os.environ.get("B71_QUALITY_BASE")
+        if not source:
+            self.skipTest("exact quality reference is supplied by KP acceptance CI")
+        old = Path(source).resolve()
+        self.assertEqual(
+            subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=old, text=True
+            ).strip(),
+            "4edc6fa914422dbecd2f522f87c87246893fb098",
+        )
+        modules = {
+            "admin_overview", "api_catalog", "app", "auth",
+            "browser_sessions", "business", "membership", "membership_admin",
+            "provider", "release_backup", "repositories", "settings", "shops",
+            "store",
+        }
+        allowed = {
+            f"src/backend/chatbot/{module}.py" for module in modules
+        } | {
+            ".github/workflows/b71-kp-acceptance.yml",
+            "tests/test_evaluation_repository_boundaries.py",
+            "harness/tasks.json",
+            "harness/validate.cjs",
+            "harness/records/B71-PEP8-DOCSTRINGS-20261218.md",
+        }
+
+        def tracked(root):
+            raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+            return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+
+        split_ref = os.environ.get("B71_APP_SPLIT_REFERENCE")
+        quality_candidate = Path(split_ref).resolve() if split_ref else ROOT
+        if split_ref:
+            self.assertEqual(
+                subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"],
+                    cwd=quality_candidate, text=True
+                ).strip(),
+                "65a40a34f726fde557712dadba0130dd1fd8c845",
+            )
+        before, after = tracked(old), tracked(quality_candidate)
+        self.assertFalse(before - after)
+        self.assertLessEqual(after - before, allowed)
+        for name in sorted(before - allowed):
+            self.assertEqual((quality_candidate / name).read_bytes(), (old / name).read_bytes(), name)
+
+        class StripDocstrings(ast.NodeTransformer):
+            def strip(self, node):
+                self.generic_visit(node)
+                if ast.get_docstring(node) is not None:
+                    node.body.pop(0)
+                return node
+
+            visit_Module = strip
+            visit_ClassDef = strip
+            visit_FunctionDef = strip
+            visit_AsyncFunctionDef = strip
+
+        def code(root, path):
+            tree = ast.parse((root / path).read_text(encoding="utf-8"))
+            return ast.dump(StripDocstrings().visit(tree))
+
+        for module in modules:
+            path = f"src/backend/chatbot/{module}.py"
+            self.assertEqual(code(old, path), code(quality_candidate, path), path)
+
+        def openapi(root):
+            command = (
+                "import json; from pathlib import Path; "
+                "from chatbot.app import create_app; "
+                "from chatbot.settings import Settings; "
+                "print(json.dumps(create_app(Settings(Path('unused.db'))).openapi(),sort_keys=True))"
+            )
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-c", command], cwd=root, text=True
+            ))
+
+        self.assertEqual(openapi(old), openapi(quality_candidate))
+
+    def test_app_split_preserves_pinned_behavior_and_protected_files(self):
+        """Prove the moved code is identical to the pinned PR49 candidate."""
+        source = os.environ.get("B71_APP_SPLIT_REFERENCE")
+        if not source:
+            self.skipTest("pinned split reference is supplied by KP acceptance CI")
+        old = Path(source).resolve()
+        self.assertEqual(
+            subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=old, text=True
+            ).strip(),
+            "65a40a34f726fde557712dadba0130dd1fd8c845",
+        )
+        names = {
+            "app_lifespan", "http_support", "http_middleware", "schemas",
+            "web_routes", "auth_routes", "admin_routes", "chat_routes",
+        }
+        allowed = {"src/backend/chatbot/app.py"} | {
+            f"src/backend/chatbot/{name}.py" for name in names
+        } | {
+            ".github/workflows/b71-kp-acceptance.yml",
+            "tests/test_evaluation_repository_boundaries.py",
+            "harness/tasks.json",
+            "harness/validate.cjs",
+            "harness/records/B71-APP-SPLIT-20261218.md",
+            "docs/backend-module-map.md",
+            "README.md",
+        }
+
+        def tracked(root):
+            raw = subprocess.check_output(
+                ["git", "ls-files", "-z"], cwd=root
+            )
+            return {os.fsdecode(p) for p in raw.split(b"\0") if p}
+
+        before, after = tracked(old), tracked(ROOT)
+        self.assertFalse(before - after, "no original file may disappear")
+        self.assertLessEqual(after - before, allowed)
+        for path in sorted(before - allowed):
+            with self.subTest(protected=path):
+                self.assertEqual(
+                    (old / path).read_bytes(), (ROOT / path).read_bytes()
+                )
+        # Add a link without rewriting any existing README text.
+        baseline_readme = (old / "README.md").read_text(encoding="utf-8")
+        candidate_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(
+            candidate_readme.replace(
+                "\n[백엔드 파일별 역할 및 코드 지도](docs/backend-module-map.md)\n",
+                "", 1
+            ),
+            baseline_readme,
+        )
+        source_root = old / "src/backend/chatbot"
+        original = ast.parse(
+            (source_root / "app.py").read_text(encoding="utf-8")
+        )
+        entries = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        definitions = {
+            node.name: ast.dump(node)
+            for node in ast.walk(original)
+            if isinstance(node, entries) and node.name != "create_app"
+        }
+        actual = {}
+        constants = {}
+        for name in sorted(names):
+            module = ast.parse((BACKEND / (name + ".py")).read_text())
+            for node in ast.walk(module):
+                if isinstance(node, entries):
+                    self.assertNotIn(node.name, actual)
+                    actual[node.name] = ast.dump(node)
+            for node in module.body:
+                if isinstance(node, ast.Assign):
+                    for target in node.targets:
+                        if isinstance(target, ast.Name):
+                            constants[target.id] = ast.dump(node)
+        for name, definition in definitions.items():
+            with self.subTest(moved=name):
+                self.assertEqual(actual.get(name), definition)
+        self.assertEqual(len(definitions), 46)
+        self.assertEqual(set(actual) - set(definitions), {
+            "build_lifespan", "register_http_middleware",
+            "register_web_routes", "register_auth_routes",
+            "register_admin_routes", "register_chat_routes",
+        })
+        for node in original.body:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        self.assertEqual(constants[target.id], ast.dump(node))
+        composition = (BACKEND / "app.py").read_text(encoding="utf-8")
+        self.assertLessEqual(len(composition.splitlines()), 100)
+        old_factory = next(
+            n for n in original.body
+            if isinstance(n, ast.FunctionDef) and n.name == "create_app"
+        )
+        new_factory = next(
+            n for n in ast.parse(composition).body
+            if isinstance(n, ast.FunctionDef) and n.name == "create_app"
+        )
+        self.assertEqual(ast.dump(old_factory.args), ast.dump(new_factory.args))
+        chat = ast.parse((BACKEND / "chat_routes.py").read_text())
+        register = next(
+            node for node in chat.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "register_chat_routes"
+        )
+        expected_lock = ast.dump(ast.parse("active_users = set()").body[0])
+        self.assertIn(expected_lock, [ast.dump(n) for n in register.body])
+        self.assertNotIn("active_users", {
+            target.id for node in chat.body if isinstance(node, ast.Assign)
+            for target in node.targets if isinstance(target, ast.Name)
+        })
+
+        def contract(root):
+            command = (
+                "import json; from pathlib import Path; "
+                "from chatbot.app import create_app; "
+                "from chatbot.settings import Settings; "
+                "from chatbot.store import SCHEMA; "
+                "a=create_app(Settings(Path('unused.db'))); "
+                "print(json.dumps({'api':a.openapi(),'schema':SCHEMA,"
+                "'routes': [(r.path,sorted(r.methods or []),r.name,"
+                "r.include_in_schema) for r in a.routes]},sort_keys=True))"
+            )
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-c", command], cwd=root, text=True
+            ))
+
+        self.assertEqual(contract(old), contract(ROOT))
 
 
 if __name__ == "__main__":
