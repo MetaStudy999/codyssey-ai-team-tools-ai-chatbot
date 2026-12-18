@@ -2,7 +2,9 @@
 
 로그인한 사용자의 질문을 인공지능(AI)으로 처리하고, 상담 이력을 데이터베이스(DB)에 저장·조회하는 웹 서비스다. 서비스 제공, 구현 구조, 기술 이해도에 대한 평가 근거를 실제 소스코드·시험·운영 기록과 함께 제시한다.
 
-**평가자 바로가기:** [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [22문항 근거 보고서](#ocr-평가-체크리스트-22문항) · [최신 소스코드](src/backend/chatbot/) · [Railway DB 파일 위치](#railway-db-path) · [최신 운영 검증](#latest-railway-verification) · [시험 결과](#4-검증-결과-및-근거) · [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [학습자용 15장 따라하기](docs/README.md)
+**평가자 바로가기:** [실제 서비스](https://b7-1-chatbot-staging.up.railway.app/) · [스웨거 API 문서](https://b7-1-chatbot-staging.up.railway.app/docs) · [22문항 근거 보고서](#ocr-평가-체크리스트-22문항) · [최신 소스코드](src/backend/chatbot/) · [Railway DB 파일 위치](#railway-db-path) · [최신 운영 검증](#latest-railway-verification) · [시험 결과](#4-검증-결과-및-근거) · [실전 평가 안내](docs/evaluation/EVALUATION_GUIDE.md) · [학습자용 15장 따라하기](docs/README.md)
+
+**스웨거(Swagger UI) 사용:** `/docs`에서 실제 응용 프로그램 인터페이스(API) 명세를 확인하고, `GET` 조회 API를 `Try it out` → `Execute`로 실습합니다. `/openapi.json`은 기계 판독용 명세입니다. 기존 계정으로 로그인한 같은 브라우저에서 접근하거나 해당 API의 Authorization 헤더에 `Bearer <본인 토큰>`을 입력합니다. 기존 서버 권한·세션·CSRF 검사는 유지되며 변경 요청 및 AI 호출은 문서에서 실행하지 않습니다. CDN 없이 같은 서버의 고정 버전 Swagger UI 파일을 사용합니다.
 
 ## 1. 평가 요약
 

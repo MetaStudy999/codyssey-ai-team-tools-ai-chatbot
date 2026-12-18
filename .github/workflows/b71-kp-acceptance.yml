@@ -48,12 +48,26 @@ jobs:
           ref: 4edc6fa914422dbecd2f522f87c87246893fb098
           path: historical-main-integration-reference
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: github.head_ref == 'feat/b71-swagger-20261218'
+        with:
+          ref: 4175d783d8907c2cf9555f8bfc788de1f5d8f279
+          path: swagger-reference
+          persist-credentials: false
+      - name: Install pinned Swagger assets
+        if: github.head_ref == 'feat/b71-swagger-20261218'
+        run: python3 scripts/install_swagger_assets.py src/frontend/swagger-assets
       - name: Install exact product dependencies and browser
         run: |
           python3 -m venv /tmp/b71-kp
           /tmp/b71-kp/bin/pip install -r requirements.txt playwright==1.58.0
           /tmp/b71-kp/bin/pip check
           /tmp/b71-kp/bin/python -m playwright install --with-deps chromium
+      - name: Swagger focused smoke (before full regression)
+        if: github.head_ref == 'feat/b71-swagger-20261218'
+        env:
+          AI_MODE: mock
+        run: /tmp/b71-kp/bin/python -m unittest discover -s tests -p test_swagger_ui.py -v
       - name: Preserve historical integrated-main boundary verification
         if: github.head_ref == 'refactor/b71-app-split-main-20261218'
         working-directory: historical-main-integration-reference
@@ -76,6 +90,7 @@ jobs:
           B71_MAIN_REFERENCE: ${{ github.base_ref == 'main' && format('{0}/main-reference', github.workspace) || '' }}
           B71_PRODUCT_REFERENCE: ${{ github.base_ref == 'main' && format('{0}/product-reference', github.workspace) || '' }}
           B71_APP_SPLIT_BASE: ${{ github.head_ref == 'refactor/b71-app-split-main-20261218' && format('{0}/app-split-main-reference', github.workspace) || '' }}
+          B71_SWAGGER_BASE: ${{ github.head_ref == 'feat/b71-swagger-20261218' && format('{0}/swagger-reference', github.workspace) || '' }}
         run: |
           set -o pipefail
           /tmp/b71-kp/bin/python -m unittest discover -s tests -v 2>&1 | tee "$RUNNER_TEMP/b71-kp-tests.txt"

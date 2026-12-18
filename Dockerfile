@@ -8,6 +8,8 @@ RUN groupadd --gid 10001 chatbot && useradd --uid 10001 --gid 10001 --no-create-
 COPY requirements.txt /app/requirements.txt
 RUN python -m pip install --no-cache-dir -r /app/requirements.txt
 COPY src/ /app/src/
+COPY scripts/install_swagger_assets.py /tmp/install_swagger_assets.py
+RUN python /tmp/install_swagger_assets.py /app/src/frontend/swagger-assets && rm /tmp/install_swagger_assets.py
 ENV PYTHONPATH=/app/src/backend
 USER 10001:10001
 EXPOSE 8000

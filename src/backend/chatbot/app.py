@@ -17,6 +17,7 @@ from .schemas import AdminClaim, Approval, Credentials, Limit, Question
 from .settings import Settings
 from .shops import register_shop_routes
 from .web_routes import WEB, register_web_routes
+from .swagger_docs import register_swagger_docs
 
 # Keep the existing app module's named models, constants and helpers importable.
 __all__ = [
@@ -50,4 +51,5 @@ def create_app(
     register_membership_routes(app, path, settings, session_token, error)
     register_business_routes(app, path, settings, session_token, error, event)
     register_api_catalog(app, path, settings, session_token, error)
+    register_swagger_docs(app)
     return app
