@@ -13,7 +13,18 @@
 | 설계 원리 및 기술 이해도 | 6/7 | 1 | [문항 3.1~3.7](#3-설계-원리-및-기술-이해도-평가-7문항) |
 | **합계** | **20/22 (90.9%)** | **2** | [22문항 원문·근거](#ocr-평가-체크리스트-22문항) |
 
-이는 기존 2026-12-18 사전 검증에서 확보된 근거의 충족 비율이며, 공식 평가 점수나 합격 판정은 아니다. 1.2(EV02)는 최신 배포에서 실제 고객 화면·AI 응답·저장까지 연결한 직접 시연 근거, 3.7(EV22)은 실제 팀원별 기여와 Git 이력을 연결한 증거가 추가로 필요하다.
+이는 기존 2026-12-18 사전 검증에서 확보된 근거의 충족 비율이며, 공식 평가 점수나 합격 판정은 아니다. 1.2(EV02)는 최신 배포에서 실제 고객 화면·AI 응답·저장까지 연결한 직접 시연 근거, 3.7(EV22)은 실제 기여와 Git 이력을 연결한 증거가 추가로 필요하다. 이번 사용자 확인으로 현재 팀은 1인 개발팀임을 명시하고, [개인 작업·PR·문서 이력](#naito-6)을 추가했다. 이 변경으로 기존 22문항의 사전 판정을 자동 변경하지 않는다.
+
+
+**네이토(Naito) AI 평가 지적 사항 보완 (2026-12-18)** — 아래 번호는 사용자가 전달한 네이토 평가 번호이며, 기존 OCR 22문항·47개 내부 추적 ID와 별도다. 문서 보완은 네이토 재평가 합격을 의미하지 않는다.
+
+| 지적 문항 | 부족했던 내용 | 보완 근거 바로가기 |
+|---|---|---|
+| #1 | 문제 정의·타깃·핵심 시나리오 분산 | [세 요소 통합 개요](#naito-1) |
+| #5 | DB 확인 SQL·API 안내 부족 | [읽기 전용 SQL·API와 실제 격리 시험](#naito-5) |
+| #6 | 팀 역할·개인 작업 요약 부재 | [1인 개발팀 구성 및 AI 역할](#naito-6) |
+| #24 | 병합 기록을 찾기 어려움 | [주요 PR 8건·날짜·브랜치·병합 SHA](#naito-24) |
+| #31 | 문서와 Git 이력의 대응 근거 부족 | [문서 버전–PR–커밋 대응표](#naito-31) |
 
 ### 프로젝트 개요 및 필수 결과물
 
@@ -24,8 +35,32 @@
 | 해결할 문제 | 소상공인 문의에 답변하고 대화 문맥을 유지하며, 오류 발생 구간을 추적할 수 있는 외부 접속 가능한 웹 서비스 |
 | 핵심 기능 | 회원가입·승인·로그인·역할별 화면, 질문과 응답, 사용자별 대화 저장 및 조회, 자동 대체 응답·오류·운영 로그 |
 | 기술 스택 | Python 3.12, FastAPI, HTML·CSS·JavaScript, HTTPX, SQLite, Railway |
-| 협업·문서 | 브랜치 및 병합 요청(PR), 팀원별 유의미한 커밋 10회 이상 요구사항, 기술 문서·DB 확인 가이드. 실제 팀원별 기여 증거는 부분 확인 |
+| 협업·문서 | 브랜치 및 병합 요청(PR), 팀원별 유의미한 커밋 10회 이상 공식 요구사항, 기술 문서·DB 확인 가이드. 현재 1인 개발팀(사용자 확인); AI 보조와 사람 기여 인정 여부 구분 |
 | 공식 기준 | [미션 원문](docs/mission.md) · [평가 원문](docs/evaluation/criteria.md) · [요구사항 추적표](docs/evaluation/traceability.md) |
+
+<a id="naito-1"></a>
+### 네이토 평가 #1 — 문제 정의·타깃 사용자·핵심 시나리오
+
+**프로젝트 개요:** 소상공인과 고객 사이의 반복 상담을 웹 기반 챗봇으로 지원하고, 로그인한 사용자별로 상담 이력을 보존하여 이후 확인과 장애 추적이 가능하도록 구현한 프로젝트다.
+
+| 구분 | 평가 근거 |
+|---|---|
+| 문제 정의 | 영업시간·메뉴·예약 등 반복 문의를 사람이 모두 처리하면 응대 부담이 생긴다. 답변이 누락되거나 상담 이력을 찾기 어려운 문제도 있다. AI 호출 실패 시에는 서비스 중단 대신 오류 안내 또는 설정에 따른 자동 대체 응답이 필요하다. |
+| 타깃 사용자(대상) | **고객:** 매장 정보·상담·주문·예약이 필요한 이용자. **점주:** 자기 매장 정보와 상담·주문·예약 관리가 필요한 소상공인. **시스템 관리자·최고관리자:** 회원 승인, 권한, AI 이용 및 운영 상태를 관리하는 운영자. |
+| 핵심 시나리오 | 승인된 고객 로그인 → 매장 선택 및 질문 입력 → 서버가 본인 권한·입력을 확인 → 서버 AI 호출 또는 정책에 따른 대체 응답 → 웹 화면에 응답·출처 표시 → 사용자별 대화 저장 → 내 대화 기록 조회. |
+| 기대 효과 | 반복 문의 응대 지원, 고객의 상담 편의, 사용자별 기록 추적, 장애 원인 확인. 실제 상담 시간 절감 효과나 사업 성과를 수치로 측정한 것은 아니다. |
+
+```mermaid
+flowchart LR
+    A["고객: 로그인·질문"] --> B["서버: 인증·입력 검증"]
+    B --> C["AI 응답 또는 정책에 따른 대체 응답"]
+    C --> D["SQLite: 사용자별 상담 저장"]
+    D --> E["웹 화면: 응답·내 대화 조회"]
+    F["점주: 자기 매장 관리"] --> B
+    G["관리자: 승인·운영 관리"] --> B
+```
+
+**구현 근거:** [공식 미션 2.2·4.1~4.4](docs/mission.md), [인증 경로](src/backend/chatbot/auth_routes.py), [상담 경로](src/backend/chatbot/chat_routes.py), [대화 저장](src/backend/chatbot/store.py), [매장 업무](src/backend/chatbot/business.py), [회원·권한](src/backend/chatbot/membership.py). 실제 시연 순서는 2절, 배포와 최신 소스의 구분은 아래 표에서 확인한다.
 
 ### 확인 기준: 현재 소스와 운영 배포 구분
 
@@ -105,6 +140,140 @@ flowchart TD
 ```
 
 [분할 검증 기록](harness/records/B71-APP-SPLIT-MAIN-20261218.md) · [API·코드 보호 시험](tests/test_evaluation_repository_boundaries.py). 아래 22문항 보고서의 근거는 2026-12-18 Railway에서 확인한 기존 배포 소스에 고정된 역사 기록이며, 이 분할은 별도의 main 소스 개선이다. 운영 서비스 재배포는 이번 범위가 아니다.
+
+<a id="naito-5"></a>
+### 네이토 평가 #5 — DB 확인용 SQL·조회 API 가이드
+
+**평가 목적:** 질문과 응답이 실제로 저장되는지, 로그인한 사용자가 자기 대화를 정확히 다시 볼 수 있는지 확인한다. 구조화 질의어(SQL)로 저장된 행을 확인하고, 응용 프로그램 인터페이스(API)로 동일한 사용자의 대화 이력을 조회한다.
+
+| 확인 대상 | 실제 구현 및 확인 방법 |
+|---|---|
+| SQLite 파일 | 기본 `data/chatbot.sqlite3`, Docker 기본 `/app/data/chatbot.sqlite3`. 실제 위치는 서버의 `CHAT_DB_PATH` 설정이 우선한다. |
+| `chats` | `id`(대화 ID), `user_id`(사용자 ID), `created_at`(시간), `question`(질문), `answer`(응답) |
+| `users` | 사용자 ID와 대화의 외래키(FK) 연결 |
+| `store_chat_context` | 매장별 대화 범위. 매장 미지정 조회는 이 테이블에서 매장 연결이 없는 일반 대화만 반환한다. |
+| `GET /api/me/chats` | 로그인 사용자의 ID를 서버에서 확인해 본인 대화만 반환한다. `store_id`를 지정하면 접근 가능한 해당 매장으로 범위를 제한한다. |
+
+관련 파일: [스키마·ChatStore.list_for_user()](src/backend/chatbot/store.py), [history()](src/backend/chatbot/chat_routes.py), [로그인 처리](src/backend/chatbot/auth_routes.py), [ERD·데이터 사전](docs/knowledge/database.md), [DB 기본 경로](Dockerfile).
+
+**① 데이터베이스 읽기 전용 조회**
+
+이미 정상 실행한 실습 저장소 루트 또는 승인을 받은 서버 콘솔에서 실행한다. 실제 DB 파일이 있어야 하며 `sqlite3` 명령행 도구가 설치된 경우 사용한다. 운영 DB에는 관리자 승인 없이 접근하지 않고, 읽기 전용으로 연결해 시험 계정만 조회한다. 아래 기본 경로는 환경에 따라 달라질 수 있다.
+
+```bash
+DB_PATH="${CHAT_DB_PATH:-data/chatbot.sqlite3}"
+# Railway 서버 콘솔에서는 설정된 CHAT_DB_PATH 확인 후 사용 (Docker 기본 /app/data/chatbot.sqlite3)
+if test -f "$DB_PATH"; then
+  sqlite3 -readonly "$DB_PATH"
+else
+  echo "DB 경로를 확인하세요."
+fi
+```
+
+SQLite 프롬프트에서 실행:
+
+```sql
+.headers on
+.mode column
+.tables
+.schema chats
+PRAGMA query_only=ON;
+PRAGMA integrity_check;
+-- 전체 대화 저장 건수 (대화 본문 없이 확인)
+SELECT COUNT(*) AS total_chats FROM chats;
+-- 숫자 1은 예시: 반드시 승인된 실습 계정의 실제 숫자 ID로 변경
+.parameter init
+.parameter set @uid 1
+SELECT COUNT(*) AS my_chats
+FROM chats WHERE user_id = @uid;
+SELECT id, user_id, created_at,
+       length(question) AS question_length,
+       length(answer) AS answer_length
+FROM chats
+WHERE user_id = @uid
+ORDER BY created_at, id LIMIT 20;
+.quit
+```
+
+- `PRAGMA integrity_check`의 예상 정상 결과는 `ok`이다. 위 SQL은 질문·응답의 길이와 저장 시각을 보여 준다. 운영 상담 내용을 불필요하게 출력하지 않는다.
+- CLI 없이 Python 표준 SQLite 모듈을 사용할 수 있다. 저장소의 실행 환경에서 다음 명령을 실행하고, 승인된 실습 계정의 숫자 ID를 입력한다.
+
+```bash
+read -r -p "승인된 실습 사용자 숫자 ID: " B71_UID
+B71_UID="$B71_UID" python3 - <<'PY'
+import os, sqlite3
+from pathlib import Path
+from contextlib import closing
+
+path = Path(os.environ.get("CHAT_DB_PATH") or "data/chatbot.sqlite3").resolve()
+if not path.is_file():
+    raise SystemExit("DB 파일 위치를 확인하세요.")
+uid = int(os.environ["B71_UID"])
+with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+    db.execute("PRAGMA query_only=ON")
+    print("integrity:", db.execute("PRAGMA integrity_check").fetchone()[0])
+    print("id | user_id | created_at | question_length | answer_length")
+    for row in db.execute("""
+        SELECT id, user_id, created_at, length(question), length(answer)
+        FROM chats WHERE user_id=? ORDER BY created_at,id LIMIT 20
+    """, (uid,)):
+        print(*row, sep=" | ")
+PY
+```
+
+**② 조회 API 확인**
+
+웹 화면에서 사용 중인 본인의 계정으로 확인한다. 아래 예시는 `http://127.0.0.1:8000`에서 실행 중인 실습 서버 기준이다. 외부 서비스는 승인된 HTTPS 주소와 시험 계정을 사용한다. 비밀번호를 명령에 넣지 않고, 토큰과 대화 본문도 출력하지 않는다.
+
+```bash
+read -r -p "실습 계정명: " B71_NAME
+B71_NAME="$B71_NAME" python3 - <<'PY'
+import getpass, json, os
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+base = os.environ.get("BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+try:
+    urlopen(base + "/api/me/chats")
+except HTTPError as e:
+    print("비로그인 조회:", e.code)  # 예상 401
+name = os.environ["B71_NAME"]
+password = getpass.getpass("비밀번호: ")
+login = Request(base + "/api/auth/login",
+                data=json.dumps({"name": name, "password": password}).encode(),
+                headers={"Content-Type": "application/json"}, method="POST")
+with urlopen(login) as response:
+    token = json.load(response)["access_token"]
+req = Request(base + "/api/me/chats",
+              headers={"Authorization": "Bearer " + token}, method="GET")
+with urlopen(req) as response:
+    print("조회 HTTP:", response.status)
+    records = json.load(response)
+    print("일반 대화 건수:", len(records))
+    for row in records[:20]:
+        print(row["id"], row["created_at"],
+              len(row["question"]), len(row["answer"]))
+PY
+```
+
+- 정상 조회: HTTP 200, JSON 배열의 각 행에 `id`, `created_at`, `question`, `answer`가 포함된다. `user_id`는 인증으로 결정되므로 응답 본문에 없어도 된다.
+- SQL과 일반 대화 API의 같은 범위를 비교하려면 SQL에서 `LEFT JOIN store_chat_context sc ON sc.chat_id = c.id`와 `WHERE c.user_id = @uid AND sc.store_id IS NULL` 조건을 적용한다(`chats c`). 위의 전체 SQL은 매장 대화도 포함할 수 있으므로 전체 건수와 API 건수가 반드시 같은 것은 아니다.
+- 로그인 실패 또는 401은 계정 승인·로그인 상태를 확인한다. DB 파일 경로가 없으면 해당 환경의 설정을 확인하고 중단한다. 별도 운영 AI 호출·운영 데이터 변경은 하지 않는다.
+
+**③ 실제 재검증 기록 (2026-12-18, ChatGPT 클라우드 환경)**
+
+기준: main [`3a5747b`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/3a5747b5f62eeeeea59bd964c102cfac3435d137), 실제 저장·인증·채팅 모듈의 Git 파일 지문 일치 확인. 임시 SQLite 파일, 모의 AI(`mode=mock`), 가상 계정 2개에 각 1건 입력 후 FastAPI 시험 클라이언트(TestClient)와 Python SQLite 읽기 전용 연결을 사용했다. Python 3.12.16, SQLite 3.55.0, FastAPI 0.141.1, HTTPX 0.28.1 기준이다.
+
+| 시험 | 실제 관측 결과 |
+|---|---|
+| 두 계정의 질문 저장 | HTTP 200 두 건, DB 총 2행 |
+| 인증 없이 내 로그 조회 | HTTP 401 |
+| 인증 후 내 일반 대화 조회 | HTTP 200, 해당 계정 1행 |
+| SQL과 API 대조 | 대화 ID·시간·질문·응답 완전 일치 |
+| 다른 계정 대화 격리 | 서로 다른 대화 ID, 본인 기록만 조회 |
+| DB 무결성 | `ok` |
+
+**판정 범위:** 격리 시험에서 위 결과를 확인했다. 실제 운영 DB, 외부 AI 호출, 위 명령행 SQLite 도구 및 네트워크를 사용하는 API 예시 자체는 별도 실행하지 않았다. CLI 대신 Python SQLite와 TestClient로 SQL·API 계약을 검증했다. 운영 시연은 승인된 계정과 읽기 전용 환경에서 별도로 수행한다. [기존 기능 자동 시험](tests/test_app.py) 및 [평가 재현 절차](docs/evaluation/reproduction.md)도 참고한다.
 
 ## 4. 검증 결과 및 근거
 
@@ -959,6 +1128,82 @@ flowchart LR
 이 확인은 2026-12-18 시점의 증거를 기준으로 한다. 위쪽에 보존된 과거 릴리스·진행 기록의 날짜와 이번 최신 배포의 날짜를 혼동하지 않는다. 서비스 코드, Railway 설정, 운영 데이터 및 자동 배포 정책을 변경하지 않았다.
 
 ## 6. 협업·운영 한계 및 제출 자료
+
+<a id="naito-6"></a>
+### 네이토 평가 #6 — 팀 역할 및 개인별 작업 요약 (1인 개발팀)
+
+**팀 구성 변경:** 2026-12-18 사용자 확인 기준, 현재 프로젝트는 **1인 개발팀(사람 개발자 1명)** 이다. 기존 다인 협업 기준으로 평가된 상황과 실제 팀 구성에 차이가 있음을 명시한다. 별도 사람 팀원은 없는 것으로 사용자가 확인했다. 변경 시점의 정확한 날짜와 교육기관의 팀 구성 변경 승인·평가 예외 여부는 확인하지 못했다.
+
+| 실제 참여 구분 | 담당 및 작업 요약 | 확인 근거 |
+|---|---|---|
+| 프로젝트 책임자 및 1인 개발자 — GitHub 작업 계정 `MetaStudy999` | 문제·대상·시나리오 결정, 기능 및 디자인 요구사항 제시, 평가 피드백 반영 지시, 코드 구조 개선·검증·PR 병합 승인, 결과 확인. 개발 도구와 AI를 활용하여 프로젝트를 관리한다. | 1인 개발팀이라는 사용자 확인 및 아래 PR 8건의 생성 계정 `MetaStudy999`. 해당 계정의 [main 커밋 기록](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commits/main/)과 [전체 PR](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pulls?q=is%3Apr)으로 증빙. |
+| ChatGPT 개발 보조 | 요구사항·설계 정리, 코드·문서 수정, 모의 시험·검증, PR 생성 등 사용자 지시 범위의 작업 지원. | [AI 팀 구성](harness/team.json), [작업별 원장](harness/tasks.json), [실행 기록](harness/RECORDS.md). |
+| Codex Cloud 독립 품질검증 역할 | 독립 검증 필요 시 배정되는 역할. 실제 실행이 없는 검증을 통과한 것으로 계산하지 않음. | [독립 검증 보고서](docs/evaluation/external-verification.md), [분할 검증 기록](harness/records/B71-APP-SPLIT-MAIN-20261218.md). |
+
+**AI 개발 보조 역할 분담:** 아래는 저장소의 기존 11개 역할(A00~A10)을 읽기 쉽게 요약한 것이다. **실제 11명의 사람이 작업했다는 뜻이 아니다.** 단일 개발팀에서 역할별로 업무를 나누어 사용하는 개발·검증 체계다.
+
+| 역할 ID | 담당 역할 | 담당 업무·작업 ID | 수행 구분 |
+|---|---|---|---|
+| A00 | ChatGPT 개발 총괄 | 요구사항·승인 범위·인수 기준 관리 | ChatGPT 논리 역할 |
+| A01 | ChatGPT 기술 총괄 | B71-P00 — 기술 계약과 통합 | ChatGPT 논리 역할 |
+| A02 | 고객 화면 | B71-P02 — 고객 화면/API 연동 | ChatGPT 논리 역할 |
+| A03 | 점주 화면 | B71-P03 — 점주 화면/API 연동 | ChatGPT 논리 역할 |
+| A04 | 시스템 관리자 | B71-P04 — 관리자 화면/관리 API | ChatGPT 논리 역할 |
+| A05 | 백엔드·DB | B71-P01, B71-EV22-20261217, B71-APP-SPLIT-MAIN — 권한·DB 접근 분리·앱 모듈 분할 | ChatGPT 논리 역할 |
+| A06 | AI 챗봇 | B71-P05, B71-AUTO-RESPONSE-20261218 — 상담 통합·자동 대체 응답 | ChatGPT 논리 역할 |
+| A07 | 정보보호 | 인증·인가·매장 격리 검토 범위 | ChatGPT 논리 역할 |
+| A08 | Railway 배포 | CI·배포·볼륨 및 운영 변경 통제 | ChatGPT 논리 역할 |
+| A09 | Codex Cloud 독립 품질검증 | B71-V01~V05 — 독립 검증 계획; 실제 독립 실행은 별도 기록 확인 | 독립 실행 배정 현황 별도 확인 |
+| A10 | 평가·기술문서 | 평가 자료·기술 문서·추적표 정리 | ChatGPT 논리 역할 |
+
+**공식 평가 유의사항:** [미션 원문 4.7·6.3](docs/mission.md)은 팀원별 유의미한 커밋 10회 이상을 요구한다. 실제 GitHub 계정과 PR 기록은 확인했으나 하나의 계정에서 AI 보조로 작성한 기록을 모두 사람이 직접 작성한 실적으로 계산하지 않는다. 현재 1인 개발팀 적용 여부와 개인 기여 인정 방식은 평가기관 판단 사항이다. 공식 평가 통과로 단정하지 않는다.
+
+<a id="naito-24"></a>
+### 네이토 평가 #24 — PR 로그 및 병합 기록
+
+병합 요청(Pull Request, PR)은 기능·문서 변경을 별도 작업 브랜치에서 검토한 뒤 승인된 기준 브랜치로 통합하는 절차다. 다음 기록은 2026-12-18 GitHub에서 PR의 병합 여부, 원본·대상 브랜치, 병합 일시 및 커밋 지문을 직접 조회한 결과다. 모두 생성 계정은 `MetaStudy999`로 확인되었다. 제품 브랜치에 병합한 것과 main에 병합한 것을 구분한다.
+
+| PR 번호 | 변경 요약 | 작업 브랜치 → 대상 브랜치 | 병합 일시 (KST) | 병합 커밋 | 상태 |
+|---|---|---|---|---|---|
+| [#26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26) | 초기 통합 제품·승인 화면 | `feat/b71-visual-refinement-20261213` → `mission/b7-1-dev-20261212-01` | 2026-12-13 14:08 | [`5593b6b`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/5593b6b7e19bcf8038d2bbf4a728dffe478d15d2) | 병합 완료 |
+| [#43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43) | DB 접근 분리·22문항 근거 | `fix/b71-evaluation-22-20261217` → `mission/b7-1-dev-20261212-01` | 2026-12-17 23:51 | [`aa79a4d`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/aa79a4d96ecebb57da371ce37c0e9f2fbc048abe) | 병합 완료 |
+| [#45](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/45) | AI 실패 대체 응답·출처 표시 | `feat/b71-ai-auto-response-20261218` → `mission/b7-1-dev-20261212-01` | 2026-12-18 09:37 | [`a8c29df`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/a8c29dfa702a566dfc0039d670d653b4fd975807) | 병합 완료 |
+| [#48](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/48) | 제품 브랜치와 기존 main 문서 통합 | `integration/b71-main-20261218` → `main` | 2026-12-18 10:29 | [`4edc6fa`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/4edc6fa914422dbecd2f522f87c87246893fb098) | 병합 완료 |
+| [#56](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/56) | 22문항별 근거 보고서 | `docs/b71-evaluation-report-20261218` → `main` | 2026-12-18 13:11 | [`aacaedb`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/aacaedb5208e59520e91b3b7267f46a28c51bb9f) | 병합 완료 |
+| [#57](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/57) | 번호·서술·도식·근거 표 | `docs/b71-readable-evaluation-layout-20261218` → `main` | 2026-12-18 13:21 | [`f709c71`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/f709c71c116b62ff433cd3de404eb01074a282c8) | 병합 완료 |
+| [#58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/58) | app.py를 8개 역할별 모듈로 분할 | `refactor/b71-app-split-main-20261218` → `main` | 2026-12-18 13:39 | [`bf5b788`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/bf5b788025328162f5ae02b5fc82a1fd727fee26) | 병합 완료 |
+| [#59](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/59) | 평가용 README와 15장 학습 안내 분리 | `docs/b71-evaluation-first-readme-20261218` → `main` | 2026-12-18 13:48 | [`3a5747b`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/3a5747b5f62eeeeea59bd964c102cfac3435d137) | 병합 완료 |
+
+```mermaid
+flowchart LR
+    A["기능 작업 브랜치"] --> B["제품 브랜치: #26·#43·#45"]
+    B -->|"통합 #48"| C["main"]
+    D["평가·문서 브랜치: #56·#57·#59"] --> C
+    E["리팩터링 브랜치: #58"] --> C
+```
+
+**평가자 확인 방법:** PR 링크 → 병합 표시 → 변경 파일(Files changed) → 커밋(Commits) → 병합 커밋 링크 순으로 대조한다. [전체 병합 PR 목록](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pulls?q=is%3Apr+is%3Amerged) · [main 커밋 이력](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commits/main/). 이 표는 주요 병합 8건의 예시이며 전체 PR 전수 목록이 아니다. PR 병합은 Railway 배포 완료를 의미하지 않는다.
+
+<a id="naito-31"></a>
+### 네이토 평가 #31 — 문서 버전과 Git 이력 대응표
+
+문서는 단순 설명이 아니라 특정 Git 버전(커밋 SHA)과 연결하여 근거를 추적할 수 있어야 한다. 아래 표의 문서 링크는 변경될 수 있는 main 대신 **해당 PR의 실제 병합 커밋에 고정**되어 있다. GitHub에서 PR의 변경 파일 목록 및 병합 정보를 대조했고, 해당 문서의 내용과 기록된 변경을 연결하였다.
+
+| 문서 버전 (병합 커밋) | 관련 PR | 문서에 기록된 내용 | 동일 PR에 포함된 관련 파일·근거 |
+|---|---|---|---|
+| [고객 화면 구현 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/5593b6b7e19bcf8038d2bbf4a728dffe478d15d2/docs/customer-screen-implementation.md) (`5593b6b`) | [#26](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/26) | 화면·API 연동 및 승인된 고객 UI 기록 | `tests/test_browser.py`, `tests/test_release_audit_browser.py` |
+| [22문항 대응 문서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/aa79a4d96ecebb57da371ce37c0e9f2fbc048abe/docs/evaluation/b71-22-item-readiness-20261217.md) (`aa79a4d`) | [#43](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/43) | DB 접근 경계 개선과 이전/후속 검증의 구분 | `src/backend/chatbot/repositories.py`, `tests/test_evaluation_repository_boundaries.py` |
+| [자동 응답 작업 기록](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/a8c29dfa702a566dfc0039d670d653b4fd975807/harness/records/B71-AUTO-RESPONSE-20261218.md) (`a8c29df`) | [#45](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/45) | 선택 설정을 적용한 대체 응답·유형 표시; 기록 시점 후보 상태와 최종 PR 병합 상태 구분 | `src/backend/chatbot/provider.py`, `tests/test_ai_fallback.py` |
+| [요구사항·평가 추적표](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/4edc6fa914422dbecd2f522f87c87246893fb098/docs/evaluation/traceability.md) (`4edc6fa`) | [#48](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/48) | 제품과 기존 평가 문서 통합; T02 실제 팀 근거는 미확인으로 보존 | `README.md`, `docs/evaluation/evidence.md` |
+| [22문항 근거 보고서 원본](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/aacaedb5208e59520e91b3b7267f46a28c51bb9f/README.md) (`aacaedb`) | [#56](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/56) | 사용자 제공 22문항별 근거를 README에 수록 | `README.md`만 수정 |
+| [번호형 상세 평가 보고서](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/f709c71c116b62ff433cd3de404eb01074a282c8/README.md) (`f709c71`) | [#57](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/57) | 1.1~3.7, 문항별 설명·도식·근거 표 | `README.md`만 수정 |
+| [앱 분할 기록](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/bf5b788025328162f5ae02b5fc82a1fd727fee26/harness/records/B71-APP-SPLIT-MAIN-20261218.md) (`bf5b788`) | [#58](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/58) | 542줄→53줄, 분할 모듈 및 검증 근거 | `src/backend/chatbot/app.py`, `src/backend/chatbot/chat_routes.py`, `tests/test_evaluation_repository_boundaries.py` |
+| [15장 학습자용 안내](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/3a5747b5f62eeeeea59bd964c102cfac3435d137/docs/README.md) (`3a5747b`) | [#59](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/pull/59) | 15장·59개 세부 항목 이동, 메인 평가 보고서 분리 | `README.md`, `docs/README.md`만 수정 |
+
+**대조 방법:** 표의 문서 버전 링크에서 설명을 읽고, PR의 변경 파일과 커밋 목록에서 동일 경로의 추가·수정을 확인한다. 예를 들어 #58의 분할 기록에서 542줄→53줄을 확인한 뒤 [병합된 app.py](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/blob/bf5b788025328162f5ae02b5fc82a1fd727fee26/src/backend/chatbot/app.py) 및 [실제 자동 시험 결과](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/actions/runs/50225403717)를 확인한다. #59의 문서는 15장 교안 이관만을 기록하며 #58 제품 변경을 다시 수행한 것으로 해석하지 않는다.
+
+**현재 문서 기준:** 이번 보완 전 main 기준은 [`3a5747b`](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commit/3a5747b5f62eeeeea59bd964c102cfac3435d137)이다. 이번 README에 추가하는 다섯 지적 사항의 실제 변경은 [README 파일 변경 이력](https://github.com/MetaStudy999/codyssey-ai-team-tools-ai-chatbot/commits/main/README.md)에서 확인할 수 있다. 문서와 Git의 대응 근거를 추가했지만 과거 모든 커밋 작성자의 실제 작업자 신원까지 검증한 것은 아니다.
+
 
 | 항목 | 근거 또는 확인 방법 |
 |---|---|
