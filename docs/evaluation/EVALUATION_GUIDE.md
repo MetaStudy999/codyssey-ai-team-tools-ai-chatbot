@@ -6,6 +6,8 @@
 
 [공식 평가](criteria.md) · [추적표](traceability.md) · [47개 제품 답변·재현](product-review.md). 현재 제품은 로컬 모의 AI와 임시 SQLite로 실행하고 검증했다. 아래 답변과 상태는 제품 구현 전 사전 설계 기록이다.
 
+**DB 평가 추가 설명 자료:** [ERD 평가 발표 목차 25개](../presentation/erd-evaluation-outline.md) · [25개 항목 상세 평가 설명서](../presentation/erd-evaluation-guide.md) · [상세 ERD 및 데이터 사전](../knowledge/database.md). 공식 평가 문항과 구분한다.
+
 ## 사전 점검
 
 Python/FastAPI 실제 버전·실행 진입점·커밋·테스트 계정·DB·AI 모의 대역 확인. 운영 DB·비밀·실사용자 데이터 사용 금지. 실제 AI 호출·배포·부하 시험은 승인·비용·환경 조건 확인 후 진행. 외부 URL 및 제품 PR은 확인되었고, 실제 팀원별 기여와 최신 고객 실응답은 22문항 대응 문서에서 별도 관리한다.
