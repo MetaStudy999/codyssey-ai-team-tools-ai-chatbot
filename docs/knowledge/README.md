@@ -8,6 +8,7 @@
 ## 0. KP 개선 후보에서 바로 찾기
 
 - [현재 데이터 사전·ERD](database.md): 18개 SQL 테이블과 관계, 통합 여부 판단.
+- [8개 읽기 전용 명칭 개선](database-naming.md): 물리 테이블 유지, 개선명 조회 뷰, 시험·발표 연결.
 - [코드 흐름](code-flow.md): 실제 src 경로 및 주요 함수의 입력·출력·책임.
 - [구조화된 현재 후보 경로](traceability.yaml): 아래 표의 기준 커밋 링크는 과거 비교용으로 유지한다.
 - [실행 결과 및 미검증 목록](../engineering-improvement-execution.md).

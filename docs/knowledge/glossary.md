@@ -50,23 +50,23 @@
 | 현재 테이블 | 자기 설명적 후보 | 업무 책임 |
 |---|---|---|
 | users | user_accounts | 로그인 계정 식별 |
-| credentials | user_password_credentials | 비밀번호 검증 자료 |
-| sessions | auth_sessions | 인증 세션·만료 |
+| credentials | user_credentials (읽기 뷰) | 비밀번호 검증 자료 |
+| sessions | user_sessions (읽기 뷰) | 인증 세션·만료 |
 | browser_sessions | auth_browser_sessions | 브라우저 세션 최대/활동 시각 |
-| chats | chat_exchanges | 저장된 질문·답변 |
+| chats | chat_messages (읽기 뷰; 질문·답변 쌍) | 저장된 질문·답변 |
 | admin_owner | legacy_admin_assignments | 이전 관리자 지정 정보 |
-| ai_access | ai_user_permissions | 실제 AI 사용 허용 |
+| ai_access | ai_user_permissions (읽기 뷰) | 실제 AI 사용 허용 |
 | ai_admin_limit | ai_call_limit_settings | 전체 실제 호출 관리 한도 |
-| live_call_reservations | ai_live_call_attempts | 외부 AI 호출 전 확보한 시도 |
+| live_call_reservations | ai_call_reservations (읽기 뷰) | 외부 AI 호출 전 확보한 시도 |
 | stores | stores | 매장 및 소유자 |
 | store_catalogs | store_catalogs | 개정 번호·공개 자료(JSON) |
 | store_chat_context | chat_store_shares | 저장된 문답과 공유 매장 관계 |
-| store_requests | store_service_requests | 예약·주문 유형·상태·요청·스냅샷 |
+| store_requests | store_service_requests (읽기 뷰) | 예약·주문 유형·상태·요청·스냅샷 |
 | chat_submissions | chat_requests (처리 모델 개선 후보) | 사용자별 제출 ID와 저장 완료 채팅 연결 |
 | member_settings | membership_settings | 회원 정책 활성화·시연 관련 설정 |
 | member_accounts | user_access_profiles | 회원 역할·상태·매장 소속 및 변경 통제 |
-| member_requests | membership_applications | 회원 신청 및 결정 |
-| member_audit | membership_audit_events | 회원 변경 감사 기록 |
+| member_requests | membership_requests (읽기 뷰) | 회원 신청 및 결정 |
+| member_audit | membership_audit_logs (읽기 뷰) | 회원 변경 감사 기록 |
 
 ## 4. 명명 적용 규칙
 
@@ -76,4 +76,4 @@
 - 권한·역할·상태는 단일 공통 용어를 사용하며 DB CHECK, API 스키마, 코드, 화면·문서의 실제 계약을 동기화한다. 승인/거절과 이용 정지/복구, 주문의 접수/수락/완료/취소는 동일하지 않다.
 - 현재 이름 그대로도 역할이 명확하고 변경 비용이 불필요하게 크다면 유지한다. 변경은 호환 경로와 기존 데이터·API 보호 조건을 만족할 때만 적용한다.
 
-현재 상태: 용어와 테이블 책임 인덱스의 문서화 완료. 물리 테이블·코드 이름 변경 및 실제 운영 DB 검증은 수행하지 않았다.
+2026-12-16 보완: 사용자 요청의 최신 8개 명칭을 [읽기 전용 DB 뷰 개선](database-naming.md) 후보로 구현했다. 표의 “읽기 뷰” 표시가 아닌 이름은 기존 제안이며 구현하지 않았다. 물리 테이블·업무 SQL·API 및 운영 DB는 변경하지 않았다.

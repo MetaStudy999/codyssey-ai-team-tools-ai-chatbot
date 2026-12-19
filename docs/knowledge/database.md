@@ -2,6 +2,8 @@
 
 2026-12-16 · 제품 기준 c6ea5984의 SQL 정의를 합성 SQLite 메모리 DB로 실행해 생성한 구조 기록. 운영 DB를 읽지 않았다. 보존 종료/삭제 기간은 미확정이므로 임의 삭제하지 않는다. 권한 열은 서비스 애플리케이션 책임이며 DB 자체의 역할 권한을 뜻하지 않는다.
 
+> 2026-12-16 보완 후보: [8개 읽기 전용 명칭 및 대응 관계](database-naming.md). 아래 18개는 물리 원본 테이블이며 뷰는 별도 FK를 가지지 않는다.
+
 ## 개념 모델
 
 계정 → 인증·회원·승인 → 매장/상담 → 예약·주문 → 감사 및 AI 시도 한도. 인증 정보와 업무 상태, 성공 저장과 외부 호출 시도, 현재 상태와 이력을 구분한다.
@@ -16,7 +18,7 @@ erDiagram
     users ||--o{ sessions : "user_id"
     sessions ||--o| browser_sessions : "token_hash"
     users ||--o{ chats : "user_id"
-    users ||--o{ admin_owner : "user_id"
+    users ||--o| admin_owner : "user_id"
     users ||--o| ai_access : "user_id"
     users ||--o{ live_call_reservations : "user_id"
     users ||--o| stores : "owner_user_id"
@@ -34,6 +36,14 @@ erDiagram
     users ||--o{ member_requests : "user_id"
     users ||--o{ member_audit : "target_id"
     users ||--o{ member_audit : "actor_id"
+    ai_admin_limit {
+        INTEGER singleton PK
+        INTEGER cap
+    }
+    member_settings {
+        TEXT key PK
+        TEXT value
+    }
 ```
 
 ## 업무별 책임과 정규화 결정

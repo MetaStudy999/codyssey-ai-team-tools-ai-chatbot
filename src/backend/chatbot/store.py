@@ -3,6 +3,8 @@ from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .readable_views import create_readable_views
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL
@@ -115,6 +117,8 @@ def initialize(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=2)) as db, db:
         db.executescript("BEGIN;\n" + SCHEMA)
+        # Add readable SQL names without renaming or copying existing tables.
+        create_readable_views(db)
 
 
 @contextmanager
